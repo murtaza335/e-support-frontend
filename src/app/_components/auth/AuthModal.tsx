@@ -649,6 +649,7 @@ export default function CustomAuthForm() {
       {successMsg && <p className="text-green-600 text-sm mb-4 text-center">{successMsg}</p>}
 
       {/* render the form with the current mode */} 
+      
       {renderForm()}
     </div>
   );
