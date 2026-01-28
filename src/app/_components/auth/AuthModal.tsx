@@ -1,34 +1,58 @@
 'use client';
 
+/*
+
+
+this component serves as the multi component and has multiple states:
+sign-in, sign-up, verify-email, forgot-password, code-login, reset-password-email, reset-password-code, backup-codes
+
+default rendering state : sign-in
+
+
+*/
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSignIn, useSignUp } from '@clerk/nextjs';
 import { isClerkAPIResponseError } from '@clerk/clerk-js';
 import { api } from '~/trpc/react';
-import { useUser } from '@clerk/nextjs';
+// import { useUser } from '@clerk/nextjs';
 import { Eye, EyeOff } from 'lucide-react';
 
 export default function CustomAuthForm() {
-  const {user, isLoaded, isSignedIn} = useUser();
+  // const {user, isLoaded, isSignedIn} = useUser();
+
+  // current UI state of the component
   const [mode, setMode] = useState<'sign-in' | 'sign-up' | 'verify-email' | 'forgot-password' | 'code-login' | 'reset-password-email' | 'reset-password-code' | 'backup-codes'>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [code, setCode] = useState('');
   const [backupCode, setBackupCode] = useState('');
+
+  // to display the error on the form
   const [error, setError] = useState('');
+  // to display the successMsg like Logged in etc
   const [successMsg, setSuccessMsg] = useState('');
+  // Controls the Loading state
   const [isLoading, setIsLoading] = useState(false);
+  // toggle control state for the show password button
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  // ---------------------------
+  // Clerk hooks for the custom sign-in and sign-up flows
+  // ---------------------------
   const { signIn, isLoaded: signInLoaded, setActive: setSignInActive } = useSignIn();
   const { signUp, isLoaded: signUpLoaded, setActive: setSignUpActive } = useSignUp();
   const router = useRouter();
 
+  // ---------------------------
+  // apis
+  // ---------------------------
+
   // const { data, isLoading } = api.auth.loginCheck.useQuery(undefined, { enabled: isLoaded && isSignedIn });
   // const responseData = data?.data;
-  // console.log(responseData);
 
   // api for the login with codes
   const loginWithCode = api.auth.loginWithCode.useMutation({
@@ -36,8 +60,12 @@ export default function CustomAuthForm() {
   // api for update password
   const updatePassword = api.auth.updatePassword.useMutation({ });
 
-  // api call for the login with codes
+  // ---------------------------
+  // apis end
+  // ---------------------------
 
+  // The clearState function resets all form fields and UI state to their initial values. It's used when switching between different authentication modes (sign-in, sign-up, forgot password, etc.) to ensure the form starts fresh without retaining values from the previous mode.
+  
   const clearState = () => {
     setEmail('');
     setPassword('');
@@ -51,6 +79,7 @@ export default function CustomAuthForm() {
   };
 
   // Domain verification function
+  // to enforce the nust.edu.pk domain constraint this function will be used 
   const verifyDomain = (email: string): boolean => {
     if (!email?.includes('@')) {
       return false;
@@ -59,7 +88,9 @@ export default function CustomAuthForm() {
     return domain === 'nust.edu.pk';
   };
 
-  // Validate fields function
+  // Validate fields function 
+  // to check whether the fields are empty or not and if passwords match
+  // and also to check the domain using the verifyDomain function
   const validateFields = (email: string, password: string, confirmPassword?: string): string | null => {
     if (!email.trim()) {
       return 'Email is required';
@@ -79,18 +110,26 @@ export default function CustomAuthForm() {
     return null;
   };
 
+  // signing in using the clerk 
+  // but first validaing the input fields
   const handleSignIn = async () => {
     if (!signInLoaded || isLoading) return;
     
-    // Validate fields and domain
+    // Validate fields and domain : calling the validateFields function
     const validationError = validateFields(email, password);
+
+    // if the return isnt null then set the error to display it on the UI and returns null from this function
     if (validationError) {
       setError(validationError);
       return;
     }
 
+
     setIsLoading(true);
     setError('');
+
+
+    // try block to handle the sign-in process using clerk's predefined functions
     try {
       const result = await signIn.create({ identifier: email, password });
 
@@ -103,16 +142,20 @@ export default function CustomAuthForm() {
     } catch (err) {
       const msg = isClerkAPIResponseError(err) ? err.errors[0]?.message ?? 'Unknown error' : 'Unknown error';
       setError(msg ?? 'Unknown error');
-    } finally {
+    } 
+    // finally block to set loading to false either when rediercting or the catch block is executed
+    finally {
       setIsLoading(false);
     }
   };
 
+  // sigining up using clerk also validating the input fields
   const handleSignUp = async () => {
     if (!signUpLoaded || isLoading) return;
     
-    // Validate fields and domain
+    // Validate fields and domain : calling the validateFields function
     const validationError = validateFields(email, password, confirmPassword);
+    // if the return isnt null then set the error to display it on the UI and returns null from this function
     if (validationError) {
       setError(validationError);
       return;
@@ -120,6 +163,9 @@ export default function CustomAuthForm() {
 
     setIsLoading(true);
     setError('');
+
+
+    // try block to handle the sign-up process using clerk's predefined functions
     try {
       await signUp.create({ emailAddress: email, password });
       await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
@@ -132,6 +178,7 @@ export default function CustomAuthForm() {
     }
   };
 
+  // verify email with the clerk code that is sent to the user
   const handleVerify = async () => {
     if (!signUpLoaded || isLoading) return;
     setIsLoading(true);
@@ -150,6 +197,10 @@ export default function CustomAuthForm() {
     }
   };
 
+  // this function sends the password reset code to email (clerk flow)
+  // first finds a supported first factor with reset_password_email_code strategy
+  // then prepares that factor to send the code
+  // switches the mode to code-login to show the code input UI
   const handleForgotPasswordRequest = async () => {
     if (!signInLoaded || !email || isLoading) {
       setError('Please enter your email address');
@@ -171,6 +222,8 @@ export default function CustomAuthForm() {
       await signIn.prepareFirstFactor({ strategy: 'reset_password_email_code', emailAddressId });
       setSuccessMsg('Reset code sent to your email.');
       setError(''); // Clear any previous errors
+
+      // switching the mode to code-login to show the code input UI
       setMode('code-login');
     } catch (err) {
       const msg = isClerkAPIResponseError(err) ? err.errors[0]?.message : 'Error';
@@ -180,21 +233,27 @@ export default function CustomAuthForm() {
     }
   };
 
+  // this function is just to switch the UI to the forgot password (send code on email) mode
   const handleForgotPassword = () => {
     setError('');
     setSuccessMsg('');
     setMode('forgot-password');
   };
 
+  // this verifies the code sent to email for password reset (clerk flow) and shows the new password input UI
   const handleCodeLogin = async () => {
     if (!signInLoaded || isLoading) return;
     setIsLoading(true);
     setError('');
+
+    // try block to handle the code verification process (sent through email) using clerk's predefined functions
     try {
       const result = await signIn.attemptFirstFactor({ strategy: 'reset_password_email_code', code });
       if (result.status === 'needs_new_password') {
         setSuccessMsg('Code verified! Please enter your new password.');
         setError(''); // Clear any previous errors
+
+        // setting the mode to reset-password-email to show the new password input UI
         setMode('reset-password-email');
       } else if (result.status === 'complete') {
         await setSignInActive({ session: result.createdSessionId });
@@ -210,35 +269,46 @@ export default function CustomAuthForm() {
     }
   };
 
+  // verifies whether the pregenerated backup code is valid or not by calling the backend api
+  // if valid then shows the reset password code section which is the new password input UI
   const handleBackupCodeLogin = async () => {
-    console.log("email", email);
     if (!email || !backupCode) {
       setError('Please enter both email and backup code');
       return;
     }
+
+    // to prevent multiple calls to this function if the user somehow manages to click multiple times
     if (loginWithCode.isPending || isLoading) return;
     
     setError('');
     try {
+      // -------------------------------------------------
       // here we will call the login with backup codes api
-      console.log("email", email);
+      // -------------------------------------------------
       const result = await loginWithCode.mutateAsync({ 
         email: email,
         code: backupCode 
       });
-      // on success we will show the reset password code section
+
+
+      // if the result is not success then show the error
       if (!result.success) {
         setError('Invalid email or backup code. Please try again.');
         return;
       }
+      // on success we will show the reset password code section
       setSuccessMsg('Backup code verified! Please enter the reset password code.');
       setError('');
+      // set the mode to reset-password-code to show the new password input UI
       setMode('reset-password-code');
     } catch (err) {
       setError('Invalid email or backup code. Please try again.');
     }
   };
 
+  // (clerk flow) first matches the password and confirm password fields 
+  // then calls the clerk function to reset the password
+  // on success redirects to home page
   const handleResetPasswordEmail = async () => {
     if (!signInLoaded || isLoading) return;
     if (password !== confirmPassword) {
@@ -247,11 +317,8 @@ export default function CustomAuthForm() {
     }
     setIsLoading(true);
     setError('');
-    console.log("password", password);
     try {
       const result = await signIn.resetPassword({ password });
-      console.log("password", password);
-      console.log("result", result);
       if (result.status === 'complete') {
         await setSignInActive({ session: result.createdSessionId });
         setSuccessMsg('Password reset successfully!');
@@ -259,13 +326,15 @@ export default function CustomAuthForm() {
       }
     } catch (err) {
       const msg = isClerkAPIResponseError(err) ? err.errors[0]?.message : 'Error';
-      console.log("Error in reset password", msg);
       setError(msg ?? 'Unknown error');
     } finally {
       setIsLoading(false);
     }
   };
 
+  // (custom backend flow) first matches the password and confirm password fields 
+  // then calls the backend api to reset the password
+  // on success redirects to home page
   const handleResetPasswordCode = async () => {
     if (password !== confirmPassword) {
       setError('Passwords do not match');
@@ -275,6 +344,7 @@ export default function CustomAuthForm() {
       setError('Please fill in all password fields');
       return;
     }
+    // prevents multiple calls to this function
     if (updatePassword.isPending || isLoading) return;
     
     setError('');
@@ -292,6 +362,9 @@ export default function CustomAuthForm() {
       setError('Failed to reset password. Please try again.');
     }
   };
+
+
+
 
   const renderInput = (type: string, placeholder: string, value: string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void) => (
     <input
@@ -325,6 +398,9 @@ export default function CustomAuthForm() {
     </div>
   );
 
+  // renders the form based on the current mode
+  // each mode has its own specific inputs and buttons
+  // also includes loading states and error handling
   const renderForm = () => {
     switch (mode) {
       case 'sign-up':
@@ -557,6 +633,9 @@ export default function CustomAuthForm() {
             </p>
           </>
         );
+
+        default:
+        return <p className="text-center text-red-500">Invalid mode</p>;
     }
   };
 
@@ -569,6 +648,7 @@ export default function CustomAuthForm() {
       {error && <p className="text-red-600 text-sm mb-4 text-center">{error}</p>}
       {successMsg && <p className="text-green-600 text-sm mb-4 text-center">{successMsg}</p>}
 
+      {/* render the form with the current mode */}
       {renderForm()}
     </div>
   );
