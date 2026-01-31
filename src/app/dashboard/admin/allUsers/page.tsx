@@ -296,7 +296,7 @@ const UsersPage = () => {
       {/* Header */}
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-          <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+          <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 py-0">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Organization Users</h1>
               <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">Manage and view all users across different roles</p>
@@ -437,7 +437,7 @@ const UsersPage = () => {
           {/* Collapsible Filters for Mobile / Always Visible for Desktop */}
           <div className={`${showFilters ? 'block' : 'hidden'} sm:block`}>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0 pt-4 sm:pt-0">
-              <div className="flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-4">
+              <div className="flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-4 py-2">
                 <select
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value)}
