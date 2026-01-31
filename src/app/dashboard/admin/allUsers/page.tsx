@@ -358,10 +358,10 @@ const UsersPage = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-4">
         {/* Stats Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
-          <div className="bg-white rounded-lg sm:rounded-xl border border-gray-200 p-3 sm:p-6">
+          <div className="bg-white rounded-lg sm:rounded-xl border border-gray-200 p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs sm:text-sm font-medium text-gray-600">Total Users</p>
@@ -372,7 +372,7 @@ const UsersPage = () => {
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg sm:rounded-xl border border-gray-200 p-3 sm:p-6">
+          <div className="bg-white rounded-lg sm:rounded-xl border border-gray-200 p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs sm:text-sm font-medium text-gray-600">Employees</p>
@@ -383,7 +383,7 @@ const UsersPage = () => {
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg sm:rounded-xl border border-gray-200 p-3 sm:p-6">
+          <div className="bg-white rounded-lg sm:rounded-xl border border-gray-200 p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs sm:text-sm font-medium text-gray-600">Workers</p>
@@ -394,7 +394,7 @@ const UsersPage = () => {
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg sm:rounded-xl border border-gray-200 p-3 sm:p-6">
+          <div className="bg-white rounded-lg sm:rounded-xl border border-gray-200 p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs sm:text-sm font-medium text-gray-600">Managers</p>
