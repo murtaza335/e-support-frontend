@@ -2,8 +2,12 @@
 
 import React, { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Calendar, FileText, CheckCircle, XCircle, RotateCcw, User, Clock, type LucideIcon } from 'lucide-react';
+import { Calendar, FileText, CheckCircle, XCircle, RotateCcw, User, Clock, type LucideIcon} from 'lucide-react';
 import { api } from '~/trpc/react';
+import Loader from '~/app/_components/Loader';
+import Unauthorized from '~/app/_components/unauthorized/unauthorized';
+import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
+import { useUser } from "@clerk/nextjs";
 
 // Types
 interface StatCardProps {
@@ -17,16 +21,16 @@ interface StatCardProps {
 }
 
 // Components
-const StatCard: React.FC<StatCardProps> = ({ 
-  title, 
-  value, 
-  percentage, 
-  icon: Icon, 
-  bgColor, 
-  textColor, 
-  iconColor 
+const StatCard: React.FC<StatCardProps> = ({
+  title,
+  value,
+  percentage,
+  icon: Icon,
+  bgColor,
+  textColor,
+  iconColor
 }) => (
-  <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+  <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
     <div className="flex items-center justify-between">
       <div>
         <p className="text-sm text-gray-600 mb-1">{title}</p>
@@ -44,12 +48,20 @@ const StatCard: React.FC<StatCardProps> = ({
 
 const COLORS = ['#3B82F6', '#10B981', '#F43F5E', '#F59E0B', '#6366F1', '#FB923C'];
 
+
+// main admin dashboard component
 const AdminDashboard: React.FC = () => {
+
   const [dateRange, setDateRange] = useState<string>('Last 30 Days');
 
-  const { 
-    data: overviewStats, 
-    isLoading, 
+  //   this verifies if the user has the right permissions to access this page
+  const { user, isLoaded, isSignedIn } = useUser();
+
+
+  // api for the overall stats : this api is feching all the data to display on the admin dashboard
+  const {
+    data: overviewStats,
+    isLoading,
     error,
     refetch
   } = api.performanceMetrics.getOverallStats.useQuery(undefined, {
@@ -136,6 +148,22 @@ const AdminDashboard: React.FC = () => {
       value: stat.value
     }));
 
+  // below 3 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
+    return <div className="flex min-h-screen items-center justify-center">
+      <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+    </div>;
+  }
+  if (isLoaded && !isSignedIn) {
+    return <LoginRequired />;
+  }
+  if (user.publicMetadata.role !== 'employee') {
+    return <Unauthorized />;
+  }
+
+  // in case of error while fetching the data
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
