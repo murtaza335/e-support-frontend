@@ -405,9 +405,9 @@ export default function CustomAuthForm() {
     switch (mode) {
       case 'sign-up':
         return (
-          <form onSubmit={(e) => {
+          <form onSubmit={async (e) => {
             e.preventDefault(); // This is crucial to stop the page from refreshing
-            handleSignUp();
+            await handleSignUp();
           }}>
             {renderInput('email', 'Email', email, (e) => setEmail(e.target.value))}
             {renderPasswordInput('Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
@@ -437,9 +437,9 @@ export default function CustomAuthForm() {
         );
       case 'sign-in':
         return (
-          <form onSubmit={(e) => {
+          <form onSubmit={async (e) => {
             e.preventDefault(); // This is crucial to stop the page from refreshing
-            handleSignIn();
+            await handleSignIn();
           }}>
             {renderInput('email', 'Email', email, (e) => setEmail(e.target.value))}
             {renderPasswordInput('Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
@@ -473,9 +473,9 @@ export default function CustomAuthForm() {
         );
       case 'verify-email':
         return (
-          <form onSubmit={(e) => {
+          <form onSubmit={async (e) => {
             e.preventDefault(); // This is crucial to stop the page from refreshing
-            handleVerify();
+            await handleVerify();
           }}>
             <p className="mb-2 text-sm text-gray-700">Enter the verification code sent to your email.</p>
             {renderInput('text', 'Verification Code', code, (e) => setCode(e.target.value))}
@@ -498,9 +498,9 @@ export default function CustomAuthForm() {
         );
       case 'code-login':
         return (
-          <form onSubmit={(e) => {
+          <form onSubmit={async (e) => {
             e.preventDefault(); // This is crucial to stop the page from refreshing
-            handleCodeLogin();
+            await handleCodeLogin();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter the security code sent to your email.</p>
             {renderInput('text', 'Security Code', code, (e) => setCode(e.target.value))}
@@ -534,9 +534,9 @@ export default function CustomAuthForm() {
         );
       case 'backup-codes':
         return (
-          <form onSubmit={(e) => {
+          <form onSubmit={async (e) => {
             e.preventDefault(); // This is crucial to stop the page from refreshing
-            handleBackupCodeLogin();
+            await handleBackupCodeLogin();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter your email and one of your backup codes to reset your password.</p>
             {renderInput('email', 'Email Address', email, (e) => setEmail(e.target.value))}
@@ -570,9 +570,9 @@ export default function CustomAuthForm() {
         );
       case 'reset-password-email':
         return (
-          <form onSubmit={(e) => {
+          <form onSubmit={async (e) => {
             e.preventDefault(); // This is crucial to stop the page from refreshing
-            handleResetPasswordEmail();
+            await handleResetPasswordEmail();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter your new password.</p>
             {renderPasswordInput('New Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
@@ -596,9 +596,9 @@ export default function CustomAuthForm() {
         );
       case 'reset-password-code':
         return (
-          <form onSubmit={(e) => {
+          <form onSubmit={async (e) => {
             e.preventDefault();
-            handleResetPasswordCode();
+            await handleResetPasswordCode();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter your new password.</p>
             {renderPasswordInput('New Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
@@ -622,9 +622,9 @@ export default function CustomAuthForm() {
         );
       case 'forgot-password':
         return (
-          <form onSubmit={(e) => {
+          <form onSubmit={async (e) => {
             e.preventDefault();
-            handleForgotPasswordRequest();
+            await handleForgotPasswordRequest();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter your email address to receive a password reset code.</p>
             {renderInput('email', 'Enter your email', email, (e) => setEmail(e.target.value))}
