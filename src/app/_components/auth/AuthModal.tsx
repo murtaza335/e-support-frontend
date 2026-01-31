@@ -58,14 +58,14 @@ export default function CustomAuthForm() {
   const loginWithCode = api.auth.loginWithCode.useMutation({
   });
   // api for update password
-  const updatePassword = api.auth.updatePassword.useMutation({ });
+  const updatePassword = api.auth.updatePassword.useMutation({});
 
   // ---------------------------
   // apis end
   // ---------------------------
 
   // The clearState function resets all form fields and UI state to their initial values. It's used when switching between different authentication modes (sign-in, sign-up, forgot password, etc.) to ensure the form starts fresh without retaining values from the previous mode.
-  
+
   const clearState = () => {
     setEmail('');
     setPassword('');
@@ -114,7 +114,7 @@ export default function CustomAuthForm() {
   // but first validaing the input fields
   const handleSignIn = async () => {
     if (!signInLoaded || isLoading) return;
-    
+
     // Validate fields and domain : calling the validateFields function
     const validationError = validateFields(email, password);
 
@@ -142,7 +142,7 @@ export default function CustomAuthForm() {
     } catch (err) {
       const msg = isClerkAPIResponseError(err) ? err.errors[0]?.message ?? 'Unknown error' : 'Unknown error';
       setError(msg ?? 'Unknown error');
-    } 
+    }
     // finally block to set loading to false either when rediercting or the catch block is executed
     finally {
       setIsLoading(false);
@@ -152,7 +152,7 @@ export default function CustomAuthForm() {
   // sigining up using clerk also validating the input fields
   const handleSignUp = async () => {
     if (!signUpLoaded || isLoading) return;
-    
+
     // Validate fields and domain : calling the validateFields function
     const validationError = validateFields(email, password, confirmPassword);
     // if the return isnt null then set the error to display it on the UI and returns null from this function
@@ -279,15 +279,15 @@ export default function CustomAuthForm() {
 
     // to prevent multiple calls to this function if the user somehow manages to click multiple times
     if (loginWithCode.isPending || isLoading) return;
-    
+
     setError('');
     try {
       // -------------------------------------------------
       // here we will call the login with backup codes api
       // -------------------------------------------------
-      const result = await loginWithCode.mutateAsync({ 
+      const result = await loginWithCode.mutateAsync({
         email: email,
-        code: backupCode 
+        code: backupCode
       });
 
 
@@ -346,11 +346,11 @@ export default function CustomAuthForm() {
     }
     // prevents multiple calls to this function
     if (updatePassword.isPending || isLoading) return;
-    
+
     setError('');
     try {
       const result = await updatePassword.mutateAsync({ email: email, newPassword: password });
-      if(!result.success) {
+      if (!result.success) {
         setError('Failed to reset password. Please try again.');
         return;
       }
@@ -405,13 +405,16 @@ export default function CustomAuthForm() {
     switch (mode) {
       case 'sign-up':
         return (
-          <>
+          <form onSubmit={(e) => {
+            e.preventDefault(); // This is crucial to stop the page from refreshing
+            handleSignUp();
+          }}>
             {renderInput('email', 'Email', email, (e) => setEmail(e.target.value))}
             {renderPasswordInput('Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
             {renderPasswordInput('Confirm Password', confirmPassword, (e) => setConfirmPassword(e.target.value), showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword))}
             <button
+              type="submit"
               className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-              onClick={handleSignUp}
               disabled={isLoading || !signUpLoaded}
             >
               {isLoading ? (
@@ -426,18 +429,18 @@ export default function CustomAuthForm() {
             </button>
             <p className="text-sm text-center mt-4">
               Already have an account?{' '}
-              <button onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
+              <button type='button' onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
                 Sign In
               </button>
             </p>
-          </>
+          </form>
         );
       case 'sign-in':
         return (
           <form onSubmit={(e) => {
-        e.preventDefault(); // This is crucial to stop the page from refreshing
-        handleSignIn();
-      }}>
+            e.preventDefault(); // This is crucial to stop the page from refreshing
+            handleSignIn();
+          }}>
             {renderInput('email', 'Email', email, (e) => setEmail(e.target.value))}
             {renderPasswordInput('Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
             <button
@@ -456,7 +459,7 @@ export default function CustomAuthForm() {
               ) : 'Sign In'}
             </button>
             <p className="text-sm text-center mt-4">
-              <button type = 'button' onClick={handleForgotPassword} className="text-blue-500 hover:underline" disabled={isLoading}>
+              <button type='button' onClick={handleForgotPassword} className="text-blue-500 hover:underline" disabled={isLoading}>
                 Forgot Password?
               </button>
             </p>
@@ -470,12 +473,15 @@ export default function CustomAuthForm() {
         );
       case 'verify-email':
         return (
-          <>
+          <form onSubmit={(e) => {
+            e.preventDefault(); // This is crucial to stop the page from refreshing
+            handleVerify();
+          }}>
             <p className="mb-2 text-sm text-gray-700">Enter the verification code sent to your email.</p>
             {renderInput('text', 'Verification Code', code, (e) => setCode(e.target.value))}
             <button
+              type='submit'
               className="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-              onClick={handleVerify}
               disabled={isLoading || !signUpLoaded}
             >
               {isLoading ? (
@@ -488,16 +494,19 @@ export default function CustomAuthForm() {
                 </>
               ) : 'Verify Email'}
             </button>
-          </>
+          </form>
         );
       case 'code-login':
         return (
-          <>
+          <form onSubmit={(e) => {
+            e.preventDefault(); // This is crucial to stop the page from refreshing
+            handleCodeLogin();
+          }}>
             <p className="text-sm text-gray-700 mb-2">Enter the security code sent to your email.</p>
             {renderInput('text', 'Security Code', code, (e) => setCode(e.target.value))}
             <button
+              type='submit'
               className="w-full bg-purple-600 text-white py-2 rounded-md hover:bg-purple-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-              onClick={handleCodeLogin}
               disabled={isLoading || !signInLoaded}
             >
               {isLoading ? (
@@ -512,26 +521,29 @@ export default function CustomAuthForm() {
             </button>
             <p className="text-sm text-center mt-4">
               Didn&apos;t receive the code?{' '}
-              <button onClick={() => { setError(''); setSuccessMsg(''); setMode('backup-codes'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
+              <button type="button" onClick={() => { setError(''); setSuccessMsg(''); setMode('backup-codes'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
                 Use backup codes instead
               </button>
             </p>
             <p className="text-sm text-center mt-2">
-              <button onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
+              <button type="button" onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
                 Back to Sign In
               </button>
             </p>
-          </>
+          </form>
         );
       case 'backup-codes':
         return (
-          <>
+          <form onSubmit={(e) => {
+            e.preventDefault(); // This is crucial to stop the page from refreshing
+            handleBackupCodeLogin();
+          }}>
             <p className="text-sm text-gray-700 mb-2">Enter your email and one of your backup codes to reset your password.</p>
             {renderInput('email', 'Email Address', email, (e) => setEmail(e.target.value))}
             {renderInput('text', 'Backup Code', backupCode, (e) => setBackupCode(e.target.value))}
             <button
               className="w-full bg-orange-600 text-white py-2 rounded-md hover:bg-orange-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-              onClick={handleBackupCodeLogin}
+              type="submit"
               disabled={loginWithCode.isPending}
             >
               {loginWithCode.isPending ? (
@@ -545,26 +557,29 @@ export default function CustomAuthForm() {
               ) : 'Verify Backup Code'}
             </button>
             <p className="text-sm text-center mt-4">
-              <button onClick={() => { setError(''); setSuccessMsg(''); setMode('code-login'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
+              <button type="button" onClick={() => { setError(''); setSuccessMsg(''); setMode('code-login'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
                 Back to email code
               </button>
             </p>
             <p className="text-sm text-center mt-2">
-              <button onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
+              <button type="button" onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
                 Back to Sign In
               </button>
             </p>
-          </>
+          </form>
         );
       case 'reset-password-email':
         return (
-          <>
+          <form onSubmit={(e) => {
+            e.preventDefault(); // This is crucial to stop the page from refreshing
+            handleResetPasswordEmail();
+          }}>
             <p className="text-sm text-gray-700 mb-2">Enter your new password.</p>
             {renderPasswordInput('New Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
             {renderPasswordInput('Confirm New Password', confirmPassword, (e) => setConfirmPassword(e.target.value), showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword))}
             <button
+              type="submit"
               className="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-              onClick={handleResetPasswordEmail}
               disabled={isLoading || !signInLoaded}
             >
               {isLoading ? (
@@ -577,17 +592,20 @@ export default function CustomAuthForm() {
                 </>
               ) : 'Reset Password'}
             </button>
-          </>
+          </form>
         );
       case 'reset-password-code':
         return (
-          <>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            handleResetPasswordCode();
+          }}>
             <p className="text-sm text-gray-700 mb-2">Enter your new password.</p>
             {renderPasswordInput('New Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
             {renderPasswordInput('Confirm New Password', confirmPassword, (e) => setConfirmPassword(e.target.value), showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword))}
             <button
+              type="submit"
               className="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-              onClick={handleResetPasswordCode}
               disabled={updatePassword.isPending}
             >
               {updatePassword.isPending ? (
@@ -600,16 +618,19 @@ export default function CustomAuthForm() {
                 </>
               ) : 'Reset Password'}
             </button>
-          </>
+          </form>
         );
       case 'forgot-password':
         return (
-          <>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            handleForgotPasswordRequest();
+          }}>
             <p className="text-sm text-gray-700 mb-2">Enter your email address to receive a password reset code.</p>
             {renderInput('email', 'Enter your email', email, (e) => setEmail(e.target.value))}
             <button
+              type="submit" 
               className="w-full bg-yellow-600 text-white py-2 rounded-md hover:bg-yellow-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-              onClick={handleForgotPasswordRequest}
               disabled={isLoading || !signInLoaded}
             >
               {isLoading ? (
@@ -624,20 +645,20 @@ export default function CustomAuthForm() {
             </button>
             <p className="text-sm text-center mt-4">
               Have backup codes?{' '}
-              <button onClick={() => { setError(''); setSuccessMsg(''); setMode('backup-codes'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
+              <button onClick={() => { setError(''); setSuccessMsg(''); setMode('backup-codes'); }} className="text-blue-600 hover:underline" disabled={isLoading} type="button">
                 Use backup codes instead
               </button>
             </p>
             <p className="text-sm text-center mt-2">
               Remembered your password?{' '}
-              <button onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
+              <button onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={isLoading} type="button">
                 Back to Sign In
               </button>
             </p>
-          </>
+          </form>
         );
 
-        default:
+      default:
         return <p className="text-center text-red-500">Invalid mode</p>;
     }
   };
@@ -651,8 +672,8 @@ export default function CustomAuthForm() {
       {error && <p className="text-red-600 text-sm mb-4 text-center">{error}</p>}
       {successMsg && <p className="text-green-600 text-sm mb-4 text-center">{successMsg}</p>}
 
-      {/* render the form with the current mode */} 
-      
+      {/* render the form with the current mode */}
+
       {renderForm()}
     </div>
   );
