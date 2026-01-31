@@ -9,9 +9,6 @@ import {
 import { api } from '~/trpc/react';
 import Image from 'next/image';
 import { useUser } from '@clerk/nextjs';
-
-import { AddTeamModal } from './AddTeamModal';
-import { EditManagerModal } from './EditManagerModal';
 import { PrivilegesModal } from './PrivilegesModal';
 import { AddMemberModal } from './AddMemeberModal';
 import type { Team } from '~/types/responseTypes/adminDashResponses/adminDashResponses';
@@ -116,7 +113,7 @@ const TeamManagementDashboard: React.FC = () => {
           </div>
 
           {/* Action Buttons - Stack on mobile, row on larger screens */}
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 lg:flex-shrink-0">
+          {/* <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 lg:flex-shrink-0">
             <button
               onClick={() => openModal('addTeam')}
               className="flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm hover:shadow-md"
@@ -135,7 +132,7 @@ const TeamManagementDashboard: React.FC = () => {
               <Settings className="w-4 h-4 mr-2" />
               <span className="text-sm sm:text-base">Settings</span>
             </button>
-          </div>
+          </div> */}
         </div>
       </div>
 
@@ -258,7 +255,7 @@ const TeamManagementDashboard: React.FC = () => {
                         className="p-1.5 sm:p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
                         title="Change Manager"
                       >
-                        <Edit className="w-4 h-4 sm:w-5 sm:h-5" />
+                        {/* <Edit className="w-4 h-4 sm:w-5 sm:h-5" /> */}
                       </button>
                       <button
                         onClick={(e: React.MouseEvent) => {
@@ -268,7 +265,7 @@ const TeamManagementDashboard: React.FC = () => {
                         className="p-1.5 sm:p-2 text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-md transition-colors"
                         title="Edit Privileges"
                       >
-                        <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
+                        {/* <Settings className="w-4 h-4 sm:w-5 sm:h-5" /> */}
                       </button>
                     </div>
                   </div>
@@ -314,7 +311,7 @@ const TeamManagementDashboard: React.FC = () => {
                             </div>
                           </div>
                         </div>
-                        <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
+                        {/* <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
                           <button
                             onClick={() => openModal('editManager', team)}
                             className="flex-1 sm:flex-none px-3 sm:px-4 py-2 text-xs sm:text-sm bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors font-medium"
@@ -327,7 +324,7 @@ const TeamManagementDashboard: React.FC = () => {
                           >
                             Privileges
                           </button>
-                        </div>
+                        </div> */}
                       </div>
                     </div>
                   </div>
@@ -339,12 +336,12 @@ const TeamManagementDashboard: React.FC = () => {
                         <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3" />
                         Team Members ({team.members.length})
                       </h4>
-                      <button
+                      {/* <button
                         onClick={() => openModal('addMember', team)}
                         className="text-xs sm:text-sm px-3 sm:px-4 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors font-medium"
                       >
                         Add Member
-                      </button>
+                      </button> */}
                     </div>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                       {team.members.map((member: Member) => (
@@ -374,14 +371,14 @@ const TeamManagementDashboard: React.FC = () => {
                                 </div>
                               </div>
                             </div>
-                            <div className="flex gap-1 ml-2 sm:ml-3">
+                            {/* <div className="flex gap-1 ml-2 sm:ml-3">
                               <button className="p-1.5 sm:p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors">
                                 <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
                               </button>
                               <button className="p-1.5 sm:p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors">
                                 <UserMinus className="w-3 h-3 sm:w-4 sm:h-4" />
                               </button>
-                            </div>
+                            </div> */}
                           </div>
                           <div className="mt-3 sm:mt-4 text-xs text-gray-500 space-y-1 sm:space-y-2 bg-gray-50 p-2 sm:p-3 rounded-lg">
                             <div className="flex items-center truncate">
@@ -428,18 +425,18 @@ const TeamManagementDashboard: React.FC = () => {
 
                   {/* Team Actions */}
                   <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-gray-200 flex flex-wrap gap-2 sm:gap-3">
-                    <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors font-medium">
+                    {/* <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors font-medium">
                       View Reports
-                    </button>
-                    <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors font-medium">
+                    </button> */}
+                    {/* <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors font-medium">
                       Team Settings
-                    </button>
-                    <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm bg-yellow-50 text-yellow-700 rounded-lg hover:bg-yellow-100 transition-colors font-medium" onClick={() => router.push(`/dashboard/admin/teamPerformance/${team.id}`)}>
+                    </button> */}
+                    <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm bg-yellow-50 text-yellow-700 rounded-lg hover:bg-yellow-100 transition-colors font-medium border border-yellow-200" onClick={() => router.push(`/dashboard/admin/teamPerformance/${team.id}`)}>
                       Performance
                     </button>
-                    <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors font-medium ml-auto">
+                    {/* <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors font-medium ml-auto">
                       Archive Team
-                    </button>
+                    </button> */}
                   </div>
                 </div>
               )}
