@@ -159,7 +159,7 @@ const AdminDashboard: React.FC = () => {
   if (isLoaded && !isSignedIn) {
     return <LoginRequired />;
   }
-  if (user.publicMetadata.role !== 'employee') {
+  if (user.publicMetadata.role !== 'admin') {
     return <Unauthorized />;
   }
 
