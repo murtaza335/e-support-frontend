@@ -434,12 +434,15 @@ export default function CustomAuthForm() {
         );
       case 'sign-in':
         return (
-          <>
+          <form onSubmit={(e) => {
+        e.preventDefault(); // This is crucial to stop the page from refreshing
+        handleSignIn();
+      }}>
             {renderInput('email', 'Email', email, (e) => setEmail(e.target.value))}
             {renderPasswordInput('Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
             <button
+              type='submit'
               className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-              onClick={handleSignIn}
               disabled={isLoading || !signInLoaded}
             >
               {isLoading ? (
@@ -453,17 +456,17 @@ export default function CustomAuthForm() {
               ) : 'Sign In'}
             </button>
             <p className="text-sm text-center mt-4">
-              <button onClick={handleForgotPassword} className="text-blue-500 hover:underline" disabled={isLoading}>
+              <button type = 'button' onClick={handleForgotPassword} className="text-blue-500 hover:underline" disabled={isLoading}>
                 Forgot Password?
               </button>
             </p>
             <p className="text-sm text-center mt-2">
               Don&apos;t have an account?{' '}
-              <button onClick={() => { clearState(); setMode('sign-up'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
+              <button type='button' onClick={() => { clearState(); setMode('sign-up'); }} className="text-blue-600 hover:underline" disabled={isLoading}>
                 Sign Up
               </button>
             </p>
-          </>
+          </form>
         );
       case 'verify-email':
         return (
