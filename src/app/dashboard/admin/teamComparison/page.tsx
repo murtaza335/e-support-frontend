@@ -35,6 +35,46 @@ interface TeamData {
 
 const COLORS = ['#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899'];
 
+// skeleton loaders
+// Add this skeleton component before the export
+const CardSkeleton = () => (
+  <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 animate-pulse">
+    <div className="flex items-center">
+      <div className="p-3 rounded-full bg-gray-200 mr-4 h-12 w-12"></div>
+      <div className="flex-1">
+        <div className="h-4 bg-gray-200 rounded w-32 mb-2"></div>
+        <div className="h-8 bg-gray-200 rounded w-24"></div>
+      </div>
+    </div>
+  </div>
+);
+
+// Add this skeleton component with CardSkeleton
+const ChartSkeleton = () => (
+  <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 animate-pulse">
+    <div className="h-6 bg-gray-200 rounded w-48 mb-4"></div>
+    <div className="space-y-3">
+      <div className="h-64 bg-gray-200 rounded"></div>
+    </div>
+  </div>
+);
+
+// Add this skeleton component with other skeletons
+const TableSkeleton = () => (
+  <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden animate-pulse">
+    <div className="px-6 py-4 border-b border-gray-200">
+      <div className="h-6 bg-gray-200 rounded w-48"></div>
+    </div>
+    <div className="overflow-x-auto">
+      <div className="space-y-2 p-6">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="h-12 bg-gray-200 rounded"></div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
 export default function TeamComparisonDashboard() {
   const [data, setData] = useState<TeamData[]>([]);
   const [filteredData, setFilteredData] = useState<TeamData[]>([]);
@@ -73,8 +113,8 @@ export default function TeamComparisonDashboard() {
     }
   );
 
-const handleFetch = async () => {
-      if (new Date(startDate) > new Date(endDate)) {
+  const handleFetch = async () => {
+    if (new Date(startDate) > new Date(endDate)) {
       setDateError('Start date cannot be after end date');
       return;
     }
@@ -248,9 +288,10 @@ const handleFetch = async () => {
                 <span className="font-medium text-gray-900">Date Range Filter</span>
               </div>
             </div>
-            {error && error.includes('date') && (
+
+            {dateError && (
               <div className="mb-4 p-2 bg-red-100 border border-red-300 rounded text-red-700 text-sm">
-                {error}
+                {dateError}
               </div>
             )}
             <div className="flex items-center space-x-4">
@@ -325,275 +366,309 @@ const handleFetch = async () => {
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <div className="flex items-center">
-              <div className="p-3 rounded-full bg-blue-100 mr-4">
-                <AlertCircle className="h-6 w-6 text-blue-600" />
+          {isLoading ? (
+            <>
+              <CardSkeleton />
+              <CardSkeleton />
+              <CardSkeleton />
+              <CardSkeleton />
+            </>
+          ) : (
+            <>
+              <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <div className="flex items-center">
+                  <div className="p-3 rounded-full bg-blue-100 mr-4">
+                    <AlertCircle className="h-6 w-6 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Total Complaints</p>
+                    <p className="text-2xl font-bold text-gray-900">{totalComplaints}</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">Total Complaints</p>
-                <p className="text-2xl font-bold text-gray-900">{totalComplaints}</p>
-              </div>
-            </div>
-          </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <div className="flex items-center">
-              <div className="p-3 rounded-full bg-green-100 mr-4">
-                <TrendingUp className="h-6 w-6 text-green-600" />
+              <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <div className="flex items-center">
+                  <div className="p-3 rounded-full bg-green-100 mr-4">
+                    <TrendingUp className="h-6 w-6 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Resolution Rate</p>
+                    <p className="text-2xl font-bold text-gray-900">{overallResolutionRate}%</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">Resolution Rate</p>
-                <p className="text-2xl font-bold text-gray-900">{overallResolutionRate}%</p>
-              </div>
-            </div>
-          </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <div className="flex items-center">
-              <div className="p-3 rounded-full bg-yellow-100 mr-4">
-                <Clock className="h-6 w-6 text-yellow-600" />
+              <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <div className="flex items-center">
+                  <div className="p-3 rounded-full bg-yellow-100 mr-4">
+                    <Clock className="h-6 w-6 text-yellow-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Avg Resolution Time</p>
+                    <p className="text-2xl font-bold text-gray-900">{avgResolutionTime}h</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">Avg Resolution Time</p>
-                <p className="text-2xl font-bold text-gray-900">{avgResolutionTime}h</p>
-              </div>
-            </div>
-          </div>
 
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <div className="flex items-center">
-              <div className="p-3 rounded-full bg-purple-100 mr-4">
-                <Users className="h-6 w-6 text-purple-600" />
+              <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <div className="flex items-center">
+                  <div className="p-3 rounded-full bg-purple-100 mr-4">
+                    <Users className="h-6 w-6 text-purple-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Active Teams</p>
+                    <p className="text-2xl font-bold text-gray-900">{selectedTeams.length}</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">Active Teams</p>
-                <p className="text-2xl font-bold text-gray-900">{selectedTeams.length}</p>
-              </div>
-            </div>
-          </div>
+
+            </>
+          )}
         </div>
 
         {/* Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Complaints Overview */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Complaints Overview by Team</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={complaintsData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 12 }}
-                  angle={-45}
-                  textAnchor="end"
-                  height={80}
-                />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'white',
-                    border: '1px solid #ccc',
-                    borderRadius: '8px',
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                  }}
-                />
-                <Legend />
-                <Bar dataKey="total" fill="#3B82F6" name="Total Complaints" />
-                <Bar dataKey="resolved" fill="#10B981" name="Resolved" />
-                <Bar dataKey="pending" fill="#EF4444" name="Pending" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {isLoading ? (
+            <>
+              <ChartSkeleton />
+              <ChartSkeleton />
 
-          {/* Complaints Distribution */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Complaints Distribution</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name}: ${((percent ?? 0) * 100).toFixed(0)}%`}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {pieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+            </>
+          ) : (
+            <>
+              <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Complaints Overview by Team</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={complaintsData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 12 }}
+                      angle={-45}
+                      textAnchor="end"
+                      height={80}
+                    />
+                    <YAxis tick={{ fontSize: 12 }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'white',
+                        border: '1px solid #ccc',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                      }}
+                    />
+                    <Legend />
+                    <Bar dataKey="total" fill="#3B82F6" name="Total Complaints" />
+                    <Bar dataKey="resolved" fill="#10B981" name="Resolved" />
+                    <Bar dataKey="pending" fill="#EF4444" name="Pending" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Complaints Distribution */}
+              <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Complaints Distribution</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={pieData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, percent }) => `${name}: ${((percent ?? 0) * 100).toFixed(0)}%`}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {pieData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </>)}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Resolution Time Analysis */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Average Resolution Time by Team</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={resolutionTimeData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 12 }}
-                  angle={-45}
-                  textAnchor="end"
-                  height={80}
-                />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'white',
-                    border: '1px solid #ccc',
-                    borderRadius: '8px',
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                  }}
-                  formatter={(value) => [`${String(value)} hours`, 'Resolution Time']}
+          {isLoading ? (
+            <>
+              <ChartSkeleton />
+              <ChartSkeleton />
 
-                />
-                <Bar dataKey="hours" fill="#F59E0B" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+            </>
+          ) : (
+            <>
+              <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Average Resolution Time by Team</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={resolutionTimeData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 12 }}
+                      angle={-45}
+                      textAnchor="end"
+                      height={80}
+                    />
+                    <YAxis tick={{ fontSize: 12 }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'white',
+                        border: '1px solid #ccc',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                      }}
+                      formatter={(value) => [`${String(value)} hours`, 'Resolution Time']}
 
-          {/* Customer Ratings */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Customer Satisfaction Ratings</h3>
-            {ratingsData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={ratingsData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fontSize: 12 }}
-                    angle={-45}
-                    textAnchor="end"
-                    height={80}
-                  />
-                  <YAxis
-                    domain={[0, 5]}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'white',
-                      border: '1px solid #ccc',
-                      borderRadius: '8px',
-                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                    }}
-                    formatter={(value) => [`${String(value)} stars`, 'Average Rating']}
-                  />
-                  <Bar dataKey="rating" fill="#8B5CF6" />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-72 text-gray-500">
-                <div className="text-center">
-                  <Star className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <p>No rating data available for the selected period</p>
-                </div>
+                    />
+                    <Bar dataKey="hours" fill="#F59E0B" />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-            )}
-          </div>
+
+              {/* Customer Ratings */}
+              <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Customer Satisfaction Ratings</h3>
+                {ratingsData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={ratingsData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fontSize: 12 }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={80}
+                      />
+                      <YAxis
+                        domain={[0, 5]}
+                        tick={{ fontSize: 12 }}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'white',
+                          border: '1px solid #ccc',
+                          borderRadius: '8px',
+                          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                        }}
+                        formatter={(value) => [`${String(value)} stars`, 'Average Rating']}
+                      />
+                      <Bar dataKey="rating" fill="#8B5CF6" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex items-center justify-center h-72 text-gray-500">
+                    <div className="text-center">
+                      <Star className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                      <p>No rating data available for the selected period</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>)}
         </div>
 
         {/* Detailed Team Table */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">Detailed Team Performance</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Team Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Total Complaints
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Resolved
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Resolution Rate
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Avg Resolution Time
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Customer Rating
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {data.map((team) => {
-                  const total = parseInt(team.total_complaints);
-                  const resolved = parseInt(team.resolved_complaints);
-                  const resolutionRate = total > 0 ? ((resolved / total) * 100).toFixed(1) : '0';
-                  const status = total === 0 ? 'Inactive' : resolutionRate === '100' ? 'Excellent' : parseFloat(resolutionRate) >= 80 ? 'Good' : parseFloat(resolutionRate) >= 50 ? 'Fair' : 'Needs Improvement';
+        {isLoading ? (
+          <TableSkeleton />
+        ) : (
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900">Detailed Team Performance</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Team Name
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Total Complaints
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Resolved
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Resolution Rate
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Avg Resolution Time
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Customer Rating
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {data.map((team) => {
+                    const total = parseInt(team.total_complaints);
+                    const resolved = parseInt(team.resolved_complaints);
+                    const resolutionRate = total > 0 ? ((resolved / total) * 100).toFixed(1) : '0';
+                    const status = total === 0 ? 'Inactive' : resolutionRate === '100' ? 'Excellent' : parseFloat(resolutionRate) >= 80 ? 'Good' : parseFloat(resolutionRate) >= 50 ? 'Fair' : 'Needs Improvement';
 
-                  return (
-                    <tr key={team.team_id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">{team.team_name}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{team.total_complaints}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{team.resolved_complaints}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{resolutionRate}%</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">
-                          {team.avg_resolution_hours
-                            ? `${parseFloat(team.avg_resolution_hours).toFixed(2)}h`
-                            : 'N/A'
-                          }
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center">
-                          {team.avg_rating ? (
-                            <>
-                              <Star className="h-4 w-4 text-yellow-400 mr-1" />
-                              <span className="text-sm text-gray-900">
-                                {parseFloat(team.avg_rating).toFixed(1)} ({team.total_ratings} reviews)
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-sm text-gray-500">No ratings</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${status === 'Excellent' ? 'bg-green-100 text-green-800' :
+                    return (
+                      <tr key={team.team_id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-medium text-gray-900">{team.team_name}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">{team.total_complaints}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">{team.resolved_complaints}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">{resolutionRate}%</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">
+                            {team.avg_resolution_hours
+                              ? `${parseFloat(team.avg_resolution_hours).toFixed(2)}h`
+                              : 'N/A'
+                            }
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            {team.avg_rating ? (
+                              <>
+                                <Star className="h-4 w-4 text-yellow-400 mr-1" />
+                                <span className="text-sm text-gray-900">
+                                  {parseFloat(team.avg_rating).toFixed(1)} ({team.total_ratings} reviews)
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-sm text-gray-500">No ratings</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${status === 'Excellent' ? 'bg-green-100 text-green-800' :
                             status === 'Good' ? 'bg-blue-100 text-blue-800' :
                               status === 'Fair' ? 'bg-yellow-100 text-yellow-800' :
                                 status === 'Inactive' ? 'bg-gray-100 text-gray-800' :
                                   'bg-red-100 text-red-800'
-                          }`}>
-                          {status}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            }`}>
+                            {status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
