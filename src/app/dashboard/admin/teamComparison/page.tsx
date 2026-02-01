@@ -47,14 +47,20 @@ export default function TeamComparisonDashboard() {
 
   // Initialize date range with last 30 days
   useEffect(() => {
-    const today = new Date();
-    const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const todayStr = today.toISOString().split('T')[0];
-    const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
-    
-    setStartDate(thirtyDaysAgoStr ?? '');
-    setEndDate(todayStr ?? '');
+    const initializeDates = () => {
+      const today = new Date();
+      const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const todayStr = today.toISOString().split('T')[0];
+      const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
+
+      setStartDate(thirtyDaysAgoStr ?? '');
+      setEndDate(todayStr ?? '');
+    };
+
+    initializeDates();
   }, []);
+
+
 
   // Use tRPC query hook
   const { data: getTeamComparison, isLoading, error: queryError, refetch } = api.performanceMetrics.getTeamComparisonStats.useQuery(
@@ -63,10 +69,16 @@ export default function TeamComparisonDashboard() {
       endDate: endDate || null,
     },
     {
-      enabled: !!startDate && !!endDate, // Only run query when dates are set
+      enabled: false
     }
   );
 
+  // Trigger refetch when dates are actually set
+  useEffect(() => {
+    if (startDate && endDate) {
+      refetch();
+    }
+  }, [startDate, endDate, refetch]);
   // Process API data
   useEffect(() => {
     if (queryError) {
@@ -78,7 +90,7 @@ export default function TeamComparisonDashboard() {
       setData(getTeamComparison.data.teamComparison);
       setFilteredData(getTeamComparison.data.teamComparison);
       setSelectedTeams(getTeamComparison.data.teamComparison.map((team: TeamData) => team.team_id));
-      
+
       if (getTeamComparison.data.dateRange) {
         const start = getTeamComparison.data.dateRange.startDate
           ? new Date(getTeamComparison.data.dateRange.startDate).toISOString().split('T')[0]
@@ -86,29 +98,29 @@ export default function TeamComparisonDashboard() {
         const end = getTeamComparison.data.dateRange.endDate
           ? new Date(getTeamComparison.data.dateRange.endDate).toISOString().split('T')[0]
           : '';
-        setDateRange({ startDate: start ?? '', endDate: end ?? '' });   
+        setDateRange({ startDate: start ?? '', endDate: end ?? '' });
       }
-      
+
       setError(null);
     }
   }, [getTeamComparison, queryError]);
 
-  const handleDateFilter = async () => {
-    if (!startDate || !endDate) {
-      setError('Please select both start and end dates');
-      return;
-    }
+  // const handleDateFilter = async () => {
+  //   if (!startDate || !endDate) {
+  //     setError('Please select both start and end dates');
+  //     return;
+  //   }
 
-    if (new Date(startDate) > new Date(endDate)) {
-      setError('Start date cannot be after end date');
-      return;
-    }
+  //   if (new Date(startDate) > new Date(endDate)) {
+  //     setError('Start date cannot be after end date');
+  //     return;
+  //   }
 
-    setError(null);
-    
-    // Trigger refetch with new dates
-    await refetch();
-  };
+  //   setError(null);
+
+  //   // Trigger refetch with new dates
+  //   await refetch();
+  // };
 
   const handleTeamFilter = (teamId: number) => {
     setSelectedTeams(prev => {
@@ -143,7 +155,7 @@ export default function TeamComparisonDashboard() {
     total: parseInt(team.total_complaints),
     resolved: parseInt(team.resolved_complaints),
     pending: parseInt(team.total_complaints) - parseInt(team.resolved_complaints),
-    resolution_rate: parseInt(team.total_complaints) > 0 
+    resolution_rate: parseInt(team.total_complaints) > 0
       ? ((parseInt(team.resolved_complaints) / parseInt(team.total_complaints)) * 100).toFixed(1)
       : 0
   }));
@@ -180,13 +192,13 @@ export default function TeamComparisonDashboard() {
     .reduce((sum, team, _, arr) => sum + parseFloat(team.avg_resolution_hours ?? '0') / arr.length, 0)
     .toFixed(2);
 
-  if (isLoading) {
-    return (
-      <div className="justify-center items-center flex min-h-screen">
-      <Loader />
-      </div>
-    );
-  }
+  // if (isLoading) {
+  //   return (
+  //     <div className="justify-center items-center flex min-h-screen">
+  //     <Loader />
+  //     </div>
+  //   );
+  // }
 
   if (error || queryError) {
     return (
@@ -248,13 +260,13 @@ export default function TeamComparisonDashboard() {
                   className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              <button
+              {/* <button
                 onClick={handleDateFilter}
                 disabled={isLoading}
                 className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
               >
                 {isLoading ? 'Applying...' : 'Apply Filter'}
-              </button>
+              </button> */}
             </div>
           </div>
 
@@ -358,17 +370,17 @@ export default function TeamComparisonDashboard() {
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={complaintsData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis 
-                  dataKey="name" 
+                <XAxis
+                  dataKey="name"
                   tick={{ fontSize: 12 }}
                   angle={-45}
                   textAnchor="end"
                   height={80}
                 />
                 <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'white', 
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'white',
                     border: '1px solid #ccc',
                     borderRadius: '8px',
                     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
@@ -414,17 +426,17 @@ export default function TeamComparisonDashboard() {
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={resolutionTimeData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis 
-                  dataKey="name" 
+                <XAxis
+                  dataKey="name"
                   tick={{ fontSize: 12 }}
                   angle={-45}
                   textAnchor="end"
                   height={80}
                 />
                 <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'white', 
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'white',
                     border: '1px solid #ccc',
                     borderRadius: '8px',
                     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
@@ -444,25 +456,25 @@ export default function TeamComparisonDashboard() {
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={ratingsData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis 
-                    dataKey="name" 
+                  <XAxis
+                    dataKey="name"
                     tick={{ fontSize: 12 }}
                     angle={-45}
                     textAnchor="end"
                     height={80}
                   />
-                  <YAxis 
-                    domain={[0, 5]} 
+                  <YAxis
+                    domain={[0, 5]}
                     tick={{ fontSize: 12 }}
                   />
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: 'white', 
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'white',
                       border: '1px solid #ccc',
                       borderRadius: '8px',
                       boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
                     }}
-                    formatter={(value) => [`${String(value) } stars`, 'Average Rating']}
+                    formatter={(value) => [`${String(value)} stars`, 'Average Rating']}
                   />
                   <Bar dataKey="rating" fill="#8B5CF6" />
                 </BarChart>
@@ -516,7 +528,7 @@ export default function TeamComparisonDashboard() {
                   const resolved = parseInt(team.resolved_complaints);
                   const resolutionRate = total > 0 ? ((resolved / total) * 100).toFixed(1) : '0';
                   const status = total === 0 ? 'Inactive' : resolutionRate === '100' ? 'Excellent' : parseFloat(resolutionRate) >= 80 ? 'Good' : parseFloat(resolutionRate) >= 50 ? 'Fair' : 'Needs Improvement';
-                  
+
                   return (
                     <tr key={team.team_id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -533,7 +545,7 @@ export default function TeamComparisonDashboard() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-gray-900">
-                          {team.avg_resolution_hours 
+                          {team.avg_resolution_hours
                             ? `${parseFloat(team.avg_resolution_hours).toFixed(2)}h`
                             : 'N/A'
                           }
@@ -554,13 +566,12 @@ export default function TeamComparisonDashboard() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          status === 'Excellent' ? 'bg-green-100 text-green-800' :
-                          status === 'Good' ? 'bg-blue-100 text-blue-800' :
-                          status === 'Fair' ? 'bg-yellow-100 text-yellow-800' :
-                          status === 'Inactive' ? 'bg-gray-100 text-gray-800' :
-                          'bg-red-100 text-red-800'
-                        }`}>
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${status === 'Excellent' ? 'bg-green-100 text-green-800' :
+                            status === 'Good' ? 'bg-blue-100 text-blue-800' :
+                              status === 'Fair' ? 'bg-yellow-100 text-yellow-800' :
+                                status === 'Inactive' ? 'bg-gray-100 text-gray-800' :
+                                  'bg-red-100 text-red-800'
+                          }`}>
                           {status}
                         </span>
                       </td>
