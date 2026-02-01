@@ -413,12 +413,12 @@ const TeamManagementDashboard: React.FC = () => {
                       <div className="text-center py-8 sm:py-12 bg-white rounded-lg shadow-sm">
                         <Users className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 text-gray-300" />
                         <p className="text-gray-500 text-base sm:text-lg font-medium">No team members yet</p>
-                        <button
+                        {/* <button
                           onClick={() => openModal('addMember', team)}
                           className="mt-3 sm:mt-4 text-xs sm:text-sm text-blue-600 hover:text-blue-800 font-medium bg-blue-50 px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-100 transition-colors"
                         >
                           Add first member
-                        </button>
+                        </button> */}
                       </div>
                     )}
                   </div>
