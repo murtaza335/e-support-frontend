@@ -210,7 +210,7 @@ export default function TeamComparisonDashboard() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Team Performance Dashboard</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Team Performance</h1>
           <p className="text-gray-600">Comprehensive analysis of team performance metrics and complaint resolution</p>
         </div>
 
