@@ -197,7 +197,7 @@ const TeamManagementDashboard: React.FC = () => {
               className="pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 rounded-lg w-full border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none text-sm sm:text-base"
             />
           </div>
-          <select
+          {/* <select
             value={filterStatus}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFilterStatus(e.target.value as FilterStatus)}
             className="px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none sm:w-auto text-sm sm:text-base"
@@ -205,7 +205,7 @@ const TeamManagementDashboard: React.FC = () => {
             <option value="all">All Status</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
-          </select>
+          </select> */}
         </div>
       </div>
 
