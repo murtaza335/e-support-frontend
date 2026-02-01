@@ -20,6 +20,8 @@ import {
 } from 'recharts';
 import { Calendar, TrendingUp, Users, Clock, Star, AlertCircle, Filter } from 'lucide-react';
 import { api } from '~/trpc/react'; // Adjust this import path to match your project structure
+import Loader from '~/app/_components/Loader';
+
 
 interface TeamData {
   team_id: number;
@@ -180,11 +182,8 @@ export default function TeamComparisonDashboard() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading team comparison data...</p>
-        </div>
+      <div className="justify-center items-center flex min-h-screen">
+      <Loader />
       </div>
     );
   }
