@@ -20,7 +20,6 @@ import {
 } from 'recharts';
 import { Calendar, TrendingUp, Users, Clock, Star, AlertCircle, Filter } from 'lucide-react';
 import { api } from '~/trpc/react'; // Adjust this import path to match your project structure
-import Loader from '~/app/_components/Loader';
 
 
 interface TeamData {
@@ -44,6 +43,7 @@ export default function TeamComparisonDashboard() {
   const [endDate, setEndDate] = useState('');
   const [selectedTeams, setSelectedTeams] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   // Initialize date range with last 30 days
   useEffect(() => {
@@ -73,12 +73,24 @@ export default function TeamComparisonDashboard() {
     }
   );
 
+const handleFetch = async () => {
+      if (new Date(startDate) > new Date(endDate)) {
+      setDateError('Start date cannot be after end date');
+      return;
+    }
+
+    setDateError(null);
+    await refetch();
+  }
+
   // Trigger refetch when dates are actually set
   useEffect(() => {
     if (startDate && endDate) {
-      refetch();
+      void handleFetch();
     }
   }, [startDate, endDate, refetch]);
+
+
   // Process API data
   useEffect(() => {
     if (queryError) {
