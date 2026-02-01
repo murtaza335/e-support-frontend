@@ -67,7 +67,7 @@ const TableSkeleton = () => (
     </div>
     <div className="overflow-x-auto">
       <div className="space-y-2 p-6">
-        {[...Array(5)].map((_, i) => (
+        {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-12 bg-gray-200 rounded"></div>
         ))}
       </div>
