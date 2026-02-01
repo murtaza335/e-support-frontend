@@ -261,7 +261,7 @@ export default function MyProfilePage() {
             </div>
 
             {/* Quick Actions */}
-            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            {/* <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
               <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
                 <h3 className="text-base sm:text-lg font-semibold text-gray-900 flex items-center gap-2">
                   <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
@@ -269,10 +269,10 @@ export default function MyProfilePage() {
                 </h3>
               </div>
               <div className="p-4 sm:p-6 space-y-1 sm:space-y-2">
-                {/* <button className="w-full flex items-center gap-3 p-3 text-left hover:bg-gray-50 rounded-lg transition-colors">
+                <button className="w-full flex items-center gap-3 p-3 text-left hover:bg-gray-50 rounded-lg transition-colors">
                   <Edit3 className="w-5 h-5 text-gray-600" />
                   <span className="font-medium text-gray-700">Edit Profile</span>
-                </button> */}
+                </button>
                 <button className="w-full flex items-center gap-2 sm:gap-3 p-2 sm:p-3 text-left hover:bg-gray-50 rounded-lg transition-colors">
                   <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 flex-shrink-0" />
                   <span className="text-sm sm:text-base font-medium text-gray-700">Security Settings</span>
@@ -282,7 +282,7 @@ export default function MyProfilePage() {
                   <span className="text-sm sm:text-base font-medium text-gray-700">Privacy Settings</span>
                 </button>
               </div>
-            </div>
+            </div> */}
           </div>
 
           {/* Detailed Information */}
