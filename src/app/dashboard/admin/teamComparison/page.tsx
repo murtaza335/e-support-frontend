@@ -307,7 +307,6 @@ export default function TeamComparisonDashboard() {
         {/* Date and Team Filters */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Date Filter */}
-          {/* Date Filter */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
             <div className="flex items-center space-x-2 mb-4">
               <Calendar className="h-5 w-5 text-blue-600" />
