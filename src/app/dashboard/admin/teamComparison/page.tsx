@@ -84,6 +84,8 @@ export default function TeamComparisonDashboard() {
   const [selectedTeams, setSelectedTeams] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
+  const [selectedQuickFilter, setSelectedQuickFilter] = useState<string>('30days');
+
 
   // Initialize date range with last 30 days
   useEffect(() => {
@@ -156,6 +158,30 @@ export default function TeamComparisonDashboard() {
       setError(null);
     }
   }, [getTeamComparison, queryError]);
+
+  // this useEffect to reset the selected filter when custom dates are manually changed:
+  useEffect(() => {
+    // Reset quick filter selection when dates are manually changed
+    if (startDate && endDate) {
+      const today = new Date();
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      const daysDiff = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+
+      // Check if dates match any quick filter preset
+      const isLast7Days = daysDiff === 7;
+      const isLast30Days = daysDiff === 30;
+      const isLast90Days = daysDiff === 90;
+      const isLast365Days = daysDiff === 365;
+      const isThisMonth = start.getMonth() === today.getMonth() &&
+        start.getFullYear() === today.getFullYear() &&
+        start.getDate() === 1;
+
+      if (!isLast7Days && !isLast30Days && !isLast90Days && !isLast365Days && !isThisMonth) {
+        setSelectedQuickFilter('');
+      }
+    }
+  }, [startDate, endDate]);
 
   // const handleDateFilter = async () => {
   //   if (!startDate || !endDate) {
@@ -281,12 +307,11 @@ export default function TeamComparisonDashboard() {
         {/* Date and Team Filters */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Date Filter */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2 mb-4">
-                <Calendar className="h-5 w-5 text-blue-600" />
-                <span className="font-medium text-gray-900">Date Range Filter</span>
-              </div>
+          {/* Date Filter */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+            <div className="flex items-center space-x-2 mb-4">
+              <Calendar className="h-5 w-5 text-blue-600" />
+              <span className="font-medium text-gray-900">Date Range Filter</span>
             </div>
 
             {dateError && (
@@ -294,32 +319,111 @@ export default function TeamComparisonDashboard() {
                 {dateError}
               </div>
             )}
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-700">From:</label>
+
+            {/* Quick Access Buttons */}
+            <div className="mb-4">
+              <p className="text-xs font-medium text-gray-600 mb-2">Quick Select:</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => {
+                    const today = new Date();
+                    const sevenDaysAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    setStartDate(sevenDaysAgo.toISOString().split('T')[0] ?? '');
+                    setEndDate(today.toISOString().split('T')[0] ?? '');
+                    setSelectedQuickFilter('7days');
+                  }}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors border ${selectedQuickFilter === '7days'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'text-blue-600 bg-blue-50 hover:bg-blue-100 border-blue-200'
+                    }`}
+                >
+                  Last 7 Days
+                </button>
+                <button
+                  onClick={() => {
+                    const today = new Date();
+                    const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+                    setStartDate(thirtyDaysAgo.toISOString().split('T')[0] ?? '');
+                    setEndDate(today.toISOString().split('T')[0] ?? '');
+                    setSelectedQuickFilter('30days');
+                  }}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors border ${selectedQuickFilter === '30days'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'text-blue-600 bg-blue-50 hover:bg-blue-100 border-blue-200'
+                    }`}
+                >
+                  Last 30 Days
+                </button>
+                <button
+                  onClick={() => {
+                    const today = new Date();
+                    const ninetyDaysAgo = new Date(today.getTime() - 90 * 24 * 60 * 60 * 1000);
+                    setStartDate(ninetyDaysAgo.toISOString().split('T')[0] ?? '');
+                    setEndDate(today.toISOString().split('T')[0] ?? '');
+                    setSelectedQuickFilter('3months');
+                  }}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors border ${selectedQuickFilter === '3months'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'text-blue-600 bg-blue-50 hover:bg-blue-100 border-blue-200'
+                    }`}
+                >
+                  Last 3 Months
+                </button>
+                <button
+                  onClick={() => {
+                    const today = new Date();
+                    const oneYearAgo = new Date(today.getTime() - 365 * 24 * 60 * 60 * 1000);
+                    setStartDate(oneYearAgo.toISOString().split('T')[0] ?? '');
+                    setEndDate(today.toISOString().split('T')[0] ?? '');
+                    setSelectedQuickFilter('1year');
+                  }}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors border ${selectedQuickFilter === '1year'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'text-blue-600 bg-blue-50 hover:bg-blue-100 border-blue-200'
+                    }`}
+                >
+                  Last Year
+                </button>
+                <button
+                  onClick={() => {
+                    const today = new Date();
+                    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+                    setStartDate(startOfMonth.toISOString().split('T')[0] ?? '');
+                    setEndDate(today.toISOString().split('T')[0] ?? '');
+                    setSelectedQuickFilter('thismonth');
+                  }}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors border ${selectedQuickFilter === 'thismonth'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'text-blue-600 bg-blue-50 hover:bg-blue-100 border-blue-200'
+                    }`}
+                >
+                  This Month
+                </button>
+              </div>
+            </div>
+
+            {/* Custom Date Inputs */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
+                <label className="text-sm font-medium text-gray-700 sm:whitespace-nowrap">From:</label>
                 <input
                   type="date"
                   value={startDate}
+                  max={new Date().toISOString().split('T')[0]}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full sm:flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-700">To:</label>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
+                <label className="text-sm font-medium text-gray-700 sm:whitespace-nowrap">To:</label>
                 <input
                   type="date"
                   value={endDate}
+                  max={new Date().toISOString().split('T')[0]}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full sm:flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              {/* <button
-                onClick={handleDateFilter}
-                disabled={isLoading}
-                className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
-              >
-                {isLoading ? 'Applying...' : 'Apply Filter'}
-              </button> */}
             </div>
           </div>
 
