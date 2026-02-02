@@ -45,7 +45,7 @@ const PendingRegistrationsLoader = () => {
             {/* List View Skeleton */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
                 <div className="divide-y divide-gray-50">
-                    {[...Array(5)].map((_, index) => (
+                    {Array.from({ length: 5 }).map((_, index) => (
                         <div key={index} className="p-3 sm:p-4 hover:bg-gray-50 transition-colors">
                             <div className="flex items-start gap-3">
                                 {/* Avatar Skeleton */}
