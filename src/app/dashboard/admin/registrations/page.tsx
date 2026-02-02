@@ -32,6 +32,81 @@ interface PendingUser {
 type DateFilter = 'newest' | 'oldest';
 type RoleFilter = 'all' | 'employee' | 'support_staff' | 'manager' | 'worker';
 
+
+// pending registrations loading skeleton : this is being shown on the basis of the the "isLoadingPending" state from the api call
+const PendingRegistrationsLoader = () => {
+    return (
+        <div className="space-y-4">
+            {/* Mobile View Mode Toggle Skeleton */}
+            <div className="sm:hidden mb-4">
+                <div className="bg-gray-200 rounded-lg p-0.5 flex w-full h-10 animate-pulse"></div>
+            </div>
+
+            {/* List View Skeleton */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
+                <div className="divide-y divide-gray-50">
+                    {[...Array(5)].map((_, index) => (
+                        <div key={index} className="p-3 sm:p-4 hover:bg-gray-50 transition-colors">
+                            <div className="flex items-start gap-3">
+                                {/* Avatar Skeleton */}
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-gray-300 flex-shrink-0 animate-pulse"></div>
+
+                                {/* User Info Skeleton */}
+                                <div className="flex-1 min-w-0">
+                                    {/* Name and Status Row */}
+                                    <div className="flex items-start justify-between gap-2 mb-1">
+                                        <div className="min-w-0 flex-1">
+                                            {/* Name Skeleton */}
+                                            <div className="h-4 bg-gray-200 rounded w-3/4 animate-pulse mb-2"></div>
+                                            
+                                            {/* Role Badge Skeleton */}
+                                            <div className="h-6 bg-gray-200 rounded-full w-24 animate-pulse"></div>
+                                        </div>
+                                        
+                                        {/* Pending Badge Skeleton */}
+                                        <div className="h-6 bg-gray-200 rounded-full w-16 flex-shrink-0 animate-pulse"></div>
+                                    </div>
+
+                                    {/* Details Section */}
+                                    <div className="space-y-1 text-xs sm:text-sm">
+                                        {/* Email Skeleton */}
+                                        <div className="h-3 bg-gray-200 rounded w-2/3 animate-pulse"></div>
+                                        
+                                        {/* Department & Location Skeleton */}
+                                        <div className="flex items-center gap-3 flex-wrap">
+                                            <div className="h-3 bg-gray-200 rounded w-32 animate-pulse"></div>
+                                            <div className="h-3 bg-gray-200 rounded w-24 animate-pulse hidden sm:block"></div>
+                                            <div className="h-3 bg-gray-200 rounded w-20 animate-pulse hidden sm:block"></div>
+                                        </div>
+
+                                        {/* Mobile Location & Date Skeleton */}
+                                        <div className="flex items-center gap-3 sm:hidden">
+                                            <div className="h-3 bg-gray-200 rounded w-24 animate-pulse"></div>
+                                            <div className="h-3 bg-gray-200 rounded w-20 animate-pulse"></div>
+                                        </div>
+
+                                        {/* Team Info Skeleton */}
+                                        <div className="flex items-center gap-2 flex-wrap mt-2">
+                                            <div className="h-5 bg-gray-200 rounded w-28 animate-pulse"></div>
+                                            <div className="h-5 bg-gray-200 rounded w-24 animate-pulse"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Action Button Skeleton */}
+                                <div className="flex-shrink-0 hidden sm:block">
+                                    <div className="w-4 h-4 bg-gray-200 rounded animate-pulse"></div>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+
 export default function NewRegistrationsPage() {
     const { addToast } = useToast();
     const { user, isLoaded, isSignedIn } = useUser();
@@ -41,15 +116,15 @@ export default function NewRegistrationsPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
-    
+
     // Filter states
     const [dateFilter, setDateFilter] = useState<DateFilter>('newest');
     const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
 
     // API calls
     const { data: pendingUsersResponse, isLoading: isLoadingPending, refetch } = api.adminDash.getUnapprovedRegistrations.useQuery();
-    
-        // Memoize pendingUsers to prevent dependency changes
+
+    // Memoize pendingUsers to prevent dependency changes
     const pendingUsers: PendingUser[] = useMemo(() => {
         return pendingUsersResponse?.data?.unapprovedUsers ?? [];
     }, [pendingUsersResponse?.data?.unapprovedUsers]);
@@ -87,17 +162,17 @@ export default function NewRegistrationsPage() {
         if (!Array.isArray(pendingUsers)) {
             return [];
         }
-        
+
         const filtered = pendingUsers.filter((user: PendingUser) => {
             const matchesSearch = user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 user.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 user.department.toLowerCase().includes(searchTerm.toLowerCase());
-            
+
             // Updated role filter logic
             let matchesRole = false;
             const userRole = user.role.toLowerCase();
-            
+
             switch (roleFilter) {
                 case 'all':
                     matchesRole = true;
@@ -117,14 +192,14 @@ export default function NewRegistrationsPage() {
                 default:
                     matchesRole = true;
             }
-            
+
             return matchesSearch && matchesRole;
         });
 
         filtered.sort((a, b) => {
             const dateA = new Date(a.createdAt).getTime();
             const dateB = new Date(b.createdAt).getTime();
-            
+
             if (dateFilter === 'newest') {
                 return dateB - dateA;
             } else {
@@ -139,10 +214,10 @@ export default function NewRegistrationsPage() {
         if (!Array.isArray(pendingUsers)) {
             return { all: 0, employee: 0, support_staff: 0, manager: 0, worker: 0 };
         }
-        
+
         const managerCount = pendingUsers.filter(user => user.role.toLowerCase() === 'manager').length;
         const workerCount = pendingUsers.filter(user => user.role.toLowerCase() === 'worker').length;
-        
+
         return {
             all: pendingUsers.length,
             employee: pendingUsers.filter(user => user.role.toLowerCase() === 'employee').length,
@@ -179,16 +254,16 @@ export default function NewRegistrationsPage() {
         return <Unauthorized />;
     }
 
-    if (isLoadingPending) {
-        return (
-            <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-                <div className="text-center">
-                    <Loader />
-                    <p className="text-gray-500 mt-4 text-sm">Loading pending registrations...</p>
-                </div>
-            </div>
-        );
-    }
+    // if (isLoadingPending) {
+    //     return (
+    //         <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+    //             <div className="text-center">
+    //                 <Loader />
+    //                 <p className="text-gray-500 mt-4 text-sm">Loading pending registrations...</p>
+    //             </div>
+    //         </div>
+    //     );
+    // }
 
     const openModal = (user: PendingUser) => {
         setSelectedUser(user);
@@ -301,21 +376,19 @@ export default function NewRegistrationsPage() {
                             <div className="bg-gray-100 rounded-lg p-0.5 hidden sm:flex">
                                 <button
                                     onClick={() => setViewMode('list')}
-                                    className={`p-1.5 rounded transition-colors ${
-                                        viewMode === 'list' 
-                                            ? 'bg-white shadow-sm text-blue-600' 
-                                            : 'text-gray-500'
-                                    }`}
+                                    className={`p-1.5 rounded transition-colors ${viewMode === 'list'
+                                        ? 'bg-white shadow-sm text-blue-600'
+                                        : 'text-gray-500'
+                                        }`}
                                 >
                                     <List className="w-4 h-4" />
                                 </button>
                                 <button
                                     onClick={() => setViewMode('grid')}
-                                    className={`p-1.5 rounded transition-colors ${
-                                        viewMode === 'grid' 
-                                            ? 'bg-white shadow-sm text-blue-600' 
-                                            : 'text-gray-500'
-                                    }`}
+                                    className={`p-1.5 rounded transition-colors ${viewMode === 'grid'
+                                        ? 'bg-white shadow-sm text-blue-600'
+                                        : 'text-gray-500'
+                                        }`}
                                 >
                                     <Grid className="w-4 h-4" />
                                 </button>
@@ -355,23 +428,23 @@ export default function NewRegistrationsPage() {
                             <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide min-w-0 flex-1">
                                 <div className="flex items-center gap-2 min-w-max">
                                     {[
-                                        { 
-                                            key: 'all' as RoleFilter, 
-                                            label: 'All', 
+                                        {
+                                            key: 'all' as RoleFilter,
+                                            label: 'All',
                                             count: filterCounts.all,
                                             icon: Users,
                                             color: 'text-gray-600'
                                         },
-                                        { 
-                                            key: 'employee' as RoleFilter, 
-                                            label: 'Employee', 
+                                        {
+                                            key: 'employee' as RoleFilter,
+                                            label: 'Employee',
                                             count: filterCounts.employee,
                                             icon: Building,
                                             color: 'text-blue-600'
                                         },
-                                        { 
-                                            key: 'support_staff' as RoleFilter, 
-                                            label: 'Support Staff', 
+                                        {
+                                            key: 'support_staff' as RoleFilter,
+                                            label: 'Support Staff',
                                             count: filterCounts.support_staff,
                                             icon: Shield,
                                             color: 'text-purple-600'
@@ -380,19 +453,17 @@ export default function NewRegistrationsPage() {
                                         <button
                                             key={role.key}
                                             onClick={() => setRoleFilter(role.key)}
-                                            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                                                roleFilter === role.key
-                                                    ? 'bg-blue-600 text-white'
-                                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                            }`}
+                                            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap flex-shrink-0 ${roleFilter === role.key
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                                }`}
                                         >
                                             <role.icon className="w-3 h-3" />
                                             <span>{role.label}</span>
-                                            <span className={`px-1.5 py-0.5 rounded-full text-xs flex-shrink-0 ${
-                                                roleFilter === role.key
-                                                    ? 'bg-blue-500 text-white'
-                                                    : 'bg-gray-200 text-gray-600'
-                                            }`}>
+                                            <span className={`px-1.5 py-0.5 rounded-full text-xs flex-shrink-0 ${roleFilter === role.key
+                                                ? 'bg-blue-500 text-white'
+                                                : 'bg-gray-200 text-gray-600'
+                                                }`}>
                                                 {role.count}
                                             </span>
                                         </button>
@@ -409,16 +480,16 @@ export default function NewRegistrationsPage() {
                                             <div className="hidden xl:block w-px h-6 bg-gray-300 mx-1"></div>
                                             <span className="text-xs text-gray-500 font-medium px-2 py-1 xl:hidden">Refine:</span>
                                             {[
-                                                { 
-                                                    key: 'manager' as RoleFilter, 
-                                                    label: 'Managers', 
+                                                {
+                                                    key: 'manager' as RoleFilter,
+                                                    label: 'Managers',
                                                     count: filterCounts.manager,
                                                     icon: Shield,
                                                     color: 'text-purple-600'
                                                 },
-                                                { 
-                                                    key: 'worker' as RoleFilter, 
-                                                    label: 'Workers', 
+                                                {
+                                                    key: 'worker' as RoleFilter,
+                                                    label: 'Workers',
                                                     count: filterCounts.worker,
                                                     icon: Wrench,
                                                     color: 'text-green-600'
@@ -427,19 +498,17 @@ export default function NewRegistrationsPage() {
                                                 <button
                                                     key={subRole.key}
                                                     onClick={() => setRoleFilter(subRole.key)}
-                                                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                                                        roleFilter === subRole.key
-                                                            ? 'bg-purple-600 text-white'
-                                                            : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200'
-                                                    }`}
+                                                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap flex-shrink-0 ${roleFilter === subRole.key
+                                                        ? 'bg-purple-600 text-white'
+                                                        : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200'
+                                                        }`}
                                                 >
                                                     <subRole.icon className="w-3 h-3" />
                                                     <span>{subRole.label}</span>
-                                                    <span className={`px-1.5 py-0.5 rounded-full text-xs flex-shrink-0 ${
-                                                        roleFilter === subRole.key
-                                                            ? 'bg-purple-500 text-white'
-                                                            : 'bg-purple-200 text-purple-700'
-                                                    }`}>
+                                                    <span className={`px-1.5 py-0.5 rounded-full text-xs flex-shrink-0 ${roleFilter === subRole.key
+                                                        ? 'bg-purple-500 text-white'
+                                                        : 'bg-purple-200 text-purple-700'
+                                                        }`}>
                                                         {subRole.count}
                                                     </span>
                                                 </button>
@@ -450,11 +519,10 @@ export default function NewRegistrationsPage() {
                                     {/* Date Sort Toggle */}
                                     <button
                                         onClick={() => setDateFilter(dateFilter === 'newest' ? 'oldest' : 'newest')}
-                                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                                            dateFilter !== 'newest'
-                                                ? 'bg-blue-100 text-blue-700'
-                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                        }`}
+                                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap flex-shrink-0 ${dateFilter !== 'newest'
+                                            ? 'bg-blue-100 text-blue-700'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                            }`}
                                     >
                                         <Calendar className="w-3 h-3 flex-shrink-0" />
                                         <span className="hidden md:inline">{dateFilter === 'newest' ? 'Newest' : 'Oldest'}</span>
@@ -501,21 +569,19 @@ export default function NewRegistrationsPage() {
                                             <button
                                                 key={role.key}
                                                 onClick={() => setRoleFilter(role.key)}
-                                                className={`flex items-center justify-between p-3 rounded-lg text-sm font-medium transition-colors ${
-                                                    roleFilter === role.key
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'bg-gray-100 text-gray-700'
-                                                }`}
+                                                className={`flex items-center justify-between p-3 rounded-lg text-sm font-medium transition-colors ${roleFilter === role.key
+                                                    ? 'bg-blue-600 text-white'
+                                                    : 'bg-gray-100 text-gray-700'
+                                                    }`}
                                             >
                                                 <div className="flex items-center gap-2">
                                                     <role.icon className="w-4 h-4" />
                                                     <span>{role.label}</span>
                                                 </div>
-                                                <span className={`px-2 py-0.5 rounded-full text-xs ${
-                                                    roleFilter === role.key
-                                                        ? 'bg-blue-500 text-white'
-                                                        : 'bg-gray-200 text-gray-600'
-                                                }`}>
+                                                <span className={`px-2 py-0.5 rounded-full text-xs ${roleFilter === role.key
+                                                    ? 'bg-blue-500 text-white'
+                                                    : 'bg-gray-200 text-gray-600'
+                                                    }`}>
                                                     {role.count}
                                                 </span>
                                             </button>
@@ -534,21 +600,19 @@ export default function NewRegistrationsPage() {
                                                     <button
                                                         key={subRole.key}
                                                         onClick={() => setRoleFilter(subRole.key)}
-                                                        className={`flex items-center justify-between p-2.5 rounded-lg text-sm font-medium transition-colors ${
-                                                            roleFilter === subRole.key
-                                                                ? 'bg-purple-600 text-white'
-                                                                : 'bg-purple-50 text-purple-700 border border-purple-200'
-                                                        }`}
+                                                        className={`flex items-center justify-between p-2.5 rounded-lg text-sm font-medium transition-colors ${roleFilter === subRole.key
+                                                            ? 'bg-purple-600 text-white'
+                                                            : 'bg-purple-50 text-purple-700 border border-purple-200'
+                                                            }`}
                                                     >
                                                         <div className="flex items-center gap-2">
                                                             <subRole.icon className="w-4 h-4" />
                                                             <span>{subRole.label}</span>
                                                         </div>
-                                                        <span className={`px-2 py-0.5 rounded-full text-xs ${
-                                                            roleFilter === subRole.key
-                                                                ? 'bg-purple-500 text-white'
-                                                                : 'bg-purple-200 text-purple-700'
-                                                        }`}>
+                                                        <span className={`px-2 py-0.5 rounded-full text-xs ${roleFilter === subRole.key
+                                                            ? 'bg-purple-500 text-white'
+                                                            : 'bg-purple-200 text-purple-700'
+                                                            }`}>
                                                             {subRole.count}
                                                         </span>
                                                     </button>
@@ -564,22 +628,20 @@ export default function NewRegistrationsPage() {
                                     <div className="grid grid-cols-2 gap-2">
                                         <button
                                             onClick={() => setDateFilter('newest')}
-                                            className={`flex items-center justify-center gap-2 p-3 rounded-lg text-sm font-medium transition-colors ${
-                                                dateFilter === 'newest'
-                                                    ? 'bg-blue-600 text-white'
-                                                    : 'bg-gray-100 text-gray-700'
-                                            }`}
+                                            className={`flex items-center justify-center gap-2 p-3 rounded-lg text-sm font-medium transition-colors ${dateFilter === 'newest'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 text-gray-700'
+                                                }`}
                                         >
                                             <Calendar className="w-4 h-4" />
                                             <span>Newest</span>
                                         </button>
                                         <button
                                             onClick={() => setDateFilter('oldest')}
-                                            className={`flex items-center justify-center gap-2 p-3 rounded-lg text-sm font-medium transition-colors ${
-                                                dateFilter === 'oldest'
-                                                    ? 'bg-blue-600 text-white'
-                                                    : 'bg-gray-100 text-gray-700'
-                                            }`}
+                                            className={`flex items-center justify-center gap-2 p-3 rounded-lg text-sm font-medium transition-colors ${dateFilter === 'oldest'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 text-gray-700'
+                                                }`}
                                         >
                                             <Calendar className="w-4 h-4" />
                                             <span>Oldest</span>
@@ -613,10 +675,10 @@ export default function NewRegistrationsPage() {
                             <div className="flex items-center gap-1 flex-wrap">
                                 {roleFilter !== 'all' && (
                                     <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-                                        {roleFilter === 'support_staff' ? 'Support Staff' : 
-                                         roleFilter === 'employee' ? 'Employee' : 
-                                         roleFilter === 'manager' ? 'Managers' : 
-                                         roleFilter === 'worker' ? 'Workers' : roleFilter}
+                                        {roleFilter === 'support_staff' ? 'Support Staff' :
+                                            roleFilter === 'employee' ? 'Employee' :
+                                                roleFilter === 'manager' ? 'Managers' :
+                                                    roleFilter === 'worker' ? 'Workers' : roleFilter}
                                     </span>
                                 )}
                                 {dateFilter !== 'newest' && (
@@ -637,26 +699,54 @@ export default function NewRegistrationsPage() {
 
             {/* Main Content - Mobile Optimized */}
             <div className="px-3 sm:px-4 lg:px-6 py-4 max-w-7xl mx-auto">
-                {/* Mobile View Mode Toggle */}
+                {isLoadingPending ? (
+                    <PendingRegistrationsLoader />
+                ) : filteredUsers.length === 0 ? (
+                    <div className="text-center py-12 px-4">
+                        <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <Clock className="w-6 h-6 text-gray-400" />
+                        </div>
+                        <h3 className="text-base font-medium text-gray-900 mb-1">
+                            {searchTerm || roleFilter !== 'all' || dateFilter !== 'newest'
+                                ? 'No matching registrations'
+                                : 'No pending registrations'
+                            }
+                        </h3>
+                        <p className="text-gray-500 text-sm max-w-sm mx-auto mb-3">
+                            {searchTerm || roleFilter !== 'all' || dateFilter !== 'newest'
+                                ? 'Try adjusting your search criteria or filters'
+                                : 'All registration requests have been processed'
+                            }
+                        </p>
+                        {(searchTerm || roleFilter !== 'all' || dateFilter !== 'newest') && (
+                            <button
+                                onClick={clearFilters}
+                                className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                            >
+                                Clear Filters
+                            </button>
+                        )}
+                    </div>
+                ): (
+                    <>
+                {/* Mobile View Mode Toggle */ }
                 <div className="sm:hidden mb-4">
                     <div className="bg-gray-100 rounded-lg p-0.5 flex w-full">
                         <button
                             onClick={() => setViewMode('list')}
-                            className={`flex-1 p-2 rounded transition-colors ${
-                                viewMode === 'list' 
-                                    ? 'bg-white shadow-sm text-blue-600' 
-                                    : 'text-gray-500'
-                            }`}
+                            className={`flex-1 p-2 rounded transition-colors ${viewMode === 'list'
+                                ? 'bg-white shadow-sm text-blue-600'
+                                : 'text-gray-500'
+                                }`}
                         >
                             <List className="w-4 h-4 mx-auto" />
                         </button>
                         <button
                             onClick={() => setViewMode('grid')}
-                            className={`flex-1 p-2 rounded transition-colors ${
-                                viewMode === 'grid' 
-                                    ? 'bg-white shadow-sm text-blue-600' 
-                                    : 'text-gray-500'
-                            }`}
+                            className={`flex-1 p-2 rounded transition-colors ${viewMode === 'grid'
+                                ? 'bg-white shadow-sm text-blue-600'
+                                : 'text-gray-500'
+                                }`}
                         >
                             <Grid className="w-4 h-4 mx-auto" />
                         </button>
@@ -670,7 +760,7 @@ export default function NewRegistrationsPage() {
                             {filteredUsers.map((user: PendingUser) => {
                                 const roleInfo = getRoleDisplayInfo(user.role);
                                 const RoleIcon = roleInfo.icon;
-                                
+
                                 return (
                                     <div
                                         key={user.id}
@@ -730,7 +820,7 @@ export default function NewRegistrationsPage() {
                                                         )}
                                                         <span className="text-gray-500 hidden sm:inline">{formatDate(user.createdAt)}</span>
                                                     </div>
-                                                    
+
                                                     {/* Mobile: Show location and date in separate line */}
                                                     <div className="flex items-center gap-3 sm:hidden text-gray-500">
                                                         {hasValue(user.location) && (
@@ -738,7 +828,7 @@ export default function NewRegistrationsPage() {
                                                         )}
                                                         <span>{formatDate(user.createdAt)}</span>
                                                     </div>
-                                                    
+
                                                     {/* Team info */}
                                                     {(user.role.toLowerCase() === 'worker' || user.role.toLowerCase() === 'manager') && (hasValue(user.teamManager) || hasValue(user.teamWorker)) && (
                                                         <div className="flex items-center gap-2 flex-wrap mt-2">
@@ -773,7 +863,7 @@ export default function NewRegistrationsPage() {
                         {filteredUsers.map((user: PendingUser) => {
                             const roleInfo = getRoleDisplayInfo(user.role);
                             const RoleIcon = roleInfo.icon;
-                            
+
                             return (
                                 <div
                                     key={user.id}
@@ -829,7 +919,7 @@ export default function NewRegistrationsPage() {
                                                 <span className="truncate">{user.location}</span>
                                             </div>
                                         )}
-                                        
+
                                         {/* Team info for support staff */}
                                         {(user.role.toLowerCase() === 'worker' || user.role.toLowerCase() === 'manager') && (
                                             <>
@@ -847,7 +937,7 @@ export default function NewRegistrationsPage() {
                                                 )}
                                             </>
                                         )}
-                                        
+
                                         <div className="flex items-center text-xs text-gray-600">
                                             <Calendar className="w-3 h-3 mr-1.5 flex-shrink-0" />
                                             <span className="truncate">{formatDate(user.createdAt)}</span>
@@ -866,16 +956,21 @@ export default function NewRegistrationsPage() {
                         })}
                     </div>
                 )}
+                </>
+                )}
+                
 
+                
+                
                 {/* Empty State */}
-                {filteredUsers.length === 0 && (
+                {/* {filteredUsers.length === 0 && (
                     <div className="text-center py-12 px-4">
                         <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
                             <Clock className="w-6 h-6 text-gray-400" />
                         </div>
                         <h3 className="text-base font-medium text-gray-900 mb-1">
-                            {searchTerm || roleFilter !== 'all' || dateFilter !== 'newest' 
-                                ? 'No matching registrations' 
+                            {searchTerm || roleFilter !== 'all' || dateFilter !== 'newest'
+                                ? 'No matching registrations'
                                 : 'No pending registrations'
                             }
                         </h3>
@@ -894,7 +989,9 @@ export default function NewRegistrationsPage() {
                             </button>
                         )}
                     </div>
-                )}
+                )} */}
+                
+
             </div>
 
             {/* ViewUser Component */}
