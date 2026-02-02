@@ -10,6 +10,7 @@ const Sidebar = () => {
   const router = useRouter();
   const { user } = useUser();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [clickedItem, setClickedItem] = useState<string | null>(null);
   
   const userRole =
     typeof user?.publicMetadata?.role === 'string'
@@ -28,6 +29,7 @@ const Sidebar = () => {
       onClick: () => {
         router.push('/newTicket');
         setIsExpanded(false); // Close sidebar on mobile after navigation
+        setClickedItem('New Complaint');
       },
       roles: ['employee'],
     },
@@ -47,6 +49,7 @@ const Sidebar = () => {
           router.push('/dashboard/admin');
         }
         setIsExpanded(false); // Close sidebar on mobile after navigation
+        setClickedItem('Complaints');
       },
       roles: ['employee', 'worker', 'admin', 'manager'],
     },
@@ -58,6 +61,7 @@ const Sidebar = () => {
       onClick: () => {
         router.push('/dashboard/admin/allUsers');
         setIsExpanded(false);
+        setClickedItem('Users');
       },
       roles: ['admin'],
     },
@@ -69,6 +73,7 @@ const Sidebar = () => {
       onClick: () => {
         router.push('/MyTeam');
         setIsExpanded(false);
+        setClickedItem('My Team');
       },
       roles : ['manager', 'worker']
     },
@@ -80,6 +85,7 @@ const Sidebar = () => {
       onClick: () => {
         router.push('/dashboard/admin/organizationHierarchy');
         setIsExpanded(false);
+        setClickedItem('Organization Hierarchy');
       },
       roles: ['admin'],
     },
@@ -91,6 +97,7 @@ const Sidebar = () => {
       onClick: () => {
         router.push('/dashboard/admin/registrations');
         setIsExpanded(false);
+        setClickedItem('Registrations');
       },
       roles: ['admin'],
     },
@@ -102,6 +109,7 @@ const Sidebar = () => {
       onClick: () => {
         router.push('/MyProfile');
         setIsExpanded(false);
+        setClickedItem('My Account');
       },
       roles: ['employee', 'worker', 'admin', 'manager'],
     },
@@ -124,6 +132,7 @@ const Sidebar = () => {
     onClick: () => {
       router.push('/dashboard/admin/teamComparison');
       setIsExpanded(false);
+      setClickedItem('Team Comparison');
     },
     roles: ['admin'],
   },
@@ -189,7 +198,9 @@ const Sidebar = () => {
               <button
                 key={name}
                 onClick={onClick}
-                className="flex items-center w-full gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-800 hover:bg-gray-200"
+                className={`flex items-center w-full gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  clickedItem === name ? 'bg-gray-300 text-gray-900' : 'text-gray-800 hover:bg-gray-200'
+                }`}
               >
                 <Icon
                   className="flex-shrink-0"
