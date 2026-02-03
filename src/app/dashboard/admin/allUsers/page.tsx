@@ -234,6 +234,7 @@ const UsersPage = () => {
     </div>
   );
 
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
       router.push('/')
