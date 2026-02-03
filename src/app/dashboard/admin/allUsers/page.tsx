@@ -225,35 +225,6 @@ const UsersPage = () => {
     </div>
   );
 
-  // Loading state
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="bg-white border-b border-gray-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-            <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Organization Users</h1>
-                <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">Manage and view all users across different roles</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex flex-col items-center justify-center py-8 sm:py-12">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 mb-4 bg-blue-50 rounded-full flex items-center justify-center">
-              <Loader className="w-8 h-8 sm:w-10 sm:h-10 animate-spin text-blue-600" />
-            </div>
-            <h3 className="text-lg sm:text-xl font-medium text-gray-900 mb-2">Loading Users</h3>
-            <p className="text-sm sm:text-base text-gray-600 text-center">
-              Please wait while we fetch the user data...
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   // Error state
   if (error) {
