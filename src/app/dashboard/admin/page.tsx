@@ -50,10 +50,34 @@ const StatCard: React.FC<StatCardProps> = ({
 const COLORS = ['#3B82F6', '#10B981', '#F43F5E', '#F59E0B', '#6366F1', '#FB923C'];
 
 
+// loader components for this page
+const StatCardSkeleton: React.FC = () => (
+  <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200 animate-pulse">
+    <div className="flex items-center justify-between">
+      <div className="flex-1">
+        <div className="h-4 bg-gray-200 rounded w-24 mb-2"></div>
+        <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+        <div className="h-3 bg-gray-200 rounded w-12"></div>
+      </div>
+      <div className="w-12 h-12 bg-gray-200 rounded-lg"></div>
+    </div>
+  </div>
+);
+
+const ChartSkeleton: React.FC = () => (
+  <div className="bg-white p-6 rounded shadow-sm border border-gray-200 animate-pulse">
+    <div className="h-6 bg-gray-200 rounded w-40 mb-4"></div>
+    <div className="space-y-3">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className="h-12 bg-gray-200 rounded"></div>
+      ))}
+    </div>
+  </div>
+);
+
 // main admin dashboard component
 const AdminDashboard: React.FC = () => {
 
-  const [dateRange, setDateRange] = useState<string>('Last 30 Days');
 
   //   this verifies if the user has the right permissions to access this page
   const { user, isLoaded, isSignedIn } = useUser();
@@ -204,27 +228,7 @@ const AdminDashboard: React.FC = () => {
           <p className="text-gray-600">Overview of all tickets</p>
         </div>
         <div className="flex items-center space-x-4">
-          {/* <div className="flex items-center space-x-2">
-            <Calendar className="w-4 h-4 text-gray-500" />
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="border border-gray-300 rounded px-3 py-1 text-sm"
-            >
-              {dateRangeOptions.map(option => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="px-3 py-1 bg-gray-100 rounded hover:bg-gray-200"
-          >
-            {isLoading ? 'Refreshing...' : 'Refresh'}
-          </button> */}
+          
           {/* reusable date component added*/}
           <DateRangeFilter
             startDate={startDate}
@@ -239,51 +243,64 @@ const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Stats cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
-        {statsCards.map((stat, i) => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
+      {isLoading ? (
+        Array.from({ length: 6 }).map((_, i) => <StatCardSkeleton key={i} />)
+      ) : (
+        statsCards.map((stat, i) => (
           <StatCard key={i} {...stat} />
-        ))}
-      </div>
+        ))
+      )}
+    </div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Bar Chart */}
-        <div className="bg-white p-6 rounded shadow-sm border border-gray-200">
-          <h3 className="text-lg font-medium mb-4">Tickets by Status</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="value" fill="#3B82F6" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      {isLoading ? (
+        <>
+          <ChartSkeleton />
+          <ChartSkeleton />
+        </>
+      ) : (
+        <>
+          {/* Bar Chart */}
+          <div className="bg-white p-6 rounded shadow-sm border border-gray-200">
+            <h3 className="text-lg font-medium mb-4">Tickets by Status</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="value" fill="#3B82F6" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
 
-        {/* Pie Chart */}
-        <div className="bg-white p-6 rounded shadow-sm border border-gray-200">
-          <h3 className="text-lg font-medium mb-4">Proportion of Tickets</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={chartData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius={100}
-                label
-              >
-                {chartData.map((_, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+          {/* Pie Chart */}
+          <div className="bg-white p-6 rounded shadow-sm border border-gray-200">
+            <h3 className="text-lg font-medium mb-4">Proportion of Tickets</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={100}
+                  label
+                >
+                  {chartData.map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </>
+      )}
+    </div>
     </div>
   );
 };
