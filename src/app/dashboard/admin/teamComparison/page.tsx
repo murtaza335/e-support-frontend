@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   BarChart,
   Bar,
@@ -87,9 +87,14 @@ export default function TeamComparisonDashboard() {
   const [dateError, setDateError] = useState<string | null>(null);
   const [selectedQuickFilter, setSelectedQuickFilter] = useState<string>('30days');
 
+  // Add this ref to track initialization
+  const isInitializedRef = useRef(false);
 
   // Initialize date range with last 30 days
   useEffect(() => {
+
+    if (isInitializedRef.current) return; // Skip if already initialized
+
     const initializeDates = () => {
       const today = new Date();
       const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -101,6 +106,7 @@ export default function TeamComparisonDashboard() {
     };
 
     initializeDates();
+    isInitializedRef.current = true; // Mark as initialized
   }, []);
 
 

@@ -11,7 +11,7 @@
 /> */}
 
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, AlertCircle, CheckCircle } from 'lucide-react';
 
 interface DateRangeFilterProps {
@@ -36,6 +36,8 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
 }) => {
   const [internalError, setInternalError] = useState<string | null>(null);
 
+  // Add this ref to prevent re-initialization on remount
+  const isInitializedRef = useRef(false);
   // Validate dates whenever they change
   useEffect(() => {
     const error = validateDates(startDate, endDate);
@@ -77,6 +79,10 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
     isThisMonth?: boolean,
     filterId?: string
   ) => {
+    if (isInitializedRef.current) {
+      isInitializedRef.current = false; // Allow re-selection
+    }
+
     const today = new Date();
     let start: Date;
 
