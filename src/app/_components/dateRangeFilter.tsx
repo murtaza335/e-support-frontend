@@ -117,7 +117,7 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
     }
   };
 
-  const displayError = externalError || internalError;
+  const displayError = externalError ?? internalError;
   const isValid = !displayError && startDate && endDate;
 
   return (
