@@ -9,6 +9,7 @@ import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
 import { useUser } from "@clerk/nextjs";
 import { DateRangeFilter } from '~/app/_components/dateRangeFilter';
+import StickyHeader from '~/app/_components/statusHeader';
 
 // Types
 interface StatCardProps {
@@ -88,7 +89,7 @@ const AdminDashboard: React.FC = () => {
   const [dateError, setDateError] = useState<string | null>(null);
   const [selectedQuickFilter, setSelectedQuickFilter] = useState<string>('30days');
 
-    // Initialize date range with last 30 days
+  // Initialize date range with last 30 days
   useEffect(() => {
     const initializeDates = () => {
       const today = new Date();
@@ -220,17 +221,27 @@ const AdminDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      {/* <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-semibold">Admin Dashboard</h1>
           <p className="text-gray-600">Overview of all tickets</p>
         </div>
         
-      </div>
-      <div className="flex items-center space-x-4 py-4">
-          
+      </div> */}
+
+
+      {/* header */}
+      <StickyHeader 
+  heading="Admin Dashboard"
+  pageInfo="View overall ticket statistics, performance metrics, and system health"
+  isSticky={true}
+/>
+
+      <div className='px-4'>
+        <div className="flex items-center space-x-4 py-4">
           {/* reusable date component added*/}
           <DateRangeFilter
             startDate={startDate}
@@ -243,65 +254,69 @@ const AdminDashboard: React.FC = () => {
           />
         </div>
 
-      {/* Stats cards */}
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-8">
-      {isLoading ? (
-        Array.from({ length: 6 }).map((_, i) => <StatCardSkeleton key={i} />)
-      ) : (
-        statsCards.map((stat, i) => (
-          <StatCard key={i} {...stat} />
-        ))
-      )}
-    </div>
+        {/* Stats cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-8">
+          {isLoading ? (
+            Array.from({ length: 6 }).map((_, i) => <StatCardSkeleton key={i} />)
+          ) : (
+            statsCards.map((stat, i) => (
+              <StatCard key={i} {...stat} />
+            ))
+          )}
+        </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {isLoading ? (
-        <>
-          <ChartSkeleton />
-          <ChartSkeleton />
-        </>
-      ) : (
-        <>
-          {/* Bar Chart */}
-          <div className="bg-white p-6 rounded shadow-sm border border-gray-200">
-            <h3 className="text-lg font-medium mb-4">Tickets by Status</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" fill="#3B82F6" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+        {/* Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {isLoading ? (
+            <>
+              <ChartSkeleton />
+              <ChartSkeleton />
+            </>
+          ) : (
+            <>
+              {/* Bar Chart */}
+              <div className="bg-white p-6 rounded shadow-sm border border-gray-200">
+                <h3 className="text-lg font-medium mb-4">Tickets by Status</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#3B82F6" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
 
-          {/* Pie Chart */}
-          <div className="bg-white p-6 rounded shadow-sm border border-gray-200">
-            <h3 className="text-lg font-medium mb-4">Proportion of Tickets</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  label
-                >
-                  {chartData.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </>
-      )}
-    </div>
+              {/* Pie Chart */}
+              <div className="bg-white p-6 rounded shadow-sm border border-gray-200">
+                <h3 className="text-lg font-medium mb-4">Proportion of Tickets</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={100}
+                      label
+                    >
+                      {chartData.map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </>
+          )}
+        </div>
+
+      </div>
+
+
     </div>
   );
 };
