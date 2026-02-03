@@ -9,7 +9,7 @@ import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
 import { useUser } from "@clerk/nextjs";
 import { DateRangeFilter } from '~/app/_components/dateRangeFilter';
-import StickyHeader from '~/app/_components/statusHeader';
+import StatusHeader from '~/app/_components/statusHeader';
 
 // Types
 interface StatCardProps {
@@ -223,18 +223,8 @@ const AdminDashboard: React.FC = () => {
   return (
 
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      {/* <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-semibold">Admin Dashboard</h1>
-          <p className="text-gray-600">Overview of all tickets</p>
-        </div>
-        
-      </div> */}
-
-
       {/* header */}
-      <StickyHeader
+      <StatusHeader
         heading="Admin Dashboard"
         pageInfo="View overall ticket statistics, performance metrics, and system health"
         isSticky={true}

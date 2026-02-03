@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 
-interface StickyHeaderProps {
+interface statusHeaderProps {
   heading: string;
   description?: string;
   bgColor?: string;
@@ -11,7 +11,7 @@ interface StickyHeaderProps {
   pageInfo?: string;
 }
 
-const StickyHeader: React.FC<StickyHeaderProps> = ({
+const StatusHeader: React.FC<statusHeaderProps> = ({
   heading,
   description,
   bgColor = 'bg-white',
@@ -56,4 +56,4 @@ const StickyHeader: React.FC<StickyHeaderProps> = ({
   );
 };
 
-export default StickyHeader;
+export default StatusHeader;
