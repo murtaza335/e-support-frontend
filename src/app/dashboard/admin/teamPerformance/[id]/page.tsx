@@ -1,13 +1,13 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
   PieChart,
   Pie,
@@ -17,7 +17,9 @@ import {
 import { Calendar, Users, Clock, Star, Activity, RefreshCw } from 'lucide-react';
 import { api } from '~/trpc/react';
 import { useParams } from 'next/navigation';
-import { setDate } from 'date-fns';
+import { useUser } from '@clerk/nextjs';
+import Loader from '~/app/_components/Loader';
+import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 
 const COLORS = {
   primary: '#3B82F6',
@@ -31,7 +33,8 @@ const COLORS = {
 const PIE_COLORS = [COLORS.danger, COLORS.warning, COLORS.info, COLORS.secondary, COLORS.accent, COLORS.primary];
 
 export default function TeamPerformancePage() {
-    const router = useRouter();
+  const { user, isLoaded, isSignedIn } = useUser();
+  const router = useRouter();
   const { id } = useParams();
 
   const [dateRange, setDateRange] = useState({
@@ -45,23 +48,54 @@ export default function TeamPerformancePage() {
       enabled: !!id && typeof id === 'string',
     }
   );
-//   setDateRange({
-//     startDate: performanceData?.data?.dateRange?.startDate ?? '',
-//     endDate: performanceData?.data?.dateRange?.endDate ?? ''
-//   });
+  //   setDateRange({
+  //     startDate: performanceData?.data?.dateRange?.startDate ?? '',
+  //     endDate: performanceData?.data?.dateRange?.endDate ?? ''
+  //   });
 
   const handleDateFilter = async () => {
     await refetch();
   };
 
-  // Show loading state while router is initializing or data is loading
-  if (isLoading) {
+  // Auth checks
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
+
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
+    return <div className="flex min-h-screen items-center justify-center">
+      <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+    </div>;
+  }
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
+  }
+
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'admin') {
+    return <Unauthorized />
+  }
+
+    if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading team performance data...</p>
-        </div>
+        {/* here we will show the structures loading */}
       </div>
     );
   }
@@ -72,7 +106,7 @@ export default function TeamPerformancePage() {
         <div className="text-center">
           <h2 className="text-2xl font-bold text-red-600 mb-4">Error Loading Data</h2>
           <p className="text-gray-600 mb-4">{error.message}</p>
-          <button 
+          <button
             onClick={() => refetch()}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
@@ -84,13 +118,15 @@ export default function TeamPerformancePage() {
     );
   }
 
+
+
   if (!performanceData?.data) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-800 mb-4">No Data Available</h2>
           <p className="text-gray-600 mb-4">Unable to load performance data for team ID: {id}</p>
-          <button 
+          <button
             onClick={() => router.back()}
             className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
           >
@@ -143,7 +179,7 @@ export default function TeamPerformancePage() {
               <p className="text-sm text-gray-500 mt-2">Created: {new Date(team.createdAt).toLocaleDateString()}
               </p>
             </div>
-            
+
             {/* Date Range Filter */}
             <div className="flex flex-col sm:flex-row gap-4 items-end">
               <div className="space-y-2">
@@ -166,7 +202,7 @@ export default function TeamPerformancePage() {
                   className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              <button 
+              <button
                 onClick={handleDateFilter}
                 className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
               >
@@ -179,14 +215,14 @@ export default function TeamPerformancePage() {
 
         {/* Navigation Breadcrumb */}
         <nav className="flex items-center text-sm text-gray-600">
-          <button 
+          <button
             onClick={() => router.push('/dashboard/admin')}
             className="hover:text-blue-600 transition-colors"
           >
             Admin Dashboard
           </button>
           <span className="mx-2">/</span>
-          <button 
+          <button
             onClick={() => router.push('/dashboard/admin/teams')}
             className="hover:text-blue-600 transition-colors"
           >
@@ -289,9 +325,9 @@ export default function TeamPerformancePage() {
           <ResponsiveContainer width="100%" height={400}>
             <BarChart data={workerPerformanceData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis 
-                dataKey="name" 
-                tick={{ fontSize: 11 }} 
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 11 }}
                 angle={-45}
                 textAnchor="end"
                 height={80}
@@ -323,10 +359,10 @@ export default function TeamPerformancePage() {
               </thead>
               <tbody>
                 {workerPerformance.map((worker, index) => {
-                  const successRate = parseInt(worker.assigned_count) > 0 
+                  const successRate = parseInt(worker.assigned_count) > 0
                     ? ((parseInt(worker.resolved_count) / parseInt(worker.assigned_count)) * 100).toFixed(1)
                     : '0';
-                  
+
                   return (
                     <tr key={worker.user_id} className={`border-b border-gray-100 hover:bg-gray-50 transition-colors ${index % 2 === 0 ? 'bg-gray-25' : ''}`}>
                       <td className="py-3 px-4">
@@ -334,11 +370,10 @@ export default function TeamPerformancePage() {
                         <div className="text-sm text-gray-500">ID: {worker.team_worker_id}</div>
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          worker.points > 50 ? 'bg-green-100 text-green-800' : 
-                          worker.points > 20 ? 'bg-yellow-100 text-yellow-800' : 
-                          'bg-red-100 text-red-800'
-                        }`}>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${worker.points > 50 ? 'bg-green-100 text-green-800' :
+                            worker.points > 20 ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-red-100 text-red-800'
+                          }`}>
                           {worker.points}
                         </span>
                       </td>
@@ -347,12 +382,11 @@ export default function TeamPerformancePage() {
                       <td className="py-3 px-4">
                         <div className="flex items-center">
                           <div className="flex-1 bg-gray-200 rounded-full h-2 mr-2 max-w-24">
-                            <div 
-                              className={`h-2 rounded-full ${
-                                parseFloat(successRate) > 50 ? 'bg-green-500' : 
-                                parseFloat(successRate) > 25 ? 'bg-yellow-500' : 
-                                'bg-red-500'
-                              }`}
+                            <div
+                              className={`h-2 rounded-full ${parseFloat(successRate) > 50 ? 'bg-green-500' :
+                                  parseFloat(successRate) > 25 ? 'bg-yellow-500' :
+                                    'bg-red-500'
+                                }`}
                               style={{ width: `${Math.min(parseFloat(successRate), 100)}%` }}
                             ></div>
                           </div>

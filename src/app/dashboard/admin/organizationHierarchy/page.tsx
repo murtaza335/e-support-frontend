@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users, User, Crown, Plus, Edit, Settings, Search,
   ChevronDown, ChevronRight, Mail, Phone, Calendar, Clock,
@@ -14,7 +14,6 @@ import { AddMemberModal } from './AddMemeberModal';
 import type { Team } from '~/types/responseTypes/adminDashResponses/adminDashResponses';
 import type { Manager } from '~/types/responseTypes/adminDashResponses/adminDashResponses';
 import type { Member } from '~/types/responseTypes/adminDashResponses/adminDashResponses';
-import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 import Loader from '~/app/_components/Loader';
 import { useRouter } from 'next/navigation';
@@ -48,22 +47,39 @@ const TeamManagementDashboard: React.FC = () => {
   const teamsData: Team[] = getTeamHierarchyResponse?.data?.teams ?? [];
 
 
-  // below 3 if's are used to handle the loading state, unauthorized access, and user role verification
-  // and the same is being used in all the dashboard pages
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
 
-  if (!isLoaded && isLoading) {
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
     return <div className="flex min-h-screen items-center justify-center">
       <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
     </div>;
   }
-  if (isLoaded && !isSignedIn) {
-    return <LoginRequired />;
-  }
-  if (user?.publicMetadata.role !== 'admin') {
-    return <Unauthorized />;
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
   }
 
-  console.log('[TeamManagementDashboard] Initial teams data:', teamsData);
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'admin') {
+    return <Unauthorized />
+  }
 
   // Helper functions with proper typing
   const toggleTeamExpansion = (teamId: number): void => {

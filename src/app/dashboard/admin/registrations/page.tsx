@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Search, Calendar, Users, Mail, Building, Eye, Clock, Grid, List, X, Shield, Wrench, Filter } from 'lucide-react';
 import { useUser } from '@clerk/nextjs';
 import { api } from '~/trpc/react';
@@ -10,6 +10,7 @@ import LoginRequired from "~/app/_components/unauthorized/loginToContinue";
 import Unauthorized from "~/app/_components/unauthorized/unauthorized";
 import ViewUser from './viewUser';
 import { useToast } from '~/app/_components/ToastProvider';
+import { useRouter } from 'next/navigation';
 
 // Updated interface to match API response
 interface PendingUser {
@@ -110,6 +111,7 @@ const PendingRegistrationsLoader = () => {
 export default function NewRegistrationsPage() {
     const { addToast } = useToast();
     const { user, isLoaded, isSignedIn } = useUser();
+    const router = useRouter();
 
     const [selectedUser, setSelectedUser] = useState<PendingUser | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -235,35 +237,39 @@ export default function NewRegistrationsPage() {
     }, [dateFilter, roleFilter]);
 
     // Auth checks
-    if (!isLoaded) {
+    // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+      useEffect(() => {
+        if (isLoaded && !isSignedIn) {
+          router.push('/')
+        }
+      }, [isLoaded, isSignedIn, router])
+    
+      // add the check for the user loading from clerk
+      // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+      // and the same is being used in all the dashboard pages
+      if (!isLoaded) {
+        return <div className="flex min-h-screen items-center justify-center">
+          <Loader />
+          <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+        </div>;
+      }
+      if (!isSignedIn) {
+        // Redirect handled in useEffect
+        return null
+      }
+    
+      if (!user) {
+        // Clerk user still hydrating
         return (
-            <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-                <div className="text-center">
-                    <Loader />
-                    <p className="text-gray-500 mt-4 text-sm">Please wait, while we authorize you...</p>
-                </div>
-            </div>
-        );
-    }
-
-    if (isLoaded && !isSignedIn) {
-        return <LoginRequired />;
-    }
-
-    if (user?.publicMetadata?.role !== 'admin') {
-        return <Unauthorized />;
-    }
-
-    // if (isLoadingPending) {
-    //     return (
-    //         <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-    //             <div className="text-center">
-    //                 <Loader />
-    //                 <p className="text-gray-500 mt-4 text-sm">Loading pending registrations...</p>
-    //             </div>
-    //         </div>
-    //     );
-    // }
+          <div className="flex min-h-screen items-center justify-center">
+            <Loader />
+          </div>
+        )
+      }
+    
+      if (user.publicMetadata?.role !== 'admin') {
+        return <Unauthorized />
+      }
 
     const openModal = (user: PendingUser) => {
         setSelectedUser(user);

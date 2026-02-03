@@ -21,6 +21,10 @@ import {
 import { Calendar, TrendingUp, Users, Clock, Star, AlertCircle, Filter } from 'lucide-react';
 import { api } from '~/trpc/react'; // Adjust this import path to match your project structure
 import { DateRangeFilter } from '~/app/_components/dateRangeFilter';
+import { useUser } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
+import Loader from '~/app/_components/Loader';
+import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 
 
 interface TeamData {
@@ -77,6 +81,9 @@ const TableSkeleton = () => (
 );
 
 export default function TeamComparisonDashboard() {
+
+  const { user, isLoaded, isSignedIn } = useUser();
+  const router = useRouter();
   const [data, setData] = useState<TeamData[]>([]);
   const [filteredData, setFilteredData] = useState<TeamData[]>([]);
   const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
@@ -277,13 +284,41 @@ export default function TeamComparisonDashboard() {
     .reduce((sum, team, _, arr) => sum + parseFloat(team.avg_resolution_hours ?? '0') / arr.length, 0)
     .toFixed(2);
 
-  // if (isLoading) {
-  //   return (
-  //     <div className="justify-center items-center flex min-h-screen">
-  //     <Loader />
-  //     </div>
-  //   );
-  // }
+
+  // Auth checks
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
+
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
+    return <div className="flex min-h-screen items-center justify-center">
+      <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+    </div>;
+  }
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
+  }
+
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'admin') {
+    return <Unauthorized />
+  }
 
   if (error || queryError) {
     return (
