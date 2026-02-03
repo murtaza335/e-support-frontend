@@ -234,11 +234,11 @@ const AdminDashboard: React.FC = () => {
 
 
       {/* header */}
-      <StickyHeader 
-  heading="Admin Dashboard"
-  pageInfo="View overall ticket statistics, performance metrics, and system health"
-  isSticky={true}
-/>
+      <StickyHeader
+        heading="Admin Dashboard"
+        pageInfo="View overall ticket statistics, performance metrics, and system health"
+        isSticky={true}
+      />
 
       <div className='px-4'>
         <div className="flex items-center space-x-4 py-4">
@@ -266,7 +266,7 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 py-4">
           {isLoading ? (
             <>
               <ChartSkeleton />
