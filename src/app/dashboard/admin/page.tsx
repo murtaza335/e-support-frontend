@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Calendar, FileText, CheckCircle, XCircle, RotateCcw, User, Clock, type LucideIcon} from 'lucide-react';
+import { Calendar, FileText, CheckCircle, XCircle, RotateCcw, User, Clock, type LucideIcon } from 'lucide-react';
 import { api } from '~/trpc/react';
 import Loader from '~/app/_components/Loader';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
@@ -64,6 +64,21 @@ const AdminDashboard: React.FC = () => {
   const [dateError, setDateError] = useState<string | null>(null);
   const [selectedQuickFilter, setSelectedQuickFilter] = useState<string>('30days');
 
+    // Initialize date range with last 30 days
+  useEffect(() => {
+    const initializeDates = () => {
+      const today = new Date();
+      const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const todayStr = today.toISOString().split('T')[0];
+      const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
+
+      setStartDate(thirtyDaysAgoStr ?? '');
+      setEndDate(todayStr ?? '');
+    };
+
+    initializeDates();
+  }, []);
+
 
   // api for the overall stats : this api is feching all the data to display on the admin dashboard
   const {
@@ -71,7 +86,7 @@ const AdminDashboard: React.FC = () => {
     isLoading,
     error,
     refetch
-  } = api.performanceMetrics.getOverallStats.useQuery(undefined, {
+  } = api.performanceMetrics.getOverallStats.useQuery({ startDate, endDate }, {
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000,
     retry: 3,
@@ -212,14 +227,14 @@ const AdminDashboard: React.FC = () => {
           </button> */}
           {/* reusable date component added*/}
           <DateRangeFilter
-          startDate={startDate}
-          endDate={endDate}
-          onStartDateChange={setStartDate}
-          onEndDateChange={setEndDate}
-          dateError={dateError}
-          selectedQuickFilter={selectedQuickFilter}
-          onQuickFilterChange={setSelectedQuickFilter}
-        />
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+            dateError={dateError}
+            selectedQuickFilter={selectedQuickFilter}
+            onQuickFilterChange={setSelectedQuickFilter}
+          />
         </div>
       </div>
 
