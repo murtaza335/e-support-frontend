@@ -227,7 +227,9 @@ const AdminDashboard: React.FC = () => {
           <h1 className="text-2xl font-semibold">Admin Dashboard</h1>
           <p className="text-gray-600">Overview of all tickets</p>
         </div>
-        <div className="flex items-center space-x-4">
+        
+      </div>
+      <div className="flex items-center space-x-4 py-4">
           
           {/* reusable date component added*/}
           <DateRangeFilter
@@ -240,10 +242,9 @@ const AdminDashboard: React.FC = () => {
             onQuickFilterChange={setSelectedQuickFilter}
           />
         </div>
-      </div>
 
       {/* Stats cards */}
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-8">
       {isLoading ? (
         Array.from({ length: 6 }).map((_, i) => <StatCardSkeleton key={i} />)
       ) : (
