@@ -8,6 +8,7 @@ import Loader from '~/app/_components/Loader';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
 import { useUser } from "@clerk/nextjs";
+import { DateRangeFilter } from '~/app/_components/dateRangeFilter';
 
 // Types
 interface StatCardProps {
@@ -57,6 +58,12 @@ const AdminDashboard: React.FC = () => {
   //   this verifies if the user has the right permissions to access this page
   const { user, isLoaded, isSignedIn } = useUser();
 
+  // state for date range filter
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [selectedQuickFilter, setSelectedQuickFilter] = useState<string>('30days');
+
 
   // api for the overall stats : this api is feching all the data to display on the admin dashboard
   const {
@@ -70,13 +77,6 @@ const AdminDashboard: React.FC = () => {
     retry: 3,
   });
 
-  const dateRangeOptions = [
-    'Last 7 Days',
-    'Last 30 Days',
-    'Last 3 Months',
-    'Last 6 Months',
-    'Last Year'
-  ];
 
   const calculatePercentage = (value: number, total: number): number => {
     return total > 0 ? Math.round((value / total) * 100) : 0;
@@ -189,7 +189,7 @@ const AdminDashboard: React.FC = () => {
           <p className="text-gray-600">Overview of all tickets</p>
         </div>
         <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2">
+          {/* <div className="flex items-center space-x-2">
             <Calendar className="w-4 h-4 text-gray-500" />
             <select
               value={dateRange}
@@ -209,7 +209,17 @@ const AdminDashboard: React.FC = () => {
             className="px-3 py-1 bg-gray-100 rounded hover:bg-gray-200"
           >
             {isLoading ? 'Refreshing...' : 'Refresh'}
-          </button>
+          </button> */}
+          {/* reusable date component added*/}
+          <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={setStartDate}
+          onEndDateChange={setEndDate}
+          dateError={dateError}
+          selectedQuickFilter={selectedQuickFilter}
+          onQuickFilterChange={setSelectedQuickFilter}
+        />
         </div>
       </div>
 
