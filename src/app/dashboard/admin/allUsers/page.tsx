@@ -1,18 +1,27 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { Search, Filter, Grid, List, Users, Phone, Mail, MapPin, Calendar, Award, Eye, MoreVertical, ChevronDown, Loader } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Search, Filter, Grid, List, Users, Phone, Mail, MapPin, Calendar, Award, Eye, MoreVertical, ChevronDown, } from 'lucide-react';
+import Loader from '~/app/_components/Loader';
 import { api } from '~/trpc/react';
 import Image from 'next/image';
 import type { User } from '~/types/user/allUsersSchema';
+import { useUser } from "@clerk/nextjs";
+import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
+import Unauthorized from '~/app/_components/unauthorized/unauthorized';
+import { useRouter } from 'next/navigation'
+
 
 const UsersPage = () => {
+  //   this verifies if the user has the right permissions to access this page
+  const { user, isLoaded, isSignedIn } = useUser();
+  const router = useRouter();
   // Fetch users from API
   const { data: usersResponse, isLoading, error } = api.users.getAllUsers.useQuery();
-  
+
   // Wrap users in its own useMemo to prevent exhaustive-deps warnings
-  const users: User[] = useMemo(() => 
-    usersResponse?.data?.users ?? [], 
+  const users: User[] = useMemo(() =>
+    usersResponse?.data?.users ?? [],
     [usersResponse?.data?.users]
   );
 
@@ -33,12 +42,12 @@ const UsersPage = () => {
   const filteredAndSortedUsers = useMemo(() => {
     const filtered = users.filter((user: User) => {
       const matchesRole = selectedRole === 'all' || user.role === selectedRole;
-      const matchesSearch = searchTerm === '' || 
+      const matchesSearch = searchTerm === '' ||
         user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         (user.teamName?.toLowerCase().includes(searchTerm.toLowerCase()));
-      
+
       return matchesRole && matchesSearch;
     });
 
@@ -83,17 +92,17 @@ const UsersPage = () => {
       <div className="flex items-start justify-between mb-3 sm:mb-4">
         <div className="flex items-center space-x-3 sm:space-x-4 flex-1 min-w-0">
           <div className="relative flex-shrink-0">
-            { user?.picUrl ? (
-            <Image
-              src={user?.picUrl}
-              alt={`${user.firstName} ${user.lastName}`}
-              width={64}
-              height={64}
-              className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-gray-100"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=e5e7eb&color=374151&size=64`;
-              }}
-            />) : (
+            {user?.picUrl ? (
+              <Image
+                src={user?.picUrl}
+                alt={`${user.firstName} ${user.lastName}`}
+                width={64}
+                height={64}
+                className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-gray-100"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=e5e7eb&color=374151&size=64`;
+                }}
+              />) : (
               <Image
                 src={`https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=e5e7eb&color=374151&size=64`}
                 alt={`${user.firstName} ${user.lastName}`}
@@ -225,6 +234,38 @@ const UsersPage = () => {
     </div>
   );
 
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
+
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
+    return <div className="flex min-h-screen items-center justify-center">
+      <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+    </div>;
+  }
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
+  }
+
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'admin') {
+    return <Unauthorized />
+  }
 
   // Error state
   if (error) {
@@ -240,7 +281,7 @@ const UsersPage = () => {
             </div>
           </div>
         </div>
-        
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-8 sm:py-12">
             <div className="w-16 h-16 sm:w-20 sm:h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -277,48 +318,44 @@ const UsersPage = () => {
               <div className="sm:hidden flex bg-gray-100 rounded-lg p-1">
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-md transition-colors touch-manipulation ${
-                    viewMode === 'grid' 
-                      ? 'bg-white text-gray-900 shadow-sm' 
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'grid'
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                    }`}
                   aria-label="Grid view"
                 >
                   <Grid className="w-5 h-5" />
                 </button>
                 <button
                   onClick={() => setViewMode('table')}
-                  className={`p-2 rounded-md transition-colors touch-manipulation ${
-                    viewMode === 'table' 
-                      ? 'bg-white text-gray-900 shadow-sm' 
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'table'
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                    }`}
                   aria-label="Table view"
                 >
                   <List className="w-5 h-5" />
                 </button>
               </div>
-              
+
               {/* Desktop View Toggle */}
               <div className="hidden sm:flex bg-gray-100 rounded-lg p-1">
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-md transition-colors touch-manipulation ${
-                    viewMode === 'grid' 
-                      ? 'bg-white text-gray-900 shadow-sm' 
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'grid'
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                    }`}
                   aria-label="Grid view"
                 >
                   <Grid className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setViewMode('table')}
-                  className={`p-2 rounded-md transition-colors touch-manipulation ${
-                    viewMode === 'table' 
-                      ? 'bg-white text-gray-900 shadow-sm' 
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'table'
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                    }`}
                   aria-label="Table view"
                 >
                   <List className="w-4 h-4" />
@@ -457,7 +494,7 @@ const UsersPage = () => {
             </div>
             <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">No users found</h3>
             <p className="text-sm sm:text-base text-gray-500 max-w-md mx-auto">
-              {searchTerm || selectedRole !== 'all' 
+              {searchTerm || selectedRole !== 'all'
                 ? 'Try adjusting your search or filter criteria to find what you\'re looking for.'
                 : 'No users are available at the moment.'
               }
