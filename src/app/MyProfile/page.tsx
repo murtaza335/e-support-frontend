@@ -1,16 +1,88 @@
 'use client';
 import { api } from '~/trpc/react';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   User, Mail, Phone, Calendar, Clock,
   Shield, Building, AlertCircle, Settings,
   MapPin, Briefcase, Award, Globe
 } from 'lucide-react';
-import {useUser} from '@clerk/nextjs';
+import { useUser } from '@clerk/nextjs';
 import Image from 'next/image';
 import Loader from '../_components/Loader';
 import LoginRequired from '../_components/unauthorized/loginToContinue';
+import Unauthorized from '../_components/unauthorized/unauthorized';
+
+// profile loading skeleton
+// Add this component before the return statement in MyProfilePage
+const ProfileSkeleton = () => (
+  <div className="min-h-screen pb-20 bg-gray-50 animate-pulse">
+    {/* Header Skeleton */}
+    <div className="bg-white border-b border-gray-200">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="py-4 sm:py-6">
+          <div className="h-8 bg-gray-200 rounded w-48 mb-2"></div>
+          <div className="h-4 bg-gray-200 rounded w-96"></div>
+        </div>
+      </div>
+    </div>
+
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
+        {/* Profile Card Skeleton */}
+        <div className="lg:col-span-1 space-y-4 sm:space-y-6">
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="p-4 sm:p-6 text-center">
+              <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4"></div>
+              <div className="h-6 bg-gray-200 rounded w-32 mx-auto mb-2"></div>
+              <div className="h-4 bg-gray-200 rounded w-24 mx-auto mb-4"></div>
+              <div className="h-8 bg-gray-200 rounded w-28 mx-auto mb-4"></div>
+              <div className="space-y-2">
+                <div className="h-4 bg-gray-200 rounded w-full"></div>
+                <div className="h-4 bg-gray-200 rounded w-full"></div>
+                <div className="h-4 bg-gray-200 rounded w-full"></div>
+              </div>
+            </div>
+          </div>
+
+          {/* Account Overview Skeleton */}
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
+              <div className="h-6 bg-gray-200 rounded w-40"></div>
+            </div>
+            <div className="p-4 sm:p-6 space-y-3">
+              <div className="h-20 bg-gray-200 rounded"></div>
+              <div className="h-20 bg-gray-200 rounded"></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Detailed Information Skeleton */}
+        <div className="lg:col-span-2">
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
+              <div className="h-6 bg-gray-200 rounded w-48 mb-2"></div>
+              <div className="h-4 bg-gray-200 rounded w-64"></div>
+            </div>
+            <div className="p-4 sm:p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                {[...Array(8)].map((_, i) => (
+                  <div key={i} className={i === 2 || i === 7 ? "sm:col-span-2" : ""}>
+                    <div className="h-4 bg-gray-200 rounded w-24 mb-2"></div>
+                    <div className="h-14 bg-gray-200 rounded"></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
 
 export default function MyProfilePage() {
+  const router = useRouter();
   const { isLoaded, isSignedIn, user } = useUser();
   const userRole = user?.publicMetadata.role ?? 'user'; // Default to 'user' if role is not set
 
@@ -20,21 +92,40 @@ export default function MyProfilePage() {
   });
 
 
-  if (!isLoaded || isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Loader />
-      </div>
-    );
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
+
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
+    return <div className="flex min-h-screen items-center justify-center">
+      <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+    </div>;
   }
-  // Check if user is logged in
-  if (isLoaded && !isSignedIn) {
-    return (
-      <LoginRequired />
-    );
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
   }
 
-  if (!user || isError || !userInfo?.data) {
+  if (!user || !userInfo) {
+    // Clerk user still hydrating
+    return (
+      <ProfileSkeleton />
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'manager' && user.publicMetadata?.role !== 'employee' && user.publicMetadata?.role !== 'worker' && user.publicMetadata?.role !== 'admin') {
+    return <Unauthorized />
+  }
+
+
+  if (isError || !userInfo?.data) {
     return (
       <div className="min-h-screen bg-gray-50">
         <div className="flex items-center justify-center min-h-screen">
@@ -42,7 +133,7 @@ export default function MyProfilePage() {
             <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Unable to Load Profile</h3>
             <p className="text-gray-600 mb-6">We encountered an issue while loading your profile information.</p>
-            <button 
+            <button
               onClick={() => refetch()}
               className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
@@ -119,20 +210,20 @@ export default function MyProfilePage() {
     const now = new Date();
     const updated = new Date(date);
     const diffInHours = Math.floor((now.getTime() - updated.getTime()) / (1000 * 60 * 60));
-    
+
     if (diffInHours < 1) return 'Just now';
     if (diffInHours < 24) return `${diffInHours} hours ago`;
     if (diffInHours < 168) return `${Math.floor(diffInHours / 24)} days ago`;
     return formatDate(updated);
   };
 
-  
+
   const userData = userInfo.data;
 
 
   return (
 
-    
+
 
     <div className="min-h-screen pb-20 bg-gray-50">
       {/* Header */}
@@ -247,7 +338,7 @@ export default function MyProfilePage() {
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg border border-emerald-200">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                     <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 flex-shrink-0" />
