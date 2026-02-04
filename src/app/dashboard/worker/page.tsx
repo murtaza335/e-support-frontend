@@ -1,6 +1,8 @@
 'use client'
 
 import { useSecurityCodes } from "~/hooks/securityCodes";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import React from "react";
 import '~/styles/globals.css';
 import Loader from '~/app/_components/Loader';
@@ -13,38 +15,57 @@ import Unauthorized from "~/app/_components/unauthorized/unauthorized";
 import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
 
 export default function WorkerPage() {
+  const router = useRouter();
   const { showModal, setShowModal, isError, codes, retry,
   } = useSecurityCodes();
-  
-//   calling the login-check api to verify if the user is logged in and has the right permissions
-//   const { data: loginData, isLoading: loginLoading, error: loginError } = api.auth.loginCheck.useQuery();
-    // here we will make an api call to get the complaints created by the employee
+
+  //   calling the login-check api to verify if the user is logged in and has the right permissions
+  //   const { data: loginData, isLoading: loginLoading, error: loginError } = api.auth.loginCheck.useQuery();
+  // here we will make an api call to get the complaints created by the employee
   const { data: tickets, isLoading: ticketsLoading, error: ticketsError } = api.workerDash.getWorkerTickets.useQuery();
 
 
-//   this verifies if the user has the right permissions to access this page
+  //   this verifies if the user has the right permissions to access this page
   const { user, isLoaded, isSignedIn } = useUser();
 
-  // below 3 if's are used to handle the loading state, unauthorized access, and user role verification
-    // and the same is being used in all the dashboard pages
-  
-    if (!isLoaded) {
-      return <div className="flex min-h-screen items-center justify-center">
-        <Loader />
-        <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
-      </div>;
-    }
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
     if (isLoaded && !isSignedIn) {
-      return <LoginRequired />;
+      router.push('/')
     }
-    if (user.publicMetadata.role !== 'worker') {
-      return <Unauthorized />;
-    }
-    if(!user ||ticketsError) {
-          return <ErrorLoading />;
-        }
-    
-    
+  }, [isLoaded, isSignedIn, router])
+
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
+    return <div className="flex min-h-screen items-center justify-center">
+      <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+    </div>;
+  }
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
+  }
+
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'worker') {
+    return <Unauthorized />
+  }
+  if (ticketsError) {
+    return <ErrorLoading />;
+  }
+
+
 
 
   return (
@@ -61,7 +82,7 @@ export default function WorkerPage() {
       <main className="flex-1 bg-white overflow-y-hidden mr-auto ml-auto pb-20">
 
         {/* this is where the tickets will be displayed, this component has the tabs and the ticket cards */}
-        <TicketsOnDash tickets={tickets?.data} isLoading={ticketsLoading}/>
+        <TicketsOnDash tickets={tickets?.data} isLoading={ticketsLoading} />
 
       </main>
     </div>

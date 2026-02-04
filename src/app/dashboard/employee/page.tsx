@@ -1,6 +1,8 @@
 'use client'
 
 import { useSecurityCodes } from "~/hooks/securityCodes";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import React from "react";
 import '~/styles/globals.css';
 import Loader from '~/app/_components/Loader';
@@ -15,6 +17,7 @@ import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
 export default function EmployeePage() {
   const { showModal, setShowModal, isError, codes, retry,
   } = useSecurityCodes();
+  const router = useRouter();
 
 
   // here we will make an api call to get the complaints created by the employee
@@ -22,28 +25,47 @@ export default function EmployeePage() {
 
   //   this verifies if the user has the right permissions to access this page
   const { user, isLoaded, isSignedIn } = useUser();
-  
 
 
-  // below 3 if's are used to handle the loading state, unauthorized access, and user role verification
-    // and the same is being used in all the dashboard pages
-    if (!isLoaded) {
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
+
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
     return <div className="flex min-h-screen items-center justify-center">
       <Loader />
       <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
     </div>;
-    }
-    if(isLoaded && !isSignedIn) {
-        return <LoginRequired />;
-    }
-    if(user.publicMetadata.role !== 'employee') {
-        return <Unauthorized />;
-    }
-    if(!user || ticketsError) {
-      return <ErrorLoading />;
-    }
-    
-    
+  }
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
+  }
+
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'employee') {
+    return <Unauthorized />
+  }
+
+  if (ticketsError) {
+    return <ErrorLoading />;
+  }
+
+
 
 
   return (

@@ -2,6 +2,8 @@
 
 import { useSecurityCodes } from "~/hooks/securityCodes";
 import React from "react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import '~/styles/globals.css';
 import Loader from '~/app/_components/Loader';
 import { api } from '~/trpc/react';
@@ -14,6 +16,7 @@ import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
 
 
 export default function ManagerPage() {
+  const router = useRouter();
   const { showModal, setShowModal, isError, codes, retry,
   } = useSecurityCodes();
   // here we will make an api call to get the complaints created by the employee
@@ -24,26 +27,45 @@ export default function ManagerPage() {
   const { user, isLoaded, isSignedIn } = useUser();
 
 
-  // below 3 if's are used to handle the loading state, unauthorized access, and user role verification
-  // and the same is being used in all the dashboard pages
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
 
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
   if (!isLoaded) {
     return <div className="flex min-h-screen items-center justify-center">
       <Loader />
       <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
     </div>;
   }
-  if (isLoaded && !isSignedIn) {
-    return <LoginRequired />;
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
   }
-  if (user.publicMetadata.role !== 'manager') {
-    return <Unauthorized />;
+
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
   }
-  if(!user || ticketsError) {
-        return <ErrorLoading />;
-      }
-  
-  
+
+  if (user.publicMetadata?.role !== 'manager') {
+    return <Unauthorized />
+  }
+
+  if (ticketsError) {
+    return <ErrorLoading />;
+  }
+
+
 
 
   return (
@@ -60,7 +82,7 @@ export default function ManagerPage() {
       <main className="flex-1 bg-white overflow-y-hidden mr-auto ml-auto pb-20">
 
         {/* this is where the tickets will be displayed, this component has the tabs and the ticket cards */}
-        <TicketsOnDash tickets={tickets?.data} isLoading={ticketsLoading}/>
+        <TicketsOnDash tickets={tickets?.data} isLoading={ticketsLoading} />
 
       </main>
     </div>
