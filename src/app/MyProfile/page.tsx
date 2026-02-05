@@ -66,7 +66,7 @@ const ProfileSkeleton = () => (
             </div>
             <div className="p-4 sm:p-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                {[...Array(8)].map((_, i) => (
+                {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className={i === 2 || i === 7 ? "sm:col-span-2" : ""}>
                     <div className="h-4 bg-gray-200 rounded w-24 mb-2"></div>
                     <div className="h-14 bg-gray-200 rounded"></div>
