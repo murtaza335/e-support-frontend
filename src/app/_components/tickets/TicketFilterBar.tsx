@@ -60,7 +60,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
   return (
     <div className="w-full max-w-7xl mx-auto px-1 sm:px-2 lg:px-4 py-1 sm:py-2">
       {/* Main Search and Filter Bar */}
-      <div className="bg-white border border-gray-200 rounded-xl sm:rounded-2xl shadow-sm backdrop-blur-sm">
+      <div className="bg-white border border-gray-200 rounded-lg sm:rounded-lg shadow-sm backdrop-blur-sm">
         <div className="p-2 sm:p-3">
           {/* Search Bar with Filter Toggle */}
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center">
@@ -71,7 +71,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                 placeholder="Search tickets by ID, title..."
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
-                className="w-full pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                className="w-full pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
               />
               <Search className="absolute left-2 sm:left-3 top-2 sm:top-2.5 w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
             </div>
@@ -79,7 +79,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
             {/* Filter Toggle Button */}
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center justify-center sm:justify-start space-x-2 px-3 py-2 sm:py-2.5 bg-gray-100 hover:bg-gray-200 border border-gray-200 rounded-lg sm:rounded-xl text-sm font-medium text-gray-700 transition-all duration-200 whitespace-nowrap min-h-[40px] touch-manipulation"
+              className="flex items-center justify-center sm:justify-start space-x-2 px-3 py-2 sm:py-2.5 bg-gray-100 hover:bg-gray-200 border border-gray-200 rounded-lg sm:rounded-lg text-sm font-medium text-gray-700 transition-all duration-200 whitespace-nowrap min-h-[40px] touch-manipulation"
             >
               <Filter className="w-4 h-4" />
               <span className="inline sm:hidden md:inline">Filters</span>
@@ -105,7 +105,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                 <select
                   value={filters.priority}
                   onChange={(e) => handleFilterChange('priority', e.target.value)}
-                  className={`w-full appearance-none px-3 sm:px-3.5 py-2 sm:py-2.5 border rounded-lg sm:rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation ${
+                  className={`w-full appearance-none px-3 sm:px-3.5 py-2 sm:py-2.5 border rounded-lg sm:rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation ${
                     filters.priority && priorityColors[filters.priority as keyof typeof priorityColors]
                       ? priorityColors[filters.priority as keyof typeof priorityColors]
                       : 'border-gray-200 hover:border-gray-300'
@@ -128,7 +128,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                 <select
                   value={filters.status}
                   onChange={(e) => handleFilterChange('status', e.target.value)}
-                  className={`w-full appearance-none px-3 sm:px-3.5 py-2 sm:py-2.5 border rounded-lg sm:rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation ${
+                  className={`w-full appearance-none px-3 sm:px-3.5 py-2 sm:py-2.5 border rounded-lg sm:rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation ${
                     filters.status && statusColors[filters.status as keyof typeof statusColors]
                       ? statusColors[filters.status as keyof typeof statusColors]
                       : 'border-gray-200 hover:border-gray-300'
@@ -156,7 +156,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                 type="date"
                 value={filters.date}
                 onChange={(e) => handleFilterChange('date', e.target.value)}
-                className="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 border border-gray-200 rounded-lg sm:rounded-xl text-sm bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation"
+                className="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 border border-gray-200 rounded-lg sm:rounded-lg text-sm bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation"
               />
             </div>
 
@@ -166,7 +166,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
               <button
                 onClick={resetFilters}
                 disabled={!hasActiveFilters}
-                className={`flex items-center justify-center space-x-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-sm font-medium transition-all duration-200 min-h-[40px] touch-manipulation ${
+                className={`flex items-center justify-center space-x-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-lg sm:rounded-lg text-sm font-medium transition-all duration-200 min-h-[40px] touch-manipulation ${
                   hasActiveFilters
                     ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
                     : 'bg-gray-50 text-gray-400 border border-gray-100 cursor-not-allowed'
