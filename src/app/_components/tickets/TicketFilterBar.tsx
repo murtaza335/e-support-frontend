@@ -58,12 +58,12 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-2 sm:py-4">
+    <div className="w-full max-w-7xl mx-auto px-1 sm:px-2 lg:px-4 py-1 sm:py-2">
       {/* Main Search and Filter Bar */}
       <div className="bg-white border border-gray-200 rounded-xl sm:rounded-2xl shadow-sm backdrop-blur-sm">
-        <div className="p-3 sm:p-6">
+        <div className="p-2 sm:p-3">
           {/* Search Bar with Filter Toggle */}
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-center">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center">
             {/* Search Input */}
             <div className="flex-1 relative">
               <input
@@ -71,20 +71,20 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                 placeholder="Search tickets by ID, title..."
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
-                className="w-full pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                className="w-full pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
               />
-              <Search className="absolute left-3 sm:left-4 top-2.5 sm:top-3.5 w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
+              <Search className="absolute left-2 sm:left-3 top-2 sm:top-2.5 w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
             </div>
 
             {/* Filter Toggle Button */}
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center justify-center sm:justify-start space-x-2 px-4 py-2.5 sm:py-3 bg-gray-100 hover:bg-gray-200 border border-gray-200 rounded-lg sm:rounded-xl text-sm font-medium text-gray-700 transition-all duration-200 whitespace-nowrap min-h-[44px] touch-manipulation"
+              className="flex items-center justify-center sm:justify-start space-x-2 px-3 py-2 sm:py-2.5 bg-gray-100 hover:bg-gray-200 border border-gray-200 rounded-lg sm:rounded-xl text-sm font-medium text-gray-700 transition-all duration-200 whitespace-nowrap min-h-[40px] touch-manipulation"
             >
               <Filter className="w-4 h-4" />
               <span className="inline sm:hidden md:inline">Filters</span>
               {activeFilterCount > 0 && (
-                <span className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full min-w-[20px] text-center">
+                <span className="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full min-w-[18px] text-center">
                   {activeFilterCount}
                 </span>
               )}
@@ -94,18 +94,18 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
 
           {/* Expandable Filter Section */}
           <div className={`transition-all duration-300 overflow-hidden ${
-            isExpanded ? 'max-h-[500px] opacity-100 mt-4 sm:mt-6' : 'max-h-0 opacity-0'
+            isExpanded ? 'max-h-[500px] opacity-100 mt-3 sm:mt-4' : 'max-h-0 opacity-0'
           }`}>
             {/* Filter Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pb-3 sm:pb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 pb-2 sm:pb-3">
             {/* Priority Filter */}
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-gray-700 block">Priority</label>
               <div className="relative">
                 <select
                   value={filters.priority}
                   onChange={(e) => handleFilterChange('priority', e.target.value)}
-                  className={`w-full appearance-none px-3 sm:px-4 py-2.5 sm:py-3 border rounded-lg sm:rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[44px] touch-manipulation ${
+                  className={`w-full appearance-none px-3 sm:px-3.5 py-2 sm:py-2.5 border rounded-lg sm:rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation ${
                     filters.priority && priorityColors[filters.priority as keyof typeof priorityColors]
                       ? priorityColors[filters.priority as keyof typeof priorityColors]
                       : 'border-gray-200 hover:border-gray-300'
@@ -117,18 +117,18 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                   <option value="high">High</option>
                   <option value="urgent">Urgent</option>
                 </select>
-                <ChevronDown className="absolute right-2 sm:right-3 top-2.5 sm:top-3.5 w-4 h-4 text-gray-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2 sm:right-3 top-2 sm:top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
               </div>
             </div>
 
             {/* Status Filter */}
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-gray-700 block">Status</label>
               <div className="relative">
                 <select
                   value={filters.status}
                   onChange={(e) => handleFilterChange('status', e.target.value)}
-                  className={`w-full appearance-none px-3 sm:px-4 py-2.5 sm:py-3 border rounded-lg sm:rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[44px] touch-manipulation ${
+                  className={`w-full appearance-none px-3 sm:px-3.5 py-2 sm:py-2.5 border rounded-lg sm:rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation ${
                     filters.status && statusColors[filters.status as keyof typeof statusColors]
                       ? statusColors[filters.status as keyof typeof statusColors]
                       : 'border-gray-200 hover:border-gray-300'
@@ -145,28 +145,28 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                   <option value="reopened">Reopened</option>
                   <option value="in_queue">In Queue</option>
                 </select>
-                <ChevronDown className="absolute right-2 sm:right-3 top-2.5 sm:top-3.5 w-4 h-4 text-gray-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2 sm:right-3 top-2 sm:top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
               </div>
             </div>
 
             {/* Date Filter */}
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-gray-700 block">Date Created</label>
               <input
                 type="date"
                 value={filters.date}
                 onChange={(e) => handleFilterChange('date', e.target.value)}
-                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl text-sm bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[44px] touch-manipulation"
+                className="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 border border-gray-200 rounded-lg sm:rounded-xl text-sm bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation"
               />
             </div>
 
             {/* Reset Button - Positioned at the end */}
-            <div className="space-y-2 flex flex-col justify-end">
+            <div className="space-y-1.5 flex flex-col justify-end">
               <label className="text-sm font-medium text-transparent block">Actions</label>
               <button
                 onClick={resetFilters}
                 disabled={!hasActiveFilters}
-                className={`flex items-center justify-center space-x-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] touch-manipulation ${
+                className={`flex items-center justify-center space-x-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-sm font-medium transition-all duration-200 min-h-[40px] touch-manipulation ${
                   hasActiveFilters
                     ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
                     : 'bg-gray-50 text-gray-400 border border-gray-100 cursor-not-allowed'
@@ -181,10 +181,10 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
 
             {/* Active Filters Display */}
             {hasActiveFilters && (
-              <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-3 sm:pt-4 border-t border-gray-100">
+              <div className="flex flex-wrap gap-1 sm:gap-1.5 pt-2 sm:pt-3 border-t border-gray-100">
                 <span className="text-xs sm:text-sm text-gray-600 mr-1 sm:mr-2 mb-1">Active filters:</span>
                 {filters.priority && (
-                  <span className={`inline-flex items-center space-x-1 px-2 sm:px-3 py-1 rounded-full text-xs font-medium border ${
+                  <span className={`inline-flex items-center space-x-1 px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                     priorityColors[filters.priority as keyof typeof priorityColors]
                   }`}>
                     <span className="hidden sm:inline">Priority: {filters.priority}</span>
@@ -198,7 +198,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                   </span>
                 )}
                 {filters.status && (
-                  <span className={`inline-flex items-center space-x-1 px-2 sm:px-3 py-1 rounded-full text-xs font-medium border ${
+                  <span className={`inline-flex items-center space-x-1 px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                     statusColors[filters.status as keyof typeof statusColors]
                   }`}>
                     <span className="hidden sm:inline">Status: {filters.status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
@@ -212,7 +212,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                   </span>
                 )}
                 {filters.date && (
-                  <span className="inline-flex items-center space-x-1 px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                  <span className="inline-flex items-center space-x-1 px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
                     <span className="hidden sm:inline">Date: {filters.date}</span>
                     <span className="inline sm:hidden">{filters.date}</span>
                     <button
@@ -224,7 +224,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                   </span>
                 )}
                 {filters.search && (
-                  <span className="inline-flex items-center space-x-1 px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                  <span className="inline-flex items-center space-x-1 px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
                     <span className="hidden sm:inline">Search: &quot;{filters.search}&quot;</span>
                     <span className="inline sm:hidden">&quot;{filters.search.length > 10 ? filters.search.substring(0, 10) + '...' : filters.search}&quot;</span>
                     <button
