@@ -511,7 +511,7 @@ export default function TicketDetailPage() {
               )}
 
               <div className="flex items-center">
-                {user?.publicMetadata?.role === 'employee' && (complaint?.status === "waiting_assignment" || complaint?.status === "reopened") && (
+                {user?.publicMetadata?.role === 'employee' && (complaint?.status === "waiting_assignment") && (
                   <button className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" onClick={() => handleDeleteComplaint(id)}>
                     <Trash2 className="h-4 w-4" />
                   </button>
