@@ -18,7 +18,6 @@ import { useUser } from '@clerk/nextjs';
 import { useEffect } from 'react';
 import { useToast } from '~/app/_components/ToastProvider';
 import MarkCompleteTicketPopup from '~/app/ticket/MarkCompleteTicketPopup';
-import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
 import ErrorLoading from '~/app/_components/unauthorized/errorLoading';
 import AssignedWorkersCard from '~/app/ticket/assignedWorkersCard';
 import AttachmentsDisplay from '~/app/ticket/AttachmentsDisplay';
@@ -195,6 +194,7 @@ export default function TicketDetailPage() {
   // api to fetch the ticket details
   const { data: ticket, isLoading, error } = api.complaints.getComplainInfo.useQuery({ id });
   const complaint = ticket?.data?.complaint;
+
   const formattedAttachments = ticket?.data?.formattedAttachments ?? { employeeAttachments: [], workerAttachments: [] };
   const employeeAttachments = formattedAttachments.employeeAttachments.map(attachment => ({
     ...attachment,
@@ -727,12 +727,36 @@ export default function TicketDetailPage() {
               </div>
             </div>
 
+            {/* resolution summary */}
+            {(user?.publicMetadata?.role === 'worker' || user?.publicMetadata?.role === 'employee' || user?.publicMetadata?.role === 'manager') &&
+              (complaint?.resolvedSummariesData?.length ?? 0) > 0 && (
+                <div className="bg-white rounded-lg sm:rounded-xl shadow-sm border border-gray-200">
+                  <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50">
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 flex items-center gap-2">
+                      Resolution Summary
+                    </h3>
+                  </div>
+                  <div className="p-3 sm:p-4 lg:p-6 space-y-4">
+                    {complaint?.resolvedSummariesData?.map((item) => (
+                      <div key={item.workerId} className="border border-gray-100 rounded-lg p-3">
+                        <p className="text-sm text-gray-500">Worker ID: {item.workerId}</p>
+                        <p className="text-sm font-semibold text-gray-900">Worker: {item.workerName}</p>
+                        <p className="text-sm text-gray-700 mt-2">
+                          {item.resolvedSummary ?? 'No resolution summary available'}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
             {/* Attachments Display Component */}
             <AttachmentsDisplay
               employeeAttachments={employeeAttachments}
               workerAttachments={workerAttachments}
               onImageClick={handleImageClick}
             />
+
           </div>
 
           {/* Sidebar - Stack on mobile */}

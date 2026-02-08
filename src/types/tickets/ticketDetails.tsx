@@ -25,6 +25,11 @@ export const ticketDetailsSchema = ticketSchema.extend({
   }).optional(),
   feedbackGiven: z.boolean().default(false),
   resolvedAt: z.string().optional().nullable(),
+  resolvedSummariesData: z.array(z.object({
+        workerId: z.number(),
+        resolvedSummary: z.string().nullable(),
+        workerName: z.string(),
+    })),
 
 });
 
