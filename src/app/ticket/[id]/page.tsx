@@ -737,6 +737,58 @@ export default function TicketDetailPage() {
           {/* Sidebar - Stack on mobile */}
           <div className="space-y-4 sm:space-y-6">
 
+            {/* {logs section} */}
+            <div className="bg-white rounded-lg sm:rounded-xl shadow-sm border border-gray-200">
+              <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50">
+                <h3 className="text-base sm:text-lg font-semibold text-gray-900 flex items-center gap-2">
+                  <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-gray-500" />
+                  Logs
+                </h3>
+              </div>
+
+              <div className="p-4 sm:p-6 space-y-4">
+                {isLogsLoading ? (
+                  <p className="text-sm text-gray-500">Loading logs...</p>
+                ) : logs.length === 0 ? (
+                  <p className="text-sm text-gray-500">No logs available.</p>
+                ) : (
+                  logs.map((log) => {
+                    // Ensure complaintId is a string and comment/changedByName are nullable
+                    const safeLog = {
+                      ...log,
+                      complaintId: String(log.complaintId),
+                      comment: log.comment ?? null,
+                      changedByName: log.changedByName ?? null,
+                    };
+                    return (
+                      <div key={safeLog.id} className="flex items-start gap-3">
+                        <div
+                          className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${complaintStatusColorMap[safeLog.status] ?? "bg-gray-400"}`}
+                        ></div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-gray-900 capitalize">
+                            {safeLog.status.replaceAll("_", " ")}
+                          </p>
+                          {safeLog.comment && (
+                            <p className="text-sm text-gray-700 italic">“{safeLog.comment}”</p>
+                          )}
+                          <p className="text-xs text-gray-500 mt-1">
+                            <span className="text-blue-600 font-medium">
+                              {safeLog.changedByName ? `By ${safeLog.changedByName}` : "By system"}
+                            </span>{" "}
+                            ·{" "}
+                            <span className="text-gray-400">
+                              {safeLog.timeStamp ? format(new Date(safeLog.timeStamp), "PPpp") : "Unknown time"}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
             {/* Contact Information */}
             <div className="bg-white rounded-lg sm:rounded-xl shadow-sm border border-gray-200">
               <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50">
@@ -796,57 +848,7 @@ export default function TicketDetailPage() {
               </div>
             </div>
 
-            {/* {logs section} */}
-            <div className="bg-white rounded-lg sm:rounded-xl shadow-sm border border-gray-200">
-              <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50">
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 flex items-center gap-2">
-                  <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-gray-500" />
-                  Logs
-                </h3>
-              </div>
 
-              <div className="p-4 sm:p-6 space-y-4">
-                {isLogsLoading ? (
-                  <p className="text-sm text-gray-500">Loading logs...</p>
-                ) : logs.length === 0 ? (
-                  <p className="text-sm text-gray-500">No logs available.</p>
-                ) : (
-                  logs.map((log) => {
-                    // Ensure complaintId is a string and comment/changedByName are nullable
-                    const safeLog = {
-                      ...log,
-                      complaintId: String(log.complaintId),
-                      comment: log.comment ?? null,
-                      changedByName: log.changedByName ?? null,
-                    };
-                    return (
-                      <div key={safeLog.id} className="flex items-start gap-3">
-                        <div
-                          className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${complaintStatusColorMap[safeLog.status] ?? "bg-gray-400"}`}
-                        ></div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-gray-900 capitalize">
-                            {safeLog.status.replaceAll("_", " ")}
-                          </p>
-                          {safeLog.comment && (
-                            <p className="text-sm text-gray-700 italic">“{safeLog.comment}”</p>
-                          )}
-                          <p className="text-xs text-gray-500 mt-1">
-                            <span className="text-blue-600 font-medium">
-                              {safeLog.changedByName ? `By ${safeLog.changedByName}` : "By system"}
-                            </span>{" "}
-                            ·{" "}
-                            <span className="text-gray-400">
-                              {safeLog.timeStamp ? format(new Date(safeLog.timeStamp), "PPpp") : "Unknown time"}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
 
 
             {/* Popup Image Viewer */}
