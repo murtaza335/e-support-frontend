@@ -169,9 +169,6 @@ export default function AssignedWorkersCard({ assignedWorkers }: AssignedWorkers
                 <p className="text-xs text-gray-500">
                   Total Assigned: {assignedWorkers.length}
                 </p>
-                <p className="text-xs text-blue-600">
-                  Click to expand
-                </p>
               </div>
             </div>
           ) : (
