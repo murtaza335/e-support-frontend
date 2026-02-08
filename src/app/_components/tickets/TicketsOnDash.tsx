@@ -135,7 +135,7 @@ const TicketsOnDash = ({ tickets, isLoading}: TicketsOnDashProps) => {
             <TicketCategoryTabs onFiltersChange={handleFiltersChange} />
 
             {/* Priority Tickets Info Banner */}
-            {priorityTicketsCount > 0 && !isLoading && (
+            {/* {priorityTicketsCount > 0 && !isLoading && (
                 <div className="w-full max-w-6xl mx-auto mb-4">
                     <div className={`rounded-lg p-4 border ${
                         role === 'worker' 
@@ -181,7 +181,7 @@ const TicketsOnDash = ({ tickets, isLoading}: TicketsOnDashProps) => {
                         </div>
                     </div>
                 </div>
-            )}
+            )} */}
 
             {/* if the data is not loaded yet then we will show the skeleton loader */}
             {isLoading && (
