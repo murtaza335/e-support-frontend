@@ -68,7 +68,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
             <div className="flex-1 relative">
               <input
                 type="text"
-                placeholder="Search tickets by ID, title..."
+                placeholder="Search tickets by ID, title, employee..."
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
                 className="w-full pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
