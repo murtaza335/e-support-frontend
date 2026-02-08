@@ -173,6 +173,7 @@ export default function TicketDetailPage() {
   const { isSignedIn, user, isLoaded } = useUser();
   const { addToast } = useToast();
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImageDetail, setSelectedImageDetail] = useState<string>('');
   const id = typeof params.id === 'string' ? params.id : '';
   // now we have to convert the id to a number
   const ticketId = parseInt(id, 10);
@@ -427,8 +428,9 @@ export default function TicketDetailPage() {
   };
 
 
-  const handleImageClick = (url: string) => {
+  const handleImageClick = (url: string, detail?: string) => {
     setSelectedImage(url);
+    setSelectedImageDetail(detail ?? '');
   };
   return (
     <div className="min-h-screen bg-gray-50 overflow-x-hidden">
@@ -854,6 +856,7 @@ export default function TicketDetailPage() {
             {selectedImage && (
               <PopupImageViewer
                 imageUrl={selectedImage}
+                detail={selectedImageDetail}
                 onClose={() => setSelectedImage(null)}
               />
             )}

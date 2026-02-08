@@ -6,10 +6,11 @@ import Image from 'next/image';
 
 interface PopupImageViewerProps {
   imageUrl: string;
+  detail?: string;
   onClose: () => void;
 }
 
-const PopupImageViewer = ({ imageUrl, onClose }: PopupImageViewerProps) => {
+const PopupImageViewer = ({ imageUrl, detail, onClose }: PopupImageViewerProps) => {
   const imgRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -105,11 +106,12 @@ const PopupImageViewer = ({ imageUrl, onClose }: PopupImageViewerProps) => {
     {/* Image Container */}
     <div
       ref={containerRef}
-      className="relative max-w-6xl w-full max-h-[90vh] flex justify-center items-center"
+      className="relative max-w-6xl w-full max-h-[90vh] flex flex-col justify-center items-center"
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
     >
+      
       <Image
         ref={imgRef}
         src={imageUrl}
@@ -123,10 +125,16 @@ const PopupImageViewer = ({ imageUrl, onClose }: PopupImageViewerProps) => {
           cursor: scale > 1 ? 'grab' : 'default',
           transition: isDragging ? 'none' : 'transform 0.2s ease-in-out',
         }}
-        className="max-h-[90vh] w-auto rounded-lg shadow-lg z-40 select-none"
+        className="max-h-[90vh] w-auto rounded-lg shadow-lg z-40 select-none py-2"
         draggable={false}
         unoptimized={true}
       />
+
+      {detail && (
+        <div className="mb-2 text-white bg-gray-600 bg-opacity-50 rounded px-2 py-1">
+          {detail}
+        </div>
+      )}  
     </div>
   </div>
 );

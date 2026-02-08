@@ -15,7 +15,7 @@ interface Attachment {
 interface AttachmentsDisplayProps {
   employeeAttachments?: Attachment[];
   workerAttachments?: Attachment[];
-  onImageClick?: (url: string) => void;
+  onImageClick?: (url: string, detail?: string) => void;
 }
 
 export default function AttachmentsDisplay({ 
@@ -62,7 +62,7 @@ export default function AttachmentsDisplay({
             <div
               key={`${type}-${index}`}
               className={`group relative rounded-md sm:rounded-lg border ${themeClasses.borderColor} overflow-hidden ${themeClasses.bgColor} hover:shadow-md transition-all duration-200 touch-manipulation`}
-              onClick={() => isImage && onImageClick?.(url)}
+              onClick={() => isImage && onImageClick?.(url, attachment.note ?? '')}
             >
               {isImage ? (
                 <div className="relative">
