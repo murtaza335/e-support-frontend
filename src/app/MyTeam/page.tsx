@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { api } from '~/trpc/react';
 import Image from 'next/image';
 import {
@@ -13,9 +14,11 @@ import { StatCard, InfoBlock, LoadingUI, ErrorUI, EmptyUI } from './reusableComp
 import { useUser } from '@clerk/nextjs';
 import Loader from '../_components/Loader';
 import LoginRequired from '../_components/unauthorized/loginToContinue';
+import Unauthorized from '../_components/unauthorized/unauthorized';
 
 export default function MyTeamPage() {
 
+  const router = useRouter();
   const { isLoaded, isSignedIn, user } = useUser();
   const userRole = user?.publicMetadata?.role ?? 'user';
   const MyTeam: string = typeof user?.publicMetadata?.teamName === 'string'
@@ -144,20 +147,39 @@ export default function MyTeamPage() {
     return formatDate(updated);
   };
 
-  if (!isLoaded || isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+    // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+    useEffect(() => {
+      if (isLoaded && !isSignedIn) {
+        router.push('/')
+      }
+    }, [isLoaded, isSignedIn, router])
+
+    // add the check for the user loading from clerk
+    // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+    // and the same is being used in all the dashboard pages
+    if (!isLoaded) {
+      return <div className="flex min-h-screen items-center justify-center">
         <Loader />
-      </div>
-    );
-  }
+        <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+      </div>;
+    }
+    if (!isSignedIn) {
+      // Redirect handled in useEffect
+      return null
+    }
+
+    if (!user) {
+      // Clerk user still hydrating
+      return (
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader />
+        </div>
+      )
+    }
   
-  // Check if user is logged in
-  if (isLoaded && !isSignedIn) {
-    return (
-      <LoginRequired />
-    );
-  }
+    if (user.publicMetadata?.role !== 'manager' && user.publicMetadata?.role !== 'worker') {
+      return <Unauthorized />
+    }
 
   // Get role statistics
   const roleStats = workers.reduce((acc) => {
