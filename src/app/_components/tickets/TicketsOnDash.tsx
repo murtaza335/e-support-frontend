@@ -188,6 +188,10 @@ const TicketsOnDash = ({ tickets, isLoading}: TicketsOnDashProps) => {
                 <div className="w-full max-w-6xl p-4">
                     <TicketSkeleton />
                     <TicketSkeleton />
+                    <TicketSkeleton />
+                    <TicketSkeleton />
+                    <TicketSkeleton />
+                    <TicketSkeleton />
                 </div>
             )}
 
