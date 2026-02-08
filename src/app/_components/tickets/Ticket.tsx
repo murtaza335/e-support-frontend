@@ -72,7 +72,7 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 mt-4">
+    <div className="w-full max-w-5xl mx-auto bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 mt-4 cursor-pointer" onClick={() => router.push(`/ticket/${ticket?.id}`)}>
       {/* Feedback Prompt Banner */}
       {showFeedbackPrompt && (
         <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-b border-amber-200 px-4 sm:px-6 py-3">
