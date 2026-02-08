@@ -56,7 +56,7 @@ const SecurityCodesModal = ({ codes, onClose }: SecurityCodesModalProps) => {
           className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white max-w-lg w-full p-8 rounded-2xl shadow-xl border border-gray-200 space-y-6"
         >
           <DialogTitle className="text-2xl font-bold text-center text-gray-800">
-            🔐 Your Security Codes
+            Your Security Codes
           </DialogTitle>
 
           {loading ? (
@@ -90,7 +90,7 @@ const SecurityCodesModal = ({ codes, onClose }: SecurityCodesModalProps) => {
                   : 'bg-blue-600 hover:bg-blue-700'
               }`}
             >
-              {copied ? '✅ Copied' : '📋 Copy to Clipboard'}
+              {copied ? 'Copied' : 'Copy to Clipboard'}
             </button>
             <button
               onClick={handleDownload}
@@ -101,7 +101,7 @@ const SecurityCodesModal = ({ codes, onClose }: SecurityCodesModalProps) => {
                   : 'bg-green-600 hover:bg-green-700'
               }`}
             >
-              ⬇️ Download .txt
+              Download .txt
             </button>
           </div>
 
