@@ -23,6 +23,148 @@ import ErrorLoading from '~/app/_components/unauthorized/errorLoading';
 import AssignedWorkersCard from '~/app/ticket/assignedWorkersCard';
 import AttachmentsDisplay from '~/app/ticket/AttachmentsDisplay';
 import FeedbackPopup from '~/app/ticket/feedbackPopup';
+import Unauthorized from '~/app/_components/unauthorized/unauthorized';
+
+// loader structure
+const TicketDetailSkeleton = () => {
+  return (
+    <div className="min-h-screen bg-gray-50 overflow-x-hidden animate-pulse">
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm w-full">
+        <div className="w-full px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16">
+            <div className="flex items-center space-x-3">
+              <div className="h-9 w-9 rounded-lg bg-gray-100" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-4 w-40 bg-gray-100 rounded" />
+                <div className="h-3 w-32 bg-gray-100 rounded hidden sm:block" />
+              </div>
+            </div>
+            <div className="hidden lg:flex items-center space-x-3">
+              <div className="h-9 w-28 bg-gray-100 rounded-lg" />
+              <div className="h-9 w-28 bg-gray-100 rounded-lg" />
+              <div className="h-9 w-28 bg-gray-100 rounded-lg" />
+            </div>
+            <div className="lg:hidden h-9 w-9 bg-gray-100 rounded-lg" />
+          </div>
+        </div>
+        <div className="lg:hidden px-4 py-3 bg-gray-50 border-t border-gray-200 w-full">
+          <div className="flex space-x-2">
+            <div className="h-9 w-28 bg-gray-100 rounded-lg" />
+            <div className="h-9 w-28 bg-gray-100 rounded-lg" />
+            <div className="h-9 w-28 bg-gray-100 rounded-lg" />
+          </div>
+        </div>
+      </header>
+
+      <main className="w-full max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8 pb-20 sm:pb-32 overflow-hidden">
+        <div className="mb-4 sm:mb-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 lg:py-6 space-y-3">
+              <div className="h-5 w-3/4 bg-gray-100 rounded" />
+              <div className="h-4 w-full bg-gray-100 rounded" />
+              <div className="h-4 w-5/6 bg-gray-100 rounded" />
+            </div>
+            <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 bg-gray-50 border-t border-gray-100">
+              <div className="flex gap-2">
+                <div className="h-6 w-20 bg-gray-100 rounded-full" />
+                <div className="h-6 w-20 bg-gray-100 rounded-full" />
+                <div className="h-6 w-20 bg-gray-100 rounded-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
+          <div className="xl:col-span-2 space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 sm:p-4 space-y-3">
+                <div className="h-10 w-10 bg-gray-100 rounded-lg" />
+                <div className="h-4 w-1/2 bg-gray-100 rounded" />
+                <div className="h-4 w-2/3 bg-gray-100 rounded" />
+              </div>
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 sm:p-4 space-y-3">
+                <div className="h-10 w-10 bg-gray-100 rounded-lg" />
+                <div className="h-4 w-1/2 bg-gray-100 rounded" />
+                <div className="h-4 w-2/3 bg-gray-100 rounded" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+              <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50">
+                <div className="h-4 w-40 bg-gray-100 rounded" />
+              </div>
+              <div className="p-3 sm:p-4 lg:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <div className="space-y-2">
+                  <div className="h-3 w-20 bg-gray-100 rounded" />
+                  <div className="h-4 w-32 bg-gray-100 rounded" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-3 w-20 bg-gray-100 rounded" />
+                  <div className="h-4 w-32 bg-gray-100 rounded" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-3 w-20 bg-gray-100 rounded" />
+                  <div className="h-4 w-32 bg-gray-100 rounded" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-3 w-20 bg-gray-100 rounded" />
+                  <div className="h-4 w-32 bg-gray-100 rounded" />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 sm:p-4 lg:p-6">
+              <div className="h-4 w-32 bg-gray-100 rounded mb-3" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="h-20 bg-gray-100 rounded-lg" />
+                <div className="h-20 bg-gray-100 rounded-lg" />
+                <div className="h-20 bg-gray-100 rounded-lg" />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4 sm:space-y-6">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+              <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50">
+                <div className="h-4 w-32 bg-gray-100 rounded" />
+              </div>
+              <div className="p-3 sm:p-4 lg:p-6 space-y-3">
+                <div className="h-3 w-24 bg-gray-100 rounded" />
+                <div className="h-4 w-40 bg-gray-100 rounded" />
+                <div className="h-3 w-24 bg-gray-100 rounded" />
+                <div className="h-4 w-32 bg-gray-100 rounded" />
+                <div className="h-3 w-32 bg-gray-100 rounded" />
+                <div className="h-4 w-28 bg-gray-100 rounded" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+              <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50">
+                <div className="h-4 w-24 bg-gray-100 rounded" />
+              </div>
+              <div className="p-3 sm:p-4 lg:p-6 space-y-4">
+                <div className="h-3 w-24 bg-gray-100 rounded" />
+                <div className="h-3 w-40 bg-gray-100 rounded" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+              <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50">
+                <div className="h-4 w-20 bg-gray-100 rounded" />
+              </div>
+              <div className="p-4 sm:p-6 space-y-3">
+                <div className="h-3 w-32 bg-gray-100 rounded" />
+                <div className="h-3 w-48 bg-gray-100 rounded" />
+                <div className="h-3 w-40 bg-gray-100 rounded" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
 
 export default function TicketDetailPage() {
   const router = useRouter();
@@ -199,27 +341,49 @@ export default function TicketDetailPage() {
   }, [isCloseSuccess, isCloseError, closeError, addToast, router, setIsFeedbackPopupOpen]);
 
 
-  if (isLoading || !isLoaded) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center space-y-4">
-          <Loader />
-          <p className="text-sm text-gray-500">Loading ticket details...</p>
-        </div>
-      </div>
-    );
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
+
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
+    return <div className="flex min-h-screen items-center justify-center">
+      <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+    </div>;
   }
-  if (isLoaded && !isSignedIn) {
-    return <LoginRequired />;
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
   }
 
-  if (error || !ticket) {
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'admin' && user.publicMetadata?.role !== 'employee' && user.publicMetadata?.role !== 'worker' && user.publicMetadata?.role !== 'manager') {
+    return <Unauthorized />
+  }
+
+  if (error) {
     return (
       <ErrorLoading />
     );
   }
 
-
+  if (isLoading || !isLoaded) {
+    return <TicketDetailSkeleton />;
+  }
 
   if (isDeleting) {
     return (
@@ -242,7 +406,7 @@ export default function TicketDetailPage() {
   // Feedback handlers
   const handleFeedbackSubmit = (feedbackData: { rating: number; comment?: string; action: 'close' | 'reopen' }) => {
     console.log('Feedback submitted:', feedbackData);
-    
+
     if (feedbackData.action === 'close') {
       // Submit feedback with rating and comment
       submitFeedback({
@@ -293,7 +457,7 @@ export default function TicketDetailPage() {
             <div className="hidden lg:flex items-center space-x-3">
               {/* Mark Complete Button - Show when currentWorkerStatus is not "resolved" */}
               {currentWorkerStatus?.toLowerCase() !== "resolved" && currentWorkerStatus?.toLowerCase() !== "in_queue" && user?.publicMetadata?.role === 'worker' && (
-                <button 
+                <button
                   className="inline-flex items-center px-4 py-2 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
                   onClick={() => setShowCloseModal(true)}
                 >
@@ -301,7 +465,7 @@ export default function TicketDetailPage() {
                   Mark Complete
                 </button>
               )}
-              
+
               {/* Resolve Button for Workers */}
               {/* {user?.publicMetadata?.role === 'worker' && complaint?.status !== 'closed' && complaint?.status !== 'resolved' && currentWorkerStatus !== "in_queue" && (
                 <button className="inline-flex items-center px-4 py-2 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-lg transition-colors shadow-sm" onClick={() => setShowCloseModal(true)}>
@@ -322,14 +486,14 @@ export default function TicketDetailPage() {
                 <button
                   className="inline-flex items-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => { setIsEditAssignmentPopupOpen(true); console.log('Opening edit assignment...'); }}
-                  // disabled={isAddingWorker}
+                // disabled={isAddingWorker}
                 >
-                    <Edit3 className="h-4 w-4 mr-2" />
+                  <Edit3 className="h-4 w-4 mr-2" />
                   Edit Assignment
                 </button>
               )}
               {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened") && user?.publicMetadata?.role === 'manager' && (
-                <button className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm" onClick={() => { setIsForwardTeamPopupOpen(true); console.log('Forwarding ticket...');}}>
+                <button className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm" onClick={() => { setIsForwardTeamPopupOpen(true); console.log('Forwarding ticket...'); }}>
                   <Send className="h-4 w-4 mr-2" />
                   Forward Complaint
                 </button>
@@ -337,7 +501,7 @@ export default function TicketDetailPage() {
 
               {/* Feedback Button - Show for employees when ticket is resolved/closed */}
               {(complaint?.status === 'resolved') && user?.publicMetadata?.role === 'employee' && (
-                <button 
+                <button
                   className="inline-flex items-center px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
                   onClick={() => setIsFeedbackPopupOpen(true)}
                 >
@@ -378,7 +542,7 @@ export default function TicketDetailPage() {
 
             {/* Mark Complete Button for Workers */}
             {user?.publicMetadata?.role === 'worker' && currentWorkerStatus?.toLowerCase() !== 'resolved' && currentWorkerStatus?.toLowerCase() !== "in_queue" && (
-              <button 
+              <button
                 className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-lg transition-colors touch-manipulation"
                 onClick={() => setShowCloseModal(true)}
               >
@@ -389,7 +553,7 @@ export default function TicketDetailPage() {
 
             {/* Assign Button for Managers */}
             {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened") && user?.publicMetadata?.role === 'manager' && (
-              <button 
+              <button
                 className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors touch-manipulation"
                 onClick={() => { setIsMyTeamPopupOpen(true); console.log('Assigning ticket...'); }}
               >
@@ -400,15 +564,15 @@ export default function TicketDetailPage() {
 
             {/* Edit Assignment Button for Managers */}
             {(complaint?.status === "in_progress" || complaint?.status === "assigned" || complaint?.status === "in_queue") && user?.publicMetadata?.role === 'manager' && (
-              <button 
+              <button
                 className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg transition-colors touch-manipulation disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={() => { setIsEditAssignmentPopupOpen(true); console.log('Opening edit assignment...'); }}
-                // disabled={isAddingWorker}
+              // disabled={isAddingWorker}
               >
                 {/* {isAddingWorker ? ( */}
-                  {/* <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                {/* <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                 ) : ( */}
-                  <Edit3 className="h-4 w-4 mr-2" />
+                <Edit3 className="h-4 w-4 mr-2" />
                 {/* )} */}
                 Edit Assignment
               </button>
@@ -416,7 +580,7 @@ export default function TicketDetailPage() {
 
             {/* Forward Complaint Button for Managers */}
             {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened") && user?.publicMetadata?.role === 'manager' && (
-              <button 
+              <button
                 className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors touch-manipulation"
                 onClick={() => { setIsForwardTeamPopupOpen(true); console.log('Forwarding ticket...'); }}
               >
@@ -427,7 +591,7 @@ export default function TicketDetailPage() {
 
             {/* Feedback Button for Employees - Show when ticket is resolved/closed */}
             {(complaint?.status === 'resolved') && user?.publicMetadata?.role === 'employee' && (
-              <button 
+              <button
                 className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-lg transition-colors touch-manipulation"
                 onClick={() => setIsFeedbackPopupOpen(true)}
               >
@@ -438,7 +602,7 @@ export default function TicketDetailPage() {
 
             {/* Delete Button for Employees */}
             {user?.publicMetadata?.role === 'employee' && (complaint?.status === "waiting_assignment" || complaint?.status === "reopened") && (
-              <button 
+              <button
                 className="flex-shrink-0 p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors touch-manipulation"
                 onClick={() => handleDeleteComplaint(id)}
               >
@@ -501,21 +665,21 @@ export default function TicketDetailPage() {
 
 
               {/* assignedWorkersCard component */}
-              <AssignedWorkersCard 
+              <AssignedWorkersCard
                 assignedWorkers={
                   workers && workers.length > 0
                     ? workers.map((worker: { workerId: number; workerName: string; workerPic: string; workerStatus?: string; workerUserId?: string; teamId?: number }) => ({
-                        workerId: worker.workerId,
-                        workerUserId: worker.workerUserId ?? '',
-                        teamId: worker.teamId ?? 0,
-                        workerName: worker.workerName ?? 'Unknown',
-                        status: (worker.workerStatus ?? 'active') as WorkerComplaintStatus,
-                        picUrl: worker.workerPic || '', // optional URL for worker's profile picture
-                      }))
+                      workerId: worker.workerId,
+                      workerUserId: worker.workerUserId ?? '',
+                      teamId: worker.teamId ?? 0,
+                      workerName: worker.workerName ?? 'Unknown',
+                      status: (worker.workerStatus ?? 'active') as WorkerComplaintStatus,
+                      picUrl: worker.workerPic || '', // optional URL for worker's profile picture
+                    }))
                     : undefined
                 }
               />
-              
+
 
 
 
@@ -737,11 +901,11 @@ export default function TicketDetailPage() {
               />
             }
 
-            <ForwardTeamPopup 
-            open={isForwardTeamPopupOpen} 
-            setOpen={setIsForwardTeamPopupOpen} 
-            complainId={id} 
-            MyTeamId={MyTeamId} />
+            <ForwardTeamPopup
+              open={isForwardTeamPopupOpen}
+              setOpen={setIsForwardTeamPopupOpen}
+              complainId={id}
+              MyTeamId={MyTeamId} />
 
             <MarkCompleteTicketPopup
               open={showCloseModal}
