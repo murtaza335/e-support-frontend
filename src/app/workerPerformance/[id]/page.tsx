@@ -1,12 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { Clock, User, Star, AlertTriangle, CheckCircle, Target } from 'lucide-react';
+import { Clock, User, Star, AlertTriangle, CheckCircle, Target, AlertCircle } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Area, AreaChart } from 'recharts';
 import { api } from '~/trpc/react';
-
+import { DateRangeFilter } from '~/app/_components/dateRangeFilter';
+import { useUser } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
+import Loader from '~/app/_components/Loader';
+import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 
 interface TooltipPayloadEntry {
     color: string;
@@ -23,73 +27,130 @@ interface CustomTooltipProps {
 }
 
 const WorkerPerformanceDashboard: React.FC = () => {
+
+    const { user, isLoaded, isSignedIn } = useUser();
+    const router = useRouter();
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [dateError, setDateError] = useState('');
+    const [selectedQuickFilter, setSelectedQuickFilter] = useState('');
+
     const params = useParams();
     const workerId = params?.id as string || '16';
-    const [queryParams, setQueryParams] = useState({
-        workerId,
-        startDate: '', // ISO format string e.g., "2025-07-08"
-        endDate: ''
-    });
 
-    const [dateRange, setDateRange] = useState({
-        startDate: '', // ISO format string e.g., "2025-07-08"
-        endDate: ''    // same format
-    });
-
+      // Add this ref to track initialization
+      const isInitializedRef = useRef(false);
+    
+      // Initialize date range with last 30 days
+      useEffect(() => {
+    
+        if (isInitializedRef.current) return; // Skip if already initialized
+    
+        const initializeDates = () => {
+          const today = new Date();
+          const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+          const todayStr = today.toISOString().split('T')[0];
+          const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
+    
+          setStartDate(thirtyDaysAgoStr ?? '');
+          setEndDate(todayStr ?? '');
+        };
+    
+        initializeDates();
+        isInitializedRef.current = true; // Mark as initialized
+      }, []);
     // api call for the worker performance metrics
-    const { data: getWorkerPerformanceMetricsResponse, refetch, isLoading } =
+    const { data: getWorkerPerformanceMetricsResponse, refetch, isLoading, error : queryError} =
         api.performanceMetrics.getWorkerPerformanceMetrics.useQuery(
-            queryParams,
+            { workerId, startDate: startDate ?? null, endDate: endDate ?? null },
             {
-                enabled: true,
+                enabled: false, // Disable automatic query on mount
             }
         );
+
+
     //  extracting the data object from the response
     const workerPerformance = getWorkerPerformanceMetricsResponse?.data;
 
-
+    // Trigger refetch when dates are actually set
+    useEffect(() => {
+        if (startDate && endDate) {
+            void refetchData();
+        }
+    }, [startDate, endDate, refetch]);
     // initially set the date range from the worker performance data
     useEffect(() => {
         if (workerPerformance?.dateRange) {
-            setDateRange({
-                startDate: workerPerformance?.dateRange?.startDate.split('T')[0] ?? '',
-                endDate: workerPerformance?.dateRange?.endDate.split('T')[0] ?? ''
-            });
+            setStartDate(workerPerformance?.dateRange?.startDate.split('T')[0] ?? '');
+            setEndDate(workerPerformance?.dateRange?.endDate.split('T')[0] ?? '');
         }
     }, [workerPerformance]);
 
     const refetchData = () => {
-        setQueryParams({
-            workerId,
-            endDate: dateRange.endDate ?? null,
-            startDate: dateRange.startDate ?? null
-        });
         void refetch();
     };
 
-    if (isLoading) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading worker performance data...</p>
-                </div>
-            </div>
-        );
-    }
 
-    if (!workerPerformance) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <User className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h2 className="text-xl font-semibold text-gray-900 mb-2">Worker Not Found</h2>
-                    <p className="text-gray-600">No performance data available for worker ID: {workerId}</p>
-                </div>
-            </div>
-        );
-    }
 
+      // Auth checks
+  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/')
+    }
+  }, [isLoaded, isSignedIn, router])
+
+  // add the check for the user loading from clerk
+  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+  // and the same is being used in all the dashboard pages
+  if (!isLoaded) {
+    return <div className="flex min-h-screen items-center justify-center">
+      <Loader />
+      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+    </div>;
+  }
+  if (!isSignedIn) {
+    // Redirect handled in useEffect
+    return null
+  }
+
+  if (!user) {
+    // Clerk user still hydrating
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    )
+  }
+
+  if (user.publicMetadata?.role !== 'admin') {
+    return <Unauthorized />
+  }
+
+  if (queryError) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <p className="text-red-600 font-medium">{queryError?.message ?? 'Failed to fetch team comparison data'}</p>
+          <button
+            onClick={() => refetch()}
+            className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if(isLoading)
+  {
+    return <div className="flex min-h-screen items-center justify-center">
+    <Loader />
+    <p className="text-gray-500 pl-5">Loading worker performance data...</p>
+  </div>;
+  }
 
 
     // Prepare chart data
@@ -112,14 +173,14 @@ const WorkerPerformanceDashboard: React.FC = () => {
     }));
 
     const resolutionTimeData = [
-        { name: 'Minimum', hours: workerPerformance.timeMetrics.minResolutionHours },
-        { name: 'Average', hours: workerPerformance.timeMetrics.averageResolutionHours },
-        { name: 'Maximum', hours: workerPerformance.timeMetrics.maxResolutionHours }
+        { name: 'Minimum', hours: workerPerformance?.timeMetrics.minResolutionHours },
+        { name: 'Average', hours: workerPerformance?.timeMetrics.averageResolutionHours },
+        { name: 'Maximum', hours: workerPerformance?.timeMetrics.maxResolutionHours }
     ];
 
     const qualityMetricsData = [
-        { name: 'Completed Successfully', value: parseInt(String(workerPerformance.reopenMetrics.totalResolved ?? '0')) - parseInt(String(workerPerformance.reopenMetrics.reopenedCount ?? '0')) },
-        { name: 'Reopened', value: parseInt(String(workerPerformance.reopenMetrics.reopenedCount ?? '0')) }
+        { name: 'Completed Successfully', value: parseInt(String(workerPerformance?.reopenMetrics?.totalResolved ?? '0')) - parseInt(String(workerPerformance?.reopenMetrics?.reopenedCount ?? '0')) },
+        { name: 'Reopened', value: parseInt(String(workerPerformance?.reopenMetrics?.reopenedCount ?? '0')) }
     ];
 
     const getStatusColor = (status: string) => {
@@ -131,13 +192,6 @@ const WorkerPerformanceDashboard: React.FC = () => {
         }
     };
 
-    const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
-    };
 
     const formatHours = (hours: number | string | null) => {
         if (hours === null || hours === undefined || (typeof hours === 'string' && hours.trim() === '')) {
@@ -152,7 +206,7 @@ const WorkerPerformanceDashboard: React.FC = () => {
     const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
         if (active && payload?.length) {
             return (
-                <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+                <div className="bg-white p-2.5 border border-gray-200 rounded-lg shadow-md">
                     <p className="font-medium">{label}</p>
                     {payload.map((entry, index) => (
                         <p key={index} style={{ color: entry.color }}>
@@ -166,36 +220,22 @@ const WorkerPerformanceDashboard: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6">
+        <div className="min-h-screen bg-gray-50 p-4">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
-                <div className="mb-8">
+                <div className="mb-6">
                     <div className="flex items-center justify-between">
                         <div>
                             <h1 className="text-3xl font-bold text-gray-900 mb-2">Worker Performance Dashboard</h1>
-                            <p className="text-gray-600">
-                                Performance metrics from {formatDate(workerPerformance.dateRange.startDate)} to {formatDate(workerPerformance.dateRange.endDate)}
-                            </p>
-                            <div className="flex space-x-4 mb-6">
-                                <input
-                                    type="date"
-                                    value={dateRange.startDate}
-                                    onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
-                                    className="border rounded p-2"
-                                />
-                                <input
-                                    type="date"
-                                    value={dateRange.endDate}
-                                    onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
-                                    className="border rounded p-2"
-                                />
-                                <button
-                                    onClick={() => refetchData()}
-                                    className="px-4 py-2 bg-blue-600 text-white rounded"
-                                >
-                                    Apply
-                                </button>
-                            </div>
+                            <DateRangeFilter
+                                startDate={startDate}
+                                endDate={endDate}
+                                onStartDateChange={setStartDate}
+                                onEndDateChange={setEndDate}
+                                dateError={dateError}
+                                selectedQuickFilter={selectedQuickFilter}
+                                onQuickFilterChange={setSelectedQuickFilter}
+                            />
                         </div>
                         <div className="text-right">
                             <p className="text-sm text-gray-500">Worker ID</p>
@@ -205,66 +245,66 @@ const WorkerPerformanceDashboard: React.FC = () => {
                 </div>
 
                 {/* Worker Info Card */}
-                <div className="bg-white rounded-lg shadow-sm border p-6 mb-6">
+                <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4 mb-5">
                     <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
-                            <div className="bg-blue-100 p-3 rounded-full">
-                                <User className="h-6 w-6 text-blue-600" />
+                        <div className="flex items-center space-x-3">
+                            <div className="bg-blue-100 p-2.5 rounded-full shadow-sm">
+                                <User className="h-5 w-5 text-blue-600" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-semibold text-gray-900">Worker #{workerPerformance.worker.teamWorkerId}</h2>
-                                <p className="text-gray-600">Team ID: {workerPerformance.worker.teamId} • Worker ID: {workerId}</p>
+                                <h2 className="text-xl font-semibold text-gray-900">Worker #{workerPerformance?.worker?.teamWorkerId}</h2>
+                                <p className="text-gray-600">Team ID: {workerPerformance?.worker?.teamId} • Worker ID: {workerId}</p>
                             </div>
                         </div>
                         <div className="flex items-center space-x-4">
                             <div className="text-right">
-                                <p className="text-2xl font-bold text-blue-600">{workerPerformance.worker.points}</p>
+                                <p className="text-2xl font-bold text-blue-600">{workerPerformance?.worker?.points}</p>
                                 <p className="text-sm text-gray-500">Points</p>
                             </div>
-                            <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(workerPerformance.worker.currentStatus)}`}>
-                                {workerPerformance.worker.currentStatus}
+                            <span className={`px-3 py-1 rounded-full text-sm font-medium shadow-sm ${getStatusColor(workerPerformance?.worker?.currentStatus ?? '')}`}>
+                                {workerPerformance?.worker?.currentStatus ?? 'N/A'}
                             </span>
                         </div>
                     </div>
                 </div>
 
                 {/* Key Metrics Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
                         <div className="flex items-center">
-                            <CheckCircle className="h-8 w-8 text-green-600" />
-                            <div className="ml-4">
-                                <p className="text-2xl font-bold text-gray-900">{workerPerformance.timeMetrics.totalCompleted}</p>
+                            <CheckCircle className="h-7 w-7 text-green-600" />
+                            <div className="ml-3">
+                                <p className="text-2xl font-bold text-gray-900">{workerPerformance?.timeMetrics.totalCompleted}</p>
                                 <p className="text-sm text-gray-600">Total Completed</p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
                         <div className="flex items-center">
-                            <Clock className="h-8 w-8 text-blue-600" />
-                            <div className="ml-4">
-                                <p className="text-2xl font-bold text-gray-900">{formatHours(workerPerformance.timeMetrics.averageResolutionHours)}</p>
+                            <Clock className="h-7 w-7 text-blue-600" />
+                            <div className="ml-3">
+                                <p className="text-2xl font-bold text-gray-900">{formatHours(workerPerformance?.timeMetrics?.averageResolutionHours ?? 0)}</p>
                                 <p className="text-sm text-gray-600">Avg Resolution Time</p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
                         <div className="flex items-center">
-                            <Target className="h-8 w-8 text-purple-600" />
-                            <div className="ml-4">
-                                <p className="text-2xl font-bold text-gray-900">{workerPerformance.statusCounts.totalAssigned}</p>
+                            <Target className="h-7 w-7 text-purple-600" />
+                            <div className="ml-3">
+                                <p className="text-2xl font-bold text-gray-900">{workerPerformance?.statusCounts?.totalAssigned}</p>
                                 <p className="text-sm text-gray-600">Total Assigned</p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
                         <div className="flex items-center">
-                            <AlertTriangle className="h-8 w-8 text-orange-600" />
-                            <div className="ml-4">
-                                <p className="text-2xl font-bold text-gray-900">{(workerPerformance.reopenMetrics.reopenPercentage ?? 0).toFixed(1)}%</p>
+                            <AlertTriangle className="h-7 w-7 text-orange-600" />
+                            <div className="ml-3">
+                                <p className="text-2xl font-bold text-gray-900">{(workerPerformance?.reopenMetrics.reopenPercentage ?? 0).toFixed(1)}%</p>
                                 <p className="text-sm text-gray-600">Reopen Rate</p>
                             </div>
                         </div>
@@ -272,10 +312,10 @@ const WorkerPerformanceDashboard: React.FC = () => {
                 </div>
 
                 {/* Charts Section */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
                     {/* Task Status Chart */}
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Task Status Distribution</h3>
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Task Status Distribution</h3>
                         <ResponsiveContainer width="100%" height={300}>
                             <PieChart>
                                 <Pie
@@ -296,8 +336,8 @@ const WorkerPerformanceDashboard: React.FC = () => {
                     </div>
 
                     {/* Priority Breakdown Chart */}
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Priority Breakdown</h3>
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Priority Breakdown</h3>
                         <ResponsiveContainer width="100%" height={300}>
                             <BarChart data={priorityChartData}>
                                 <CartesianGrid strokeDasharray="3 3" />
@@ -310,10 +350,10 @@ const WorkerPerformanceDashboard: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
                     {/* Resolution Time Analysis */}
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Resolution Time Analysis</h3>
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Resolution Time Analysis</h3>
                         <ResponsiveContainer width="100%" height={300}>
                             <AreaChart data={resolutionTimeData}>
                                 <CartesianGrid strokeDasharray="3 3" />
@@ -326,8 +366,8 @@ const WorkerPerformanceDashboard: React.FC = () => {
                     </div>
 
                     {/* Priority vs Time Chart */}
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Priority vs Average Resolution Time</h3>
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Priority vs Average Resolution Time</h3>
                         <ResponsiveContainer width="100%" height={300}>
                             <BarChart data={priorityChartData}>
                                 <CartesianGrid strokeDasharray="3 3" />
@@ -341,10 +381,10 @@ const WorkerPerformanceDashboard: React.FC = () => {
                 </div>
 
                 {/* Quality Metrics Section */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
                     {/* Task Quality Chart */}
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Task Quality Overview</h3>
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Task Quality Overview</h3>
                         <ResponsiveContainer width="100%" height={300}>
                             <PieChart>
                                 <Pie
@@ -364,12 +404,12 @@ const WorkerPerformanceDashboard: React.FC = () => {
                     </div>
 
                     {/* Ratings & Detailed Metrics */}
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Performance Summary</h3>
-                        <div className="space-y-4">
+                    <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Performance Summary</h3>
+                        <div className="space-y-3">
                             {/* Performance Score Visual */}
-                            <div className="text-center mb-6">
-                                {parseInt(String(workerPerformance.ratings.totalRatings ?? '0')) === 0 ? (
+                            <div className="text-center mb-4">
+                                {parseInt(String(workerPerformance?.ratings.totalRatings ?? '0')) === 0 ? (
                                     <div className="text-gray-500">
                                         <Star className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                                         <p>No ratings available yet</p>
@@ -378,7 +418,7 @@ const WorkerPerformanceDashboard: React.FC = () => {
                                     <div>
                                         <div className="flex justify-center items-center mb-2">
                                             <Star className="h-6 w-6 text-yellow-400 fill-current" />
-                                            <span className="text-2xl font-bold ml-2">{workerPerformance.ratings.averageRating}</span>
+                                            <span className="text-2xl font-bold ml-2">{workerPerformance?.ratings?.averageRating ?? '0'}</span>
                                         </div>
                                         <p className="text-gray-600">{workerPerformance?.ratings?.totalRatings ?? '0'} ratings</p>
                                     </div>
@@ -386,22 +426,22 @@ const WorkerPerformanceDashboard: React.FC = () => {
                             </div>
 
                             {/* Key Metrics */}
-                            <div className="space-y-3">
-                                <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
+                            <div className="space-y-2">
+                                <div className="flex justify-between items-center p-2.5 bg-gray-50 rounded-md shadow-sm">
                                     <span className="text-gray-600">Total Tasks</span>
-                                    <span className="font-semibold">{workerPerformance.statusCounts.totalAssigned}</span>
+                                    <span className="font-semibold">{workerPerformance?.statusCounts?.totalAssigned ?? '0'}</span>
                                 </div>
-                                <div className="flex justify-between items-center p-3 bg-green-50 rounded">
+                                <div className="flex justify-between items-center p-2.5 bg-green-50 rounded-md shadow-sm">
                                     <span className="text-gray-600">Completion Rate</span>
                                     <span className="font-semibold text-green-600">
                                         {((parseInt(String(workerPerformance?.statusCounts?.resolved ?? '0')) / parseInt(String(workerPerformance?.statusCounts?.totalAssigned ?? '0'))) * 100).toFixed(1)}%
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center p-3 bg-blue-50 rounded">
+                                <div className="flex justify-between items-center p-2.5 bg-blue-50 rounded-md shadow-sm">
                                     <span className="text-gray-600">Average Resolution</span>
-                                    <span className="font-semibold text-blue-600">{formatHours(workerPerformance?.timeMetrics?.averageResolutionHours)}</span>
+                                    <span className="font-semibold text-blue-600">{formatHours(workerPerformance?.timeMetrics?.averageResolutionHours ?? 0)}</span>
                                 </div>
-                                <div className={`flex justify-between items-center p-3 rounded ${workerPerformance?.reopenMetrics?.reopenPercentage ?? 0 > 50 ? 'bg-red-50' : workerPerformance?.reopenMetrics?.reopenPercentage ?? 0 > 25 ? 'bg-yellow-50' : 'bg-green-50'}`}>
+                                <div className={`flex justify-between items-center p-2.5 rounded-md shadow-sm ${workerPerformance?.reopenMetrics?.reopenPercentage ?? 0 > 50 ? 'bg-red-50' : workerPerformance?.reopenMetrics?.reopenPercentage ?? 0 > 25 ? 'bg-yellow-50' : 'bg-green-50'}`}>
                                     <span className="text-gray-600">Reopen Rate</span>
                                     <span className={`font-semibold ${workerPerformance?.reopenMetrics?.reopenPercentage ?? 0 > 50 ? 'text-red-600' : workerPerformance?.reopenMetrics?.reopenPercentage ?? 0 > 25 ? 'text-yellow-600' : 'text-green-600'}`}>
                                         {workerPerformance?.reopenMetrics?.reopenPercentage?.toFixed(1)}%
