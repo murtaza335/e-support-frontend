@@ -26,6 +26,94 @@ interface CustomTooltipProps {
     label?: string;
 }
 
+// Skeleton Loader Component
+const SkeletonLoader = () => {
+    return (
+        <div className="min-h-screen bg-gray-50 p-4">
+            <div className="max-w-7xl mx-auto">
+                {/* Header Skeleton */}
+                <div className="mb-6">
+                    <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                            <div className="h-9 w-80 bg-gray-200 rounded-md animate-pulse mb-2"></div>
+                            <div className="h-8 w-96 bg-gray-200 rounded-md animate-pulse"></div>
+                        </div>
+                        <div className="text-right">
+                            <div className="h-5 w-20 bg-gray-200 rounded-md animate-pulse mb-1"></div>
+                            <div className="h-6 w-16 bg-gray-200 rounded-md animate-pulse"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Worker Info Card Skeleton */}
+                <div className="bg-white rounded-lg shadow-md border border-gray-100 p-4 mb-5">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                            <div className="w-12 h-12 bg-gray-200 rounded-full animate-pulse"></div>
+                            <div>
+                                <div className="h-6 w-32 bg-gray-200 rounded-md animate-pulse mb-2"></div>
+                                <div className="h-4 w-48 bg-gray-200 rounded-md animate-pulse"></div>
+                            </div>
+                        </div>
+                        <div className="flex items-center space-x-4">
+                            <div className="text-right">
+                                <div className="h-8 w-16 bg-gray-200 rounded-md animate-pulse mb-1"></div>
+                                <div className="h-4 w-12 bg-gray-200 rounded-md animate-pulse"></div>
+                            </div>
+                            <div className="w-20 h-8 bg-gray-200 rounded-full animate-pulse"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Key Metrics Grid Skeleton */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+                    {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                            <div className="flex items-center">
+                                <div className="w-10 h-10 bg-gray-200 rounded-full animate-pulse"></div>
+                                <div className="ml-3 flex-1">
+                                    <div className="h-7 w-16 bg-gray-200 rounded-md animate-pulse mb-2"></div>
+                                    <div className="h-4 w-24 bg-gray-200 rounded-md animate-pulse"></div>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Charts Section Skeleton */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+                    {[1, 2].map((i) => (
+                        <div key={i} className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                            <div className="h-6 w-48 bg-gray-200 rounded-md animate-pulse mb-3"></div>
+                            <div className="h-[300px] bg-gray-100 rounded-md animate-pulse"></div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Second Charts Row Skeleton */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+                    {[1, 2].map((i) => (
+                        <div key={i} className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                            <div className="h-6 w-48 bg-gray-200 rounded-md animate-pulse mb-3"></div>
+                            <div className="h-[300px] bg-gray-100 rounded-md animate-pulse"></div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Quality Metrics Section Skeleton */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+                    {[1, 2].map((i) => (
+                        <div key={i} className="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                            <div className="h-6 w-48 bg-gray-200 rounded-md animate-pulse mb-3"></div>
+                            <div className="h-[300px] bg-gray-100 rounded-md animate-pulse"></div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+};
+
 const WorkerPerformanceDashboard: React.FC = () => {
 
     const { user, isLoaded, isSignedIn } = useUser();
@@ -146,10 +234,7 @@ const WorkerPerformanceDashboard: React.FC = () => {
 
   if(isLoading)
   {
-    return <div className="flex min-h-screen items-center justify-center">
-    <Loader />
-    <p className="text-gray-500 pl-5">Loading worker performance data...</p>
-  </div>;
+    return <SkeletonLoader />
   }
 
 
