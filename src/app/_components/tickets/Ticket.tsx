@@ -320,6 +320,22 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
                     <span>{isActivating ? 'Activating...' : 'Activate'}</span>
                   </button>
                 )}
+
+                {/* sending back "reject assigned ticket" button desktop  */}
+                {showActivateButton && (
+                  <button
+                    onClick={handleActivateClick}
+                    disabled={isActivating}
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white text-xs font-medium rounded-lg transition-colors duration-200 touch-manipulation"
+                  >
+                    {isActivating ? (
+                      <div className="w-2.5 h-2.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    ) : (
+                      <ArrowUpRight className="w-2.5 h-2.5 rotate-90" />
+                    )}
+                    <span>{isActivating ? 'Sending back...' : 'Send Back'}</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

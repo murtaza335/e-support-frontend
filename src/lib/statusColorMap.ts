@@ -8,5 +8,7 @@ export const complaintStatusColorMap: Record<string, string> = {
   escalated_level_2: 'bg-red-600',
   reopened: 'bg-purple-600',
   in_queue: 'bg-teal-600',
+  need_attention: 'bg-red-600',
   default: 'bg-gray-400',
+
 };
