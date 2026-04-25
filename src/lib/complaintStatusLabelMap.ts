@@ -9,5 +9,6 @@ export const complaintStatusLabelMap: Record<string, string> = {
   reopened: 'Reopened',
   in_queue: 'In Queue',
   default: 'Unknown',
+  need_attention: 'Needs Attention',
 
 };
