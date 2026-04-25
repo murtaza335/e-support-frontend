@@ -311,6 +311,26 @@ export const complaintsRouter = createTRPCRouter({
         return validated;
     }),
 
+    // send back ticket to manager
+    sendBackTicketToManager: publicProcedure.input(z.object({
+        complaintId: z.number(),
+        rejectionReason: z.string(),
+    })).mutation(async ({ ctx, input }) => {
+        const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+        const res = await fetch(`${BASE_URL}/rejectComplaint`, {
+            method: "PUT",
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${ctx.token}`,
+            },
+            body: JSON.stringify(input),
+        });
+        const json = await res.json() as unknown;
+        console.log("raw response of send back ticket to manager", json);
+        const validated = responseWithoutDataSchema.parse(json);
+        console.log("validated response of send back ticket to manager", validated);
+        return validated;
+    }),
 
     // replace assignment of a ticket
     replaceAssignment: publicProcedure.input(z.object({

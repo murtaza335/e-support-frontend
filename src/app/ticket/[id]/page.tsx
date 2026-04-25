@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, User, MapPin, Clock, Settings, Trash2, MoreVertical, Send, MessageSquare, Edit3 } from 'lucide-react';
+import { ArrowLeft, User, MapPin, Clock, Settings, Trash2, MoreVertical, Send, MessageSquare, Edit3, Play } from 'lucide-react';
 import { api } from '~/trpc/react';
 import { format } from 'date-fns';
 import Loader from '~/app/_components/Loader';
@@ -23,6 +23,7 @@ import AssignedWorkersCard from '~/app/ticket/assignedWorkersCard';
 import AttachmentsDisplay from '~/app/ticket/AttachmentsDisplay';
 import FeedbackPopup from '~/app/ticket/feedbackPopup';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
+import SendBackComplaintModal from '../SendBackComplaintModal';
 
 // loader structure
 const TicketDetailSkeleton = () => {
@@ -186,6 +187,8 @@ export default function TicketDetailPage() {
   const [showCloseModal, setShowCloseModal] = useState(false);
   // to toggle the edit assignment popup
   const [isEditAssignmentPopupOpen, setIsEditAssignmentPopupOpen] = useState(false);
+  // to toggle the send back complaint popup 
+  const [isSendBackComplaintToMangerPopupOpen, setIsSendBackComplaintToMangerPopupOpen] = useState(false);
 
   // const [shouldFetchTeams, setShouldFetchTeams] = useState(false);
   // const [shouldFetchMyTeamMembers, setShouldFetchMyTeamMembers] = useState(false);
@@ -204,9 +207,6 @@ export default function TicketDetailPage() {
     ...attachment,
     note: attachment.note ?? undefined
   })) || [];
-  console.log("formattedAttachments:", formattedAttachments)
-  console.log("employeeAttachments:", employeeAttachments)
-  console.log("workerAttachments:", workerAttachments)
   const workers = ticket?.data?.complaint?.assignedWorkers?.workers ?? [];
   const currentWorkerStatus = ticket?.data?.complaint?.assignedWorkers?.currentWorkerStatus;
 
@@ -225,16 +225,7 @@ export default function TicketDetailPage() {
   } = api.complaints.deleteComplaint.useMutation();
   const MyTeamId: number | null = user?.publicMetadata?.teamId as number | null;
   console.log("My team id: ", MyTeamId);
-  // const MyTeamName: string | null = user?.publicMetadata?.teamName as string | null;
 
-  // // api call to add a worker to the existing assignment of ticket
-  // const {
-  //   mutate: addWorkerToAssignment,
-  //   isPending: isAddingWorker,
-  //   isSuccess: isAddWorkerSuccess,
-  //   isError: isAddWorkerError,
-  //   error: addWorkerError,
-  // } = api.complaints.addWorkerToAssignment.useMutation();
 
   // api call to submit feedback
   const {
@@ -292,6 +283,19 @@ export default function TicketDetailPage() {
     },
   });
 
+  // api call to activate the complaint (for the worker)
+  const { mutate: activateComplaint, isPending: isActivating } = api.complaints.activateTicketInQueue.useMutation({
+    onSuccess: async () => {
+      console.log('Ticket activated successfully');
+      await utils.workerDash.getWorkerTickets.invalidate();
+      await utils.complaints.getComplainInfo.invalidate({ id: String(ticket?.data?.complaint?.id) }); // Invalidate cache to refresh data
+    },
+    onError: (error) => {
+      console.error('Error activating ticket:', error);
+      // Optionally show error toast
+      addToast('Failed to activate ticket. Please try again.', 'error');
+    },
+  });
 
 
   useEffect(() => {
@@ -314,18 +318,6 @@ export default function TicketDetailPage() {
     }
   }, [isDeleteSuccess, isDeleteError, deleteError, user, router, addToast]);
 
-  // useEffect(() => {
-  //   if (isAddWorkerSuccess) {
-  //     addToast('Worker assignment updated successfully!', 'success');
-  //     router.refresh();
-  //     setIsEditAssignmentPopupOpen(false);
-  //   }
-
-  //   if (isAddWorkerError) {
-  //     console.error('Error updating assignment:', addWorkerError);
-  //     addToast('Failed to update assignment. Please try again.', 'error');
-  //   }
-  // }, [isAddWorkerSuccess, isAddWorkerError, addWorkerError, router, addToast]);
 
   // Handle close ticket success/error
   useEffect(() => {
@@ -427,6 +419,13 @@ export default function TicketDetailPage() {
     reopenTicket({ complaintId: id });
   };
 
+  // handle activate click
+  const handleActivateClick = () => {
+    if (ticket?.data?.complaint?.id) {
+      activateComplaint({ complaintId: ticket.data.complaint.id });
+    }
+  };
+
 
   const handleImageClick = (url: string, detail?: string) => {
     setSelectedImage(url);
@@ -468,13 +467,37 @@ export default function TicketDetailPage() {
                 </button>
               )}
 
-              {/* Resolve Button for Workers */}
-              {/* {user?.publicMetadata?.role === 'worker' && complaint?.status !== 'closed' && complaint?.status !== 'resolved' && currentWorkerStatus !== "in_queue" && (
-                <button className="inline-flex items-center px-4 py-2 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-lg transition-colors shadow-sm" onClick={() => setShowCloseModal(true)}>
-                  <Clock className="h-4 w-4 mr-2" />
-                  Resolve
+              {/* activate button for workers*/}
+              {user?.publicMetadata?.role === 'worker' && complaint?.status === "in_queue" && (
+                <button
+                  className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
+                  onClick={handleActivateClick}
+                  disabled={isActivating}
+                >
+                  {isActivating ? (
+                    <div className="h-4 w-4 mr-2 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    <Play className="h-4 w-4 mr-2" />
+                  )}
+                  <span>{isActivating ? 'Activating...' : 'Activate'}</span>
                 </button>
-              )} */}
+              )}
+
+              {/* send back button for workers */}
+              {user?.publicMetadata?.role === 'worker' && (complaint?.status === "in_queue" || complaint?.status === "in_progress") && (
+                <button
+                  className="inline-flex items-center px-4 py-2 bg-red-500 hover:bg-red-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
+                  onClick={() => setIsSendBackComplaintToMangerPopupOpen(true)}
+                  disabled={isSendBackComplaintToMangerPopupOpen}
+                >
+                  {isSendBackComplaintToMangerPopupOpen ? (
+                    <div className="h-4 w-4 mr-2 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    <Send className="h-4 w-4 mr-2 rotate-180" />
+                  )}
+                  <span>{isSendBackComplaintToMangerPopupOpen ? 'Opening...' : 'Send Back'}</span>
+                </button>
+              )}
 
               {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened") && user?.publicMetadata?.role === 'manager' && (
                 <button className="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
@@ -531,16 +554,6 @@ export default function TicketDetailPage() {
         {/* Mobile Action Bar */}
         <div className="lg:hidden px-4 py-3 bg-gray-50 border-t border-gray-200 w-full">
           <div className="flex space-x-2 max-w-full overflow-x-auto">
-            {/* Mark Complete Button for Workers - Show when currentWorkerStatus is "in_queue" */}
-            {/* {currentWorkerStatus === "in_queue" && user?.publicMetadata?.role === 'worker' && (
-              <button 
-                className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-lg transition-colors touch-manipulation"
-                onClick={() => setShowCloseModal(true)}
-              >
-                <Clock className="h-4 w-4 mr-2" />
-                Mark Complete
-              </button>
-            )} */}
 
             {/* Mark Complete Button for Workers */}
             {user?.publicMetadata?.role === 'worker' && currentWorkerStatus?.toLowerCase() !== 'resolved' && currentWorkerStatus?.toLowerCase() !== "in_queue" && (
@@ -609,6 +622,38 @@ export default function TicketDetailPage() {
                 onClick={() => handleDeleteComplaint(id)}
               >
                 <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+
+            {/* Activate Button for Workers */}
+            {user?.publicMetadata?.role === 'worker' && complaint?.status === "in_queue" && (
+              <button
+                className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors touch-manipulation"
+                onClick={handleActivateClick}
+                disabled={isActivating}
+              >
+                {isActivating ? (
+                  <div className="h-4 w-4 mr-2 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                ) : (
+                  <Play className="h-4 w-4 mr-2" />
+                )}
+                <span>{isActivating ? 'Activating...' : 'Activate'}</span>
+              </button>
+            )}
+
+            {/* Send Back Button for Workers */}
+            {user?.publicMetadata?.role === 'worker' && (complaint?.status === "in_queue" || complaint?.status === "in_progress") && (
+              <button
+                className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-red-500 hover:bg-red-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors touch-manipulation"
+                onClick={() => setIsSendBackComplaintToMangerPopupOpen(true)}
+                disabled={isSendBackComplaintToMangerPopupOpen}
+              >
+                {isSendBackComplaintToMangerPopupOpen ? (
+                  <div className="h-4 w-4 mr-2 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                ) : (
+                  <Send className="h-4 w-4 mr-2 rotate-180" />
+                )}
+                <span>{isSendBackComplaintToMangerPopupOpen ? 'Opening...' : 'Send Back'}</span>
               </button>
             )}
 
@@ -950,6 +995,13 @@ export default function TicketDetailPage() {
               onSubmitFeedback={handleFeedbackSubmit}
               onReopenTicket={handleReopenTicket}
               isSubmitting={isSubmittingFeedback || isClosingTicket || isReopeningTicket}
+            />
+
+            {/* send back popup */}
+            <SendBackComplaintModal
+              open={isSendBackComplaintToMangerPopupOpen}
+              setOpen={setIsSendBackComplaintToMangerPopupOpen}
+              ticketId={id}
             />
 
           </div>
