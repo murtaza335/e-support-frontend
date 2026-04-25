@@ -37,6 +37,7 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
     return role === 'worker' && ticket?.currentWorkerStatus === 'in_queue';
   };
 
+
   // api to activate the complaint
   const { mutate: activateComplaint, isPending: isActivating } = api.complaints.activateTicketInQueue.useMutation({
     onSuccess: async () => {
@@ -50,6 +51,7 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
       addToast('Failed to activate ticket. Please try again.', 'error');
     },
   });
+
 
   const showFeedbackPrompt = shouldShowFeedbackPrompt();
   const showActivateButton = shouldShowActivateButton();
@@ -70,6 +72,7 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
       activateComplaint({ complaintId: ticket.id });
     }
   };
+
 
   return (
     <div className="w-full max-w-5xl mx-auto bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 mt-2 cursor-pointer" onClick={() => router.push(`/ticket/${ticket?.id}`)}>
@@ -318,22 +321,6 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
                       <Play className="w-2.5 h-2.5" />
                     )}
                     <span>{isActivating ? 'Activating...' : 'Activate'}</span>
-                  </button>
-                )}
-
-                {/* sending back "reject assigned ticket" button desktop  */}
-                {showActivateButton && (
-                  <button
-                    onClick={handleActivateClick}
-                    disabled={isActivating}
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white text-xs font-medium rounded-lg transition-colors duration-200 touch-manipulation"
-                  >
-                    {isActivating ? (
-                      <div className="w-2.5 h-2.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    ) : (
-                      <ArrowUpRight className="w-2.5 h-2.5 rotate-90" />
-                    )}
-                    <span>{isActivating ? 'Sending back...' : 'Send Back'}</span>
                   </button>
                 )}
               </div>
