@@ -29,14 +29,14 @@ export const createTRPCContext = async (_opts: { headers: Headers }) => {
   const { sessionId, userId, getToken } = await auth();
 
   const token = sessionId ? await getToken() : null;
-  const clerk = await clerkClient();
-  const user = userId ? await clerk.users.getUser(userId) : null;
+  // const clerk = await clerkClient();
+  // const user = userId ? await clerk.users.getUser(userId) : null;
 
   return {
     token,
     userId,
     sessionId,
-    user,
+    // user,
   };
 };
 /**
