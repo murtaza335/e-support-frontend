@@ -144,6 +144,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                   <option value="escalated_level_2">Escalated L2</option>
                   <option value="reopened">Reopened</option>
                   <option value="in_queue">In Queue</option>
+                  <option value="need_attention">Need Attention</option>
                 </select>
                 <ChevronDown className="absolute right-2 sm:right-3 top-2 sm:top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
               </div>
