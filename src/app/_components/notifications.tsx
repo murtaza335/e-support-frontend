@@ -20,7 +20,7 @@ const NotificationsComponent = () => {
   const [hasMore, setHasMore] = useState(true);
   const [notificationOffset, setNotificationOffset] = useState(0);
   const notificationRef = useRef(null);
-  
+
   // Swipe and scroll lock states
   const [startY, setStartY] = useState(0);
   const [currentY, setCurrentY] = useState(0);
@@ -32,7 +32,7 @@ const NotificationsComponent = () => {
   const { data: getNotificationsResponse } = api.notifications.getNotifications.useQuery({
     offset: notificationOffset,
   }, { enabled: shouldFetchNotifications });
-  
+
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
   const { mutate: markNotificationAsRead } = api.notifications.markNotificationAsRead.useMutation();
@@ -41,14 +41,14 @@ const NotificationsComponent = () => {
   // Scroll lock effect - Only apply on mobile
   useEffect(() => {
     const isMobile = window.innerWidth < 640;
-    
+
     if (isNotificationOpen && isMobile) {
       const scrollY = window.scrollY;
       document.body.style.overflow = 'hidden';
       document.body.style.position = 'fixed';
       document.body.style.width = '100%';
       document.body.style.top = `-${scrollY}px`;
-      
+
       return () => {
         document.body.style.overflow = '';
         document.body.style.position = '';
@@ -69,18 +69,18 @@ const NotificationsComponent = () => {
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isDragging || window.innerWidth >= 640) return;
-    
+
     const touch = e.touches[0]!;
     setCurrentY(touch.clientY);
-    
+
     const deltaY = touch.clientY - startY;
-    
+
     const scrollContainer = panelRef.current?.querySelector('.overflow-y-auto');
     const isAtTop = scrollContainer?.scrollTop === 0;
-    
+
     if (deltaY > 0 && isAtTop) {
       e.preventDefault();
-      
+
       if (panelRef.current) {
         const translateY = Math.min(deltaY * 0.5, 200);
         panelRef.current.style.transform = `translateY(${translateY}px)`;
@@ -91,18 +91,18 @@ const NotificationsComponent = () => {
 
   const handleTouchEnd = () => {
     if (!isDragging || window.innerWidth >= 640) return;
-    
+
     const deltaY = currentY - startY;
-    
+
     if (panelRef.current) {
       panelRef.current.style.transform = '';
       panelRef.current.style.transition = '';
     }
-    
+
     if (deltaY > dragThreshold) {
       setIsNotificationOpen(false);
     }
-    
+
     setIsDragging(false);
     setStartY(0);
     setCurrentY(0);
@@ -204,14 +204,14 @@ const NotificationsComponent = () => {
 
       {isNotificationOpen && (
         <>
-          {/* Mobile: Full screen overlay with solid background */}
-          <div 
-            className="fixed inset-0 bg-gray-800 z-40 sm:hidden" 
+          {/* Mobile: Full screen overlay with blur background */}
+          <div
+            className="fixed inset-0 z-40 sm:hidden bg-black/30 backdrop-blur-sm"
             onClick={() => setIsNotificationOpen(false)}
           />
-          
+
           {/* Notification Panel */}
-          <div 
+          <div
             ref={panelRef}
             className={`
               fixed sm:absolute
@@ -226,7 +226,7 @@ const NotificationsComponent = () => {
               transform transition-transform duration-300 ease-out
               ${isDragging ? '' : 'transition-transform'}
             `}
-            style={{ 
+            style={{
               zIndex: 9999,
               backgroundColor: '#ffffff',
               touchAction: window.innerWidth < 640 ? 'pan-y' : 'auto'
@@ -235,16 +235,16 @@ const NotificationsComponent = () => {
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
           >
-            
+
             {/* Mobile Handle - Only show on mobile */}
-            <div 
+            <div
               className="block sm:hidden w-12 h-1 bg-gray-400 rounded-full mx-auto mt-3 mb-2 cursor-grab active:cursor-grabbing"
               style={{
                 backgroundColor: isDragging ? '#6b7280' : '#9ca3af',
                 transition: isDragging ? 'none' : 'background-color 0.2s'
               }}
             />
-            
+
             {/* Header */}
             <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white rounded-t-2xl sm:rounded-t-lg">
               <div className="flex items-center gap-3">
@@ -255,7 +255,7 @@ const NotificationsComponent = () => {
                   </span>
                 )}
               </div>
-              
+
               <div className="flex items-center gap-2">
                 {unreadCount > 0 && (
                   <button
@@ -266,7 +266,7 @@ const NotificationsComponent = () => {
                     <span className="sm:hidden">Mark all</span>
                   </button>
                 )}
-                
+
                 {/* Mobile Close Button */}
                 <button
                   onClick={() => setIsNotificationOpen(false)}
@@ -278,9 +278,9 @@ const NotificationsComponent = () => {
             </div>
 
             {/* List */}
-            <div 
-              className="overflow-y-auto bg-white" 
-              style={{ 
+            <div
+              className="overflow-y-auto bg-white"
+              style={{
                 maxHeight: window.innerWidth < 640 ? 'calc(85vh - 120px)' : '300px',
               }}
             >
@@ -296,24 +296,22 @@ const NotificationsComponent = () => {
                   {notifications.map((notification) => (
                     <div
                       key={notification.id}
-                      className={`px-4 py-4 sm:py-3 hover:bg-gray-50 transition-colors duration-150 border-l-4 ${
-                        !notification.isRead 
-                          ? 'bg-blue-50 border-l-blue-500' 
+                      className={`px-4 py-4 sm:py-3 hover:bg-gray-50 transition-colors duration-150 border-l-4 ${!notification.isRead
+                          ? 'bg-blue-50 border-l-blue-500'
                           : 'bg-white border-l-gray-200'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-start gap-3">
                         {/* Notification dot */}
                         {!notification.isRead && (
                           <div className="w-2 h-2 sm:w-1.5 sm:h-1.5 bg-blue-500 rounded-full mt-2 sm:mt-1.5 flex-shrink-0" />
                         )}
-                        
+
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">
-                              <p className={`text-base sm:text-sm font-medium leading-5 ${
-                                !notification.isRead ? 'text-gray-900' : 'text-gray-700'
-                              }`}>
+                              <p className={`text-base sm:text-sm font-medium leading-5 ${!notification.isRead ? 'text-gray-900' : 'text-gray-700'
+                                }`}>
                                 New Notification
                               </p>
                               <p className="text-sm text-gray-600 mt-1 leading-5">
@@ -325,7 +323,7 @@ const NotificationsComponent = () => {
                                 })}
                               </p>
                             </div>
-                            
+
                             {/* Action Buttons */}
                             <div className="flex items-center gap-1 flex-shrink-0">
                               {!notification.isRead && (
