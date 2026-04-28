@@ -126,7 +126,7 @@ export default function ComplaintForm() {
     if (!files) return;
     
     // Validate file size and count
-    const maxFileSize = 10 * 1024 * 1024; // 10MB
+    const maxFileSize = 5 * 1024 * 1024; // 5MB
     const maxFiles = 5;
     
     const validFiles: File[] = [];
@@ -139,7 +139,7 @@ export default function ComplaintForm() {
     
     Array.from(files).forEach(file => {
       if (file.size > maxFileSize) {
-        invalidFiles.push(`${file.name} (${formatFileSize(file.size)} - exceeds 10MB limit)`);
+        invalidFiles.push(`${file.name} (${formatFileSize(file.size)} - exceeds 5MB limit)`);
       } else {
         validFiles.push(file);
       }
@@ -788,7 +788,7 @@ export default function ComplaintForm() {
                   </svg>
                   <p className="text-base sm:text-lg font-medium text-gray-700 mb-1.5 sm:mb-2">Drop files here to upload</p>
                   <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">or click &quot;Browse Files&quot; to select from your device</p>
-                  <p className="text-xs text-gray-400">Supports: Images, Documents, Videos, Log Files (Max 10MB each, up to 5 files)</p>
+                  <p className="text-xs text-gray-400">Supports: Images, Documents, Videos, Log Files (Max 5MB each, up to 5 files)</p>
                 </div>
               </div>
 

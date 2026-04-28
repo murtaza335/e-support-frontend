@@ -24,12 +24,20 @@ const ALLOWED_ATTACHMENT_TYPES = [
   'application/x-log', // optional custom mime-type
 ];
 
-export async function uploadAttachment(file: File): Promise<string> {
-  console.log('[uploadAttachment] Received file:', file);
+// max file size definition 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
+export async function uploadAttachment(file: File): Promise<string> {
+
+  // file type validation 
   if (!ALLOWED_ATTACHMENT_TYPES.includes(file.type)) {
-    console.error('[uploadAttachment] Invalid file type:', file.type);
     throw new Error('Unsupported file type. Allowed: images, PDFs, DOCs, TXT, and log archives.');
+  }
+
+  // Size validation
+  if (file.size > MAX_FILE_SIZE) {
+    //  NOTE: file.size is always in bytes
+    throw new Error(`File size exceeds limit of ${MAX_FILE_SIZE / (1024 * 1024)} MB`);
   }
 
   const formData = new FormData();
@@ -44,23 +52,18 @@ export async function uploadAttachment(file: File): Promise<string> {
     body: formData,
   });
 
-  console.log('[uploadAttachment] Cloudinary response status:', res.status);
 
   const data = await res.json() as CloudinaryResponse;
 
-  console.log('[uploadAttachment] Cloudinary response data:', data);
 
   if (data.error) {
-    console.error('[uploadAttachment] Cloudinary error:', data.error);
     throw new Error(data.error.message ?? 'Cloudinary upload failed');
   }
 
   if (!data.secure_url) {
-    console.error('[uploadAttachment] No secure_url returned:', data);
     throw new Error('Cloudinary upload failed: No URL returned');
   }
 
-  console.log('[uploadAttachment] File uploaded successfully:', data.secure_url);
 
   return data.secure_url;
 }
