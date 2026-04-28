@@ -499,7 +499,7 @@ export default function TicketDetailPage() {
                 </button>
               )}
 
-              {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened") && user?.publicMetadata?.role === 'manager' && (
+              {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened" || complaint?.status === "need_attention") && user?.publicMetadata?.role === 'manager' && (
                 <button className="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
                   onClick={() => { setIsMyTeamPopupOpen(true); console.log('Assigning ticket...'); }}
                 >
@@ -567,7 +567,7 @@ export default function TicketDetailPage() {
             )}
 
             {/* Assign Button for Managers */}
-            {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened") && user?.publicMetadata?.role === 'manager' && (
+            {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened" || complaint?.status === "need_attention") && user?.publicMetadata?.role === 'manager' && (
               <button
                 className="flex-shrink-0 inline-flex items-center justify-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors touch-manipulation"
                 onClick={() => { setIsMyTeamPopupOpen(true); console.log('Assigning ticket...'); }}
