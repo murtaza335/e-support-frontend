@@ -322,10 +322,10 @@ const WorkerPerformanceDashboard: React.FC = () => {
                                 onQuickFilterChange={setSelectedQuickFilter}
                             />
                         </div>
-                        <div className="text-right">
+                        {/* <div className="text-right">
                             <p className="text-sm text-gray-500">Worker ID</p>
                             <p className="text-lg font-semibold text-blue-600">{workerId}</p>
-                        </div>
+                        </div> */}
                     </div>
                 </div>
 
