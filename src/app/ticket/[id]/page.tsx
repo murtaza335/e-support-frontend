@@ -211,7 +211,7 @@ export default function TicketDetailPage() {
   const currentWorkerStatus = ticket?.data?.complaint?.assignedWorkers?.currentWorkerStatus;
 
   // api to fetch the complaint logs
-  const { data: getComplaintLogsResponse, isLoading: isLogsLoading } = api.complaints.getComplaintLogs.useQuery({ complaintId: id });
+  const { data: getComplaintLogsResponse, isLoading: isLogsLoading, error : isLogsError } = api.complaints.getComplaintLogs.useQuery({ complaintId: id });
   const logs = getComplaintLogsResponse?.data?.logs ?? [];
 
   // api to delete the complaint
@@ -236,8 +236,6 @@ export default function TicketDetailPage() {
     error: feedbackError,
   } = api.complaints.giveFeedback.useMutation({
     onSuccess: () => {
-      addToast('Thank you for your feedback! Ticket will be closed automatically.', 'success');
-      // Automatically close the ticket after feedback is submitted
       closeTicket({ complaintId: id });
     },
     onError: (error) => {
@@ -259,7 +257,7 @@ export default function TicketDetailPage() {
       await utils.complaints.getComplainInfo.invalidate({ id: String(ticketId) });
     },
     onError: (error) => {
-      console.error('Error closing ticket:', error);
+      // console.error('Error closing ticket:', error);
       addToast('Failed to close ticket. Please try again.', 'error');
     },
   });
@@ -278,7 +276,6 @@ export default function TicketDetailPage() {
       await utils.complaints.getComplainInfo.invalidate({ id: String(ticketId) });
     },
     onError: (error) => {
-      console.error('Error reopening ticket:', error);
       addToast('Failed to reopen ticket. Please try again.', 'error');
     },
   });
@@ -291,7 +288,7 @@ export default function TicketDetailPage() {
       await utils.complaints.getComplainInfo.invalidate({ id: String(ticket?.data?.complaint?.id) }); // Invalidate cache to refresh data
     },
     onError: (error) => {
-      console.error('Error activating ticket:', error);
+      // console.error('Error activating ticket:', error);
       // Optionally show error toast
       addToast('Failed to activate ticket. Please try again.', 'error');
     },
@@ -313,8 +310,7 @@ export default function TicketDetailPage() {
     }
 
     if (isDeleteError) {
-      console.error('Error deleting complaint:', deleteError);
-      alert('Failed to delete the complaint. Please try again later.');
+      addToast('Failed to delete complaint. Please try again.', 'error');
     }
   }, [isDeleteSuccess, isDeleteError, deleteError, user, router, addToast]);
 
