@@ -4,16 +4,26 @@ import { responseSchema } from '~/lib/responseSchema';
 import { userRolesEnum } from '../enums';
 
 
-// login-check response data schema 
-export const loginCheckDataSchema = z.object({
-  exist: z.boolean(),
-  approved: z.boolean(),
-  role: userRolesEnum,
+// login response data schema 
+export const loginDataSchema = z.object({
+  accessToken: z.string().optional(),
+  user: z.object({
+    id: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    email: z.string().email(),
+    role: userRolesEnum,
+    teamId: z.number().nullable(),
+    department: z.string(),
+    designation: z.string(),
+    locationId: z.number(),
+    isCodeGenerated: z.number(),
+  }).optional()
 });
 
-export const loginCheckResponseSchema = responseSchema(loginCheckDataSchema);
-export type LoginCheckData = z.infer<typeof loginCheckDataSchema>;
-export type LoginCheckResponse = z.infer<typeof loginCheckResponseSchema>;
+export const loginResponseSchema = responseSchema(loginDataSchema);
+export type LoginData = z.infer<typeof loginDataSchema>;
+export type LoginResponse = z.infer<typeof loginResponseSchema>;
 
 
 // change password repsponse data schema
@@ -39,3 +49,4 @@ export const generateCodesDataSchema = z.object({
 export const generateCodesResponseSchema = responseSchema(generateCodesDataSchema);
 export type GenerateCodesData = z.infer<typeof generateCodesDataSchema>;
 export type GenerateCodesResponse = z.infer<typeof generateCodesResponseSchema>;
+

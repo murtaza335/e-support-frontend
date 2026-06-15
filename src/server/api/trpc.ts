@@ -9,8 +9,7 @@
 import { initTRPC } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
-import { auth } from "@clerk/nextjs/server";
-import { clerkClient } from "@clerk/nextjs/server";
+import { cookies } from "next/headers";
 /**
  * 1. CONTEXT
  *
@@ -25,18 +24,18 @@ import { clerkClient } from "@clerk/nextjs/server";
  */
 
 // i changed this createTRPCContext() to send the token
-export const createTRPCContext = async (_opts: { headers: Headers }) => {
-  const { sessionId, userId, getToken } = await auth();
+export const createTRPCContext = async (_opts?: { headers: Headers }) => {
+  // this was for the clerk 
 
-  const token = sessionId ? await getToken() : null;
-  // const clerk = await clerkClient();
-  // const user = userId ? await clerk.users.getUser(userId) : null;
+  // moving to custom auth 
+  const cookieStore = await cookies();
+  const sessionToken = cookieStore.get("accessToken")?.value;
+  const cookieHeader = cookieStore.toString(); // gets all cookies as a string
 
   return {
-    token,
-    userId,
-    sessionId,
-    // user,
+    ..._opts,
+    cookieHeader, // add this
+    token: sessionToken,
   };
 };
 /**

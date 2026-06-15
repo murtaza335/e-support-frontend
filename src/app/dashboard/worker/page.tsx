@@ -13,6 +13,7 @@ import { useUser } from "@clerk/nextjs";
 import LoginRequired from "~/app/_components/unauthorized/loginToContinue";
 import Unauthorized from "~/app/_components/unauthorized/unauthorized";
 import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
+import { useUserStore } from "~/store/user-metadata-store";
 
 export default function WorkerPage() {
   const router = useRouter();
@@ -26,7 +27,13 @@ export default function WorkerPage() {
 
 
   //   this verifies if the user has the right permissions to access this page
-  const { user, isLoaded, isSignedIn } = useUser();
+  // const { user, isLoaded, isSignedIn } = useUser();
+
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
+  const isWorker = useUserStore((state) => state.isWorker())
 
   // useeffect to redirect if not signed in: will run once the clerk is loaded completely
   useEffect(() => {
@@ -58,7 +65,7 @@ export default function WorkerPage() {
     )
   }
 
-  if (user.publicMetadata?.role !== 'worker') {
+  if (isWorker === false) {
     return <Unauthorized />
   }
   if (ticketsError) {

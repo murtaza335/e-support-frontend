@@ -15,14 +15,21 @@ import { useUser } from '@clerk/nextjs';
 import Loader from '../_components/Loader';
 import LoginRequired from '../_components/unauthorized/loginToContinue';
 import Unauthorized from '../_components/unauthorized/unauthorized';
+import { useUserStore } from '~/store/user-metadata-store';
 
 export default function MyTeamPage() {
 
   const router = useRouter();
-  const { isLoaded, isSignedIn, user } = useUser();
-  const userRole = user?.publicMetadata?.role ?? 'user';
-  const MyTeam: string = typeof user?.publicMetadata?.teamName === 'string'
-    ? user.publicMetadata.teamName
+  // const { isLoaded, isSignedIn, user } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
+  const user = metadata?.user;
+  const isManager = useUserStore((state) => state.isManager());
+
+  const userRole = user?.role ?? 'user';
+  const MyTeam: string = typeof user?.teamName === 'string'
+    ? user?.teamName
     : 'My Team';
   const [expandedMember, setExpandedMember] = useState<number | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -177,7 +184,7 @@ export default function MyTeamPage() {
       )
     }
   
-    if (user.publicMetadata?.role !== 'manager' && user.publicMetadata?.role !== 'worker') {
+    if (user?.role !== 'manager' && user?.role !== 'worker') {
       return <Unauthorized />
     }
 

@@ -14,7 +14,6 @@ export const userSchema = z.object({
   phone: z.string(),
   locationName: z.string().optional(),
   role: userRolesEnum,
-  is_approved: z.number().transform((val) => val === 1), // Convert 1/0 to boolean
   codesGenerated: z.number().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),

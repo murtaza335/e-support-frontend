@@ -9,6 +9,7 @@ import TicketSkeleton from "./TicketSkeletonLoading";
 // import { useRouter } from "next/navigation";
 import { useState, useMemo } from "react";
 import { useUser } from '@clerk/nextjs';
+import { useUserStore } from "~/store/user-metadata-store";
 
 interface TicketsOnDashProps {
     tickets?: ticket[]; 
@@ -24,8 +25,10 @@ interface FilterState {
 
 const TicketsOnDash = ({ tickets, isLoading}: TicketsOnDashProps) => {
     // const Router = useRouter();
-    const { user } = useUser();
-    const role = user?.publicMetadata?.role ?? 'guest';
+    const metadata = useUserStore((state) => state.metadata);
+    const user = metadata?.user;
+    
+    const role = user?.role ?? 'guest';
     
     // Filter state management
     const [filters, setFilters] = useState<FilterState>({

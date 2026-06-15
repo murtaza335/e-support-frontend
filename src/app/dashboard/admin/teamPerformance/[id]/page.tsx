@@ -17,9 +17,28 @@ import {
 import { Calendar, Users, Clock, Star, Activity, RefreshCw } from 'lucide-react';
 import { api } from '~/trpc/react';
 import { useParams } from 'next/navigation';
-import { useUser } from '@clerk/nextjs';
 import Loader from '~/app/_components/Loader';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
+import { useUserStore } from '~/store/user-metadata-store';
+import { DateRangeFilter } from '~/app/_components/dateRangeFilter';
+
+interface SkeletonBoxProps {
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+const SkeletonBox: React.FC<SkeletonBoxProps> = ({ className = "", style }) => (
+  <div className={`animate-pulse bg-gray-200 rounded ${className}`} style={style} />
+);
+
+// skeleton loader variables
+const METRIC_CARD_COUNT = 4;
+const PRIORITY_BAR_HEIGHTS: readonly number[] = [60, 90, 40, 75, 55];
+const WORKER_BAR_HEIGHTS: readonly number[] = [50, 80, 35, 95, 65, 45, 70, 55, 85];
+const TABLE_COLUMN_COUNT = 6;
+const TABLE_ROW_COUNT = 5;
+const CATEGORY_ROW_COUNT = 4;
+
 
 const COLORS = {
   primary: '#3B82F6',
@@ -32,8 +51,148 @@ const COLORS = {
 
 const PIE_COLORS = [COLORS.danger, COLORS.warning, COLORS.info, COLORS.secondary, COLORS.accent, COLORS.primary];
 
+
+const TeamPerformanceSkeleton: React.FC = () => {
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex-1 min-w-[240px]">
+              <SkeletonBox className="h-8 w-60 mb-3" />
+              <SkeletonBox className="h-4 w-80 mb-2" />
+              <SkeletonBox className="h-3 w-36" />
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4 items-end">
+              <div className="space-y-2">
+                <SkeletonBox className="h-4 w-20" />
+                <SkeletonBox className="h-10 w-40" />
+              </div>
+              <div className="space-y-2">
+                <SkeletonBox className="h-4 w-20" />
+                <SkeletonBox className="h-10 w-40" />
+              </div>
+              <SkeletonBox className="h-10 w-32" />
+            </div>
+          </div>
+        </div>
+
+        {/* Breadcrumb */}
+        <SkeletonBox className="h-4 w-56" />
+
+        {/* Metric Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {Array.from({ length: METRIC_CARD_COUNT }).map((_, i) => (
+            <div
+              key={`metric-card-${i}`}
+              className="bg-white rounded-lg shadow-sm border border-gray-200 p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <SkeletonBox className="h-4 w-24" />
+                <SkeletonBox className="h-5 w-5 rounded-full" />
+              </div>
+              <SkeletonBox className="h-8 w-16 mb-2" />
+              <SkeletonBox className="h-3 w-28" />
+            </div>
+          ))}
+        </div>
+
+        {/* Charts Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <SkeletonBox className="h-6 w-48 mb-6" />
+            <div className="flex items-center justify-center" style={{ height: 300 }}>
+              <SkeletonBox className="h-60 w-60 rounded-full" />
+            </div>
+          </div>
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <SkeletonBox className="h-6 w-48 mb-6" />
+            <div className="flex items-end gap-4" style={{ height: 300 }}>
+              {PRIORITY_BAR_HEIGHTS.map((h, i) => (
+                <SkeletonBox
+                  key={`priority-bar-${i}`}
+                  className="flex-1"
+                  style={{ height: `${h}%` }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Worker Performance Chart */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <SkeletonBox className="h-6 w-64 mb-6" />
+          <div className="flex items-end gap-3" style={{ height: 400 }}>
+            {WORKER_BAR_HEIGHTS.map((h, i) => (
+              <SkeletonBox
+                key={`worker-bar-${i}`}
+                className="flex-1"
+                style={{ height: `${h}%` }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Worker Performance Table */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <SkeletonBox className="h-6 w-64 mb-6" />
+          <div className="overflow-x-auto">
+            <div className="space-y-3">
+              <div className="grid grid-cols-6 gap-4 border-b border-gray-200 pb-3">
+                {Array.from({ length: TABLE_COLUMN_COUNT }).map((_, i) => (
+                  <SkeletonBox key={`table-header-${i}`} className="h-4 w-20" />
+                ))}
+              </div>
+              {Array.from({ length: TABLE_ROW_COUNT }).map((_, row) => (
+                <div
+                  key={`table-row-${row}`}
+                  className="grid grid-cols-6 gap-4 items-center py-2 border-b border-gray-100"
+                >
+                  <div>
+                    <SkeletonBox className="h-4 w-24 mb-1" />
+                    <SkeletonBox className="h-3 w-16" />
+                  </div>
+                  <SkeletonBox className="h-5 w-12 rounded-full" />
+                  <SkeletonBox className="h-4 w-8" />
+                  <SkeletonBox className="h-4 w-8" />
+                  <SkeletonBox className="h-2 w-20" />
+                  <SkeletonBox className="h-4 w-12" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Category Breakdown */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <SkeletonBox className="h-6 w-48 mb-6" />
+          <div className="space-y-4">
+            {Array.from({ length: CATEGORY_ROW_COUNT }).map((_, i) => (
+              <div
+                key={`category-row-${i}`}
+                className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-100"
+              >
+                <SkeletonBox className="h-5 w-40" />
+                <SkeletonBox className="h-8 w-12" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
 export default function TeamPerformancePage() {
-  const { user, isLoaded, isSignedIn } = useUser();
+  // const { user, isLoaded, isSignedIn } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
+  const isAdmin = useUserStore((state) => state.isAdmin());
+
   const router = useRouter();
   const { id } = useParams();
 
@@ -88,16 +247,12 @@ export default function TeamPerformancePage() {
     )
   }
 
-  if (user.publicMetadata?.role !== 'admin') {
+  if (isAdmin === false) {
     return <Unauthorized />
   }
 
-    if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        {/* here we will show the structures loading */}
-      </div>
-    );
+  if (isLoading) {
+    return <TeamPerformanceSkeleton />;
   }
 
   if (error) {
@@ -137,6 +292,10 @@ export default function TeamPerformancePage() {
     );
   }
 
+  // setDateRange({
+  //   startDate: performanceData.data.dateRange.startDate,
+  //   endDate: performanceData.data.dateRange.endDate
+  // });
   const { team, statusCounts, timeMetrics, ratings, workerPerformance, priorityBreakdown, categoryBreakdown } = performanceData.data;
 
   // Prepare chart data
@@ -371,8 +530,8 @@ export default function TeamPerformancePage() {
                       </td>
                       <td className="py-3 px-4">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${worker.points > 50 ? 'bg-green-100 text-green-800' :
-                            worker.points > 20 ? 'bg-yellow-100 text-yellow-800' :
-                              'bg-red-100 text-red-800'
+                          worker.points > 20 ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-red-100 text-red-800'
                           }`}>
                           {worker.points}
                         </span>
@@ -384,8 +543,8 @@ export default function TeamPerformancePage() {
                           <div className="flex-1 bg-gray-200 rounded-full h-2 mr-2 max-w-24">
                             <div
                               className={`h-2 rounded-full ${parseFloat(successRate) > 50 ? 'bg-green-500' :
-                                  parseFloat(successRate) > 25 ? 'bg-yellow-500' :
-                                    'bg-red-500'
+                                parseFloat(successRate) > 25 ? 'bg-yellow-500' :
+                                  'bg-red-500'
                                 }`}
                               style={{ width: `${Math.min(parseFloat(successRate), 100)}%` }}
                             ></div>

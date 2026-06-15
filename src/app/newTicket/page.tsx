@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useRef , useEffect} from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { api } from '~/trpc/react'; 
+import { api } from '~/trpc/react';
 import { priorityEnum, submissionPreferenceEnum } from '~/types/enums';
 import { uploadAttachment } from '~/utils/complaintAttachmentsUpload';
 import { useToast } from '../_components/ToastProvider';
@@ -11,12 +11,17 @@ import type { SubCategory } from '~/types/categories/subCategory';
 import { useUser } from '@clerk/nextjs';
 import Loader from '~/app/_components/Loader';
 import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
+import { useUserMetadata, useUserStore } from '~/store/user-metadata-store';
 
 
 export default function ComplaintForm() {
   const router = useRouter();
-  const {addToast} = useToast();
-  const { isLoaded, isSignedIn } = useUser();
+  const { addToast } = useToast();
+  // const { isLoaded, isSignedIn } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  // const user = metadata?.user;
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
 
   type Upload = { file: File; note: string; type: string };
   type FormState = {
@@ -48,7 +53,7 @@ export default function ComplaintForm() {
   const [uploadProgress, setUploadProgress] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
   // Refs for scrolling to error fields
   const titleRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLSelectElement>(null);
@@ -61,7 +66,7 @@ export default function ComplaintForm() {
 
   const { data: categoriesResponse, isLoading: categoriesLoading } = api.complaints.getCategories.useQuery();
   const categories = categoriesResponse?.data?.categories ?? [];
-  
+
   const { data: subcategories, isLoading: subcategoriesLoading } = api.complaints.getSubCategories.useQuery(
     { categoryId: form.categoryId },
     { enabled: !!form.categoryId }
@@ -105,7 +110,7 @@ export default function ComplaintForm() {
       <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
     </div>;
   }
-  if(isLoaded && !isSignedIn) {
+  if (isLoaded && !isSignedIn) {
     return <LoginRequired />;
   }
 
@@ -124,19 +129,19 @@ export default function ComplaintForm() {
 
   const handleFileSelect = (files: FileList | null) => {
     if (!files) return;
-    
+
     // Validate file size and count
     const maxFileSize = 5 * 1024 * 1024; // 5MB
     const maxFiles = 5;
-    
+
     const validFiles: File[] = [];
     const invalidFiles: string[] = [];
-    
+
     if (form.uploads.length + files.length > maxFiles) {
       addToast(`You can only upload up to ${maxFiles} files. Please remove some files first.`, 'error');
       return;
     }
-    
+
     Array.from(files).forEach(file => {
       if (file.size > maxFileSize) {
         invalidFiles.push(`${file.name} (${formatFileSize(file.size)} - exceeds 5MB limit)`);
@@ -144,23 +149,23 @@ export default function ComplaintForm() {
         validFiles.push(file);
       }
     });
-    
+
     if (invalidFiles.length > 0) {
       addToast(`Some files were rejected: ${invalidFiles.join(', ')}`, 'error');
     }
-    
+
     if (validFiles.length > 0) {
       const newUploads = validFiles.map(file => ({
         file,
         note: '',
         type: getFileType(file)
       }));
-      
+
       setForm((prev) => ({
         ...prev,
         uploads: [...prev.uploads, ...newUploads],
       }));
-      
+
       if (validFiles.length > 0) {
         addToast(`${validFiles.length} file(s) added successfully`, 'success');
       }
@@ -186,7 +191,7 @@ export default function ComplaintForm() {
   const updateUpload = (index: number, key: 'note' | 'type', value: string) => {
     const updated = [...form.uploads];
     const currentUpload = updated[index];
-    
+
     if (currentUpload) {
       // Explicitly preserve all properties
       updated[index] = {
@@ -222,48 +227,48 @@ export default function ComplaintForm() {
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
-    
+
     // Required field validations
     if (!form.title.trim()) {
       newErrors.title = 'Complaint title is required';
     }
-    
+
     if (!form.categoryId) {
       newErrors.categoryId = 'Category selection is required';
     }
-    
+
     if (!form.subCategoryId) {
       newErrors.subCategoryId = 'Subcategory selection is required';
     }
-    
+
     if (!form.issueOptionId) {
       newErrors.issueOptionId = 'Issue selection is required';
     }
-    
+
     if (!form.device.trim()) {
       newErrors.device = 'Device/Platform information is required';
     }
-    
+
     if (!form.submissionPreference) {
       newErrors.submissionPreference = 'Preferred contact method is required';
     }
-    
+
     if (!form.priority) {
       newErrors.priority = 'Priority level is required';
     }
-    
+
     // If "Other" is selected, custom description is required
     if (isOther && !form.customDescription.trim()) {
       newErrors.customDescription = 'Description is required when "Other" is selected';
     }
-    
+
     setErrors(newErrors);
-    
+
     // Scroll to first error field
     if (Object.keys(newErrors).length > 0) {
       const firstError = Object.keys(newErrors)[0];
       let elementToFocus: HTMLElement | null = null;
-      
+
       switch (firstError) {
         case 'title':
           elementToFocus = titleRef.current;
@@ -290,25 +295,25 @@ export default function ComplaintForm() {
           elementToFocus = priorityRef.current;
           break;
       }
-      
+
       if (elementToFocus) {
-        elementToFocus.scrollIntoView({ 
-          behavior: 'smooth', 
-          block: 'center' 
+        elementToFocus.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center'
         });
         elementToFocus.focus();
       }
-      
+
       return false;
     }
-    
+
     return true;
   };
 
   const handleSubmit = async () => {
     // Clear previous errors
     setErrors({});
-    
+
     // Validate form
     if (!validateForm()) {
       addToast('Please fill in all required fields.', 'error');
@@ -425,11 +430,10 @@ export default function ComplaintForm() {
               <input
                 ref={titleRef}
                 type="text"
-                className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 text-gray-900 placeholder-gray-400 hover:border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed ${
-                  errors.title 
-                    ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 text-gray-900 placeholder-gray-400 hover:border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed ${errors.title
+                    ? 'border-red-500 focus:border-red-500 bg-red-50'
                     : 'border-gray-200 focus:border-blue-500'
-                }`}
+                  }`}
                 placeholder="Brief description of your complaint"
                 value={form.title}
                 onChange={(e) => {
@@ -457,7 +461,7 @@ export default function ComplaintForm() {
                 Issue Classification
                 <span className="text-red-500 ml-2 text-xs sm:text-sm font-normal">(All fields required)</span>
               </h3>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-gray-700">
@@ -465,11 +469,10 @@ export default function ComplaintForm() {
                   </label>
                   <select
                     ref={categoryRef}
-                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed ${
-                      errors.categoryId 
-                        ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed ${errors.categoryId
+                        ? 'border-red-500 focus:border-red-500 bg-red-50'
                         : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                      }`}
                     value={form.categoryId}
                     onChange={(e) => {
                       handleChange('categoryId', e.target.value);
@@ -514,11 +517,10 @@ export default function ComplaintForm() {
                   </label>
                   <select
                     ref={subCategoryRef}
-                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900 ${
-                      errors.subCategoryId 
-                        ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900 ${errors.subCategoryId
+                        ? 'border-red-500 focus:border-red-500 bg-red-50'
                         : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                      }`}
                     value={form.subCategoryId}
                     onChange={(e) => {
                       handleChange('subCategoryId', e.target.value);
@@ -560,11 +562,10 @@ export default function ComplaintForm() {
                   </label>
                   <select
                     ref={issueOptionRef}
-                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900 ${
-                      errors.issueOptionId 
-                        ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900 ${errors.issueOptionId
+                        ? 'border-red-500 focus:border-red-500 bg-red-50'
                         : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                      }`}
                     value={form.issueOptionId}
                     onChange={(e) => {
                       handleChange('issueOptionId', e.target.value);
@@ -620,11 +621,10 @@ export default function ComplaintForm() {
                 <textarea
                   ref={customDescriptionRef}
                   rows={4}
-                  className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 resize-none text-gray-900 placeholder-orange-400 disabled:opacity-50 disabled:cursor-not-allowed ${
-                    errors.customDescription 
-                      ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                  className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 resize-none text-gray-900 placeholder-orange-400 disabled:opacity-50 disabled:cursor-not-allowed ${errors.customDescription
+                      ? 'border-red-500 focus:border-red-500 bg-red-50'
                       : 'border-orange-200 focus:border-orange-400'
-                  }`}
+                    }`}
                   placeholder="Please provide a detailed description of your complaint..."
                   value={form.customDescription}
                   onChange={(e) => {
@@ -653,7 +653,7 @@ export default function ComplaintForm() {
                 Additional Details
                 <span className="text-red-500 ml-2 text-xs sm:text-sm font-normal">(All fields required)</span>
               </h3>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-gray-700">
@@ -662,11 +662,10 @@ export default function ComplaintForm() {
                   <input
                     ref={deviceRef}
                     type="text"
-                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 text-gray-900 placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed ${
-                      errors.device 
-                        ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 text-gray-900 placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed ${errors.device
+                        ? 'border-red-500 focus:border-red-500 bg-red-50'
                         : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                      }`}
                     placeholder="e.g., Windows 11, iPhone 15"
                     value={form.device}
                     onChange={(e) => handleChange('device', e.target.value)}
@@ -681,18 +680,17 @@ export default function ComplaintForm() {
                     </p>
                   )}
                 </div>
-                
+
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-gray-700">
                     Preferred Contact Method <span className="text-red-500">*</span>
                   </label>
                   <select
                     ref={submissionPreferenceRef}
-                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed ${
-                      errors.submissionPreference 
-                        ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed ${errors.submissionPreference
+                        ? 'border-red-500 focus:border-red-500 bg-red-50'
                         : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                      }`}
                     value={form.submissionPreference}
                     onChange={(e) => handleChange('submissionPreference', e.target.value)}
                     disabled={isSubmitting}
@@ -713,18 +711,17 @@ export default function ComplaintForm() {
                     </p>
                   )}
                 </div>
-                
+
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-gray-700">
                     Priority Level <span className="text-red-500">*</span>
                   </label>
                   <select
                     ref={priorityRef}
-                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed ${
-                      errors.priority 
-                        ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                    className={`w-full px-4 py-2.5 sm:py-3 border-2 rounded-xl focus:ring-0 transition-all duration-200 bg-white text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed ${errors.priority
+                        ? 'border-red-500 focus:border-red-500 bg-red-50'
                         : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                      }`}
                     value={form.priority}
                     onChange={(e) => handleChange('priority', e.target.value)}
                     disabled={isSubmitting}
@@ -776,11 +773,10 @@ export default function ComplaintForm() {
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                className={`border-2 border-dashed rounded-xl p-5 sm:p-8 text-center transition-all duration-200 ${
-                  isDragOver
+                className={`border-2 border-dashed rounded-xl p-5 sm:p-8 text-center transition-all duration-200 ${isDragOver
                     ? 'border-purple-400 bg-purple-100'
                     : 'border-purple-300 bg-white hover:border-purple-400 hover:bg-purple-50'
-                } ${isSubmitting ? 'opacity-50 pointer-events-none' : ''}`}
+                  } ${isSubmitting ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <div className="flex flex-col items-center">
                   <svg className="w-10 h-10 sm:w-12 sm:h-12 text-purple-400 mb-3 sm:mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -829,7 +825,7 @@ export default function ComplaintForm() {
                         </svg>
                       </button>
                     </div>
-                    
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                       <div className="space-y-1">
                         <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide">Description</label>
@@ -842,7 +838,7 @@ export default function ComplaintForm() {
                           disabled={isSubmitting}
                         />
                       </div>
-                      
+
                       <div className="space-y-1">
                         <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide">File Type</label>
                         <select
@@ -896,15 +892,14 @@ export default function ComplaintForm() {
                   </ul>
                 </div>
               )}
-              
+
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
                   type="submit"
-                  className={`flex-1 text-white text-sm sm:text-base font-bold py-3 sm:py-4 px-4 sm:px-8 rounded-xl shadow-xl transition-all duration-200 ${
-                    isSubmitting
+                  className={`flex-1 text-white text-sm sm:text-base font-bold py-3 sm:py-4 px-4 sm:px-8 rounded-xl shadow-xl transition-all duration-200 ${isSubmitting
                       ? 'bg-gray-400 cursor-not-allowed'
                       : 'bg-blue-600 hover:bg-blue-700 hover:shadow-2xl transform hover:-translate-y-0.5'
-                  }`}
+                    }`}
                   onClick={handleSubmit}
                   disabled={isSubmitting}
                 >
@@ -925,7 +920,7 @@ export default function ComplaintForm() {
                   </div>
                 </button>
               </div>
-              
+
               {isSubmitting && (
                 <div className="mt-3 sm:mt-4 bg-blue-50 border border-blue-200 rounded-xl p-3 sm:p-4">
                   <div className="flex items-center">

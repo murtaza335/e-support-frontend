@@ -17,6 +17,8 @@ import type { Member } from '~/types/responseTypes/adminDashResponses/adminDashR
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 import Loader from '~/app/_components/Loader';
 import { useRouter } from 'next/navigation';
+import { useUserStore } from '~/store/user-metadata-store';
+import { metadata } from '~/app/layout';
 
 export interface AvailableManager {
   id: number;
@@ -30,7 +32,13 @@ type ModalType = 'addTeam' | 'editManager' | 'privileges' | 'addMember' | null;
 
 const TeamManagementDashboard: React.FC = () => {
   const router = useRouter();
-  const { user, isSignedIn, isLoaded } = useUser();
+  // const { user, isSignedIn, isLoaded } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
+  const isAdmin = useUserStore((state) => state.isAdmin());
+  
   // State management with proper typing
   const [expandedTeams, setExpandedTeams] = useState<Set<number>>(new Set([1]));
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -68,8 +76,8 @@ const TeamManagementDashboard: React.FC = () => {
     return null
   }
 
-  if (!user) {
-    // Clerk user still hydrating
+  if (!metadata) {
+    // User metadata still hydrating
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader />
@@ -77,7 +85,7 @@ const TeamManagementDashboard: React.FC = () => {
     )
   }
 
-  if (user.publicMetadata?.role !== 'admin') {
+  if (isAdmin === false) {
     return <Unauthorized />
   }
 

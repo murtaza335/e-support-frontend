@@ -8,17 +8,21 @@ import { useRouter } from 'next/navigation';
 import { complaintStatusLabelMap } from '~/lib/complaintStatusLabelMap';
 import { priorityColorMap } from '~/lib/PriorityColorMap';
 import { complaintStatusColorMap } from '~/lib/statusColorMap';
-import { useUser } from '@clerk/nextjs';
+// import { useUser } from '@clerk/nextjs';
 import { api } from '~/trpc/react';
 import { useToast } from '../ToastProvider';
+import { useUserStore } from '~/store/user-metadata-store';
 
 interface TicketProps {
   ticket?: ticket;
 }
 
 const ComplaintCard = ({ ticket }: TicketProps) => {
-  const { user } = useUser();
-  const role = user?.publicMetadata?.role ?? 'guest';
+  // const { user } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
+
+  const role = user?.role ?? 'guest';
   const { addToast } = useToast();
   const router = useRouter();
   const utils = api.useUtils();

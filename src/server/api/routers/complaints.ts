@@ -40,7 +40,7 @@ export const complaintsRouter = createTRPCRouter({
 
         )
 
-        console.log("validated response", validated);
+        // console.log("validated response", validated);
         return validated;
     }),
 
@@ -69,7 +69,7 @@ export const complaintsRouter = createTRPCRouter({
             getSubCategoryResponseSchema
         )
 
-        console.log("validated response", validated);
+        // console.log("validated response", validated);
         return validated;
     }),
 
@@ -96,7 +96,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             getIssueOptionResponseSchema
         )
-        console.log("validated response", validated);
+        // console.log("validated response", validated);
         return validated;
     }),
 
@@ -117,11 +117,11 @@ export const complaintsRouter = createTRPCRouter({
                 getComplainInfoResponseSchema
             );
 
-            console.log("validated response of complaint info", validated);
-            console.log(
-                "workers assigned to this complaint",
-                validated.data?.complaint?.assignedWorkers
-            );
+            // console.log("validated response of complaint info", validated);
+            // console.log(
+            //     "workers assigned to this complaint",
+            //     validated.data?.complaint?.assignedWorkers
+            // );
 
             return validated;
         }),
@@ -164,7 +164,7 @@ export const complaintsRouter = createTRPCRouter({
             generateComplainResponseSchema
         );
 
-        console.log("validated response of generate complain", validated);
+        // console.log("validated response of generate complain", validated);
         return validated;
     }),
 
@@ -198,7 +198,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of assign complain to worker", validated);
+        // console.log("validated response of assign complain to worker", validated);
         return validated;
     }),
 
@@ -234,7 +234,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of forward complain to team", validated);
+        // console.log("validated response of forward complain to team", validated);
         // const validated = forwardComplainToTeamResponseSchema.parse(json);
         // console.log("validated response of forward complain to team", validated);
         return validated;
@@ -289,7 +289,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of delete complaint", validated);
+        // console.log("validated response of delete complaint", validated);
         return validated;
     }),
 
@@ -324,7 +324,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of resolve complaint", validated);
+        // console.log("validated response of resolve complaint", validated);
         return validated;
     }),
 
@@ -358,7 +358,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of add worker to assignment", validated);
+        //  console.log("validated response of add worker to assignment", validated);
         return validated;
     }),
 
@@ -393,7 +393,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of give feedback", validated);
+        // console.log("validated response of give feedback", validated);
         return validated;
     }),
 
@@ -426,7 +426,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of close ticket", validated);
+        // console.log("validated response of close ticket", validated);
         return validated;
     }),
 
@@ -459,7 +459,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of reopen ticket", validated);
+        // console.log("validated response of reopen ticket", validated);
         return validated;
     }),
 
@@ -492,7 +492,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of activate ticket in queue", validated);
+        // console.log("validated response of activate ticket in queue", validated);
         return validated;
     }),
 
@@ -526,7 +526,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of send back ticket to manager", validated);
+        // console.log("validated response of send back ticket to manager", validated);
         return validated;
     }),
 
@@ -562,7 +562,7 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
-        console.log("validated response of replace assignment", validated);
+        // console.log("validated response of replace assignment", validated);
         return validated;
     }),
 });

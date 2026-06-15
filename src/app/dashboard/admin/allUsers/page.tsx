@@ -6,10 +6,10 @@ import Loader from '~/app/_components/Loader';
 import { api } from '~/trpc/react';
 import Image from 'next/image';
 import type { User } from '~/types/user/allUsersSchema';
-import { useUser } from "@clerk/nextjs";
-import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 import { useRouter } from 'next/navigation'
+import { useUserStore } from '~/store/user-metadata-store';
+import AddUserModal from '~/app/_components/addUserModal';
 
 // loader component
 const StatsCardSkeleton = () => {
@@ -58,10 +58,19 @@ const UserCardSkeleton = () => (
 
 const UsersPage = () => {
   //   this verifies if the user has the right permissions to access this page
-  const { user, isLoaded, isSignedIn } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isAdmin = useUserStore((state) => state.isAdmin());
+  const user = metadata?.user;
+
+  console.log("user metadata in all users page: ", metadata);
+  console.log("isLoaded: ", isLoaded, "isAdmin: ", isAdmin, "user role: ", user?.role);
+
   const router = useRouter();
   // Fetch users from API
-  const { data: usersResponse, isLoading, error } = api.users.getAllUsers.useQuery();
+  const { data: usersResponse, isLoading, error } = api.users.getAllUsers.useQuery(undefined, {
+    enabled: isLoaded && isAdmin,
+  });
 
   // Wrap users in its own useMemo to prevent exhaustive-deps warnings
   const users: User[] = useMemo(() =>
@@ -69,11 +78,12 @@ const UsersPage = () => {
     [usersResponse?.data?.users]
   );
 
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState('table');
   const [selectedRole, setSelectedRole] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('name');
   const [showFilters, setShowFilters] = useState(false);
+  const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
 
   const roleColors: Record<string, string> = {
     employee: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -136,25 +146,16 @@ const UsersPage = () => {
       <div className="flex items-start justify-between mb-3 sm:mb-4">
         <div className="flex items-center space-x-3 sm:space-x-4 flex-1 min-w-0">
           <div className="relative flex-shrink-0">
-            {user?.picUrl ? (
+            {user?.picUrl && (
               <Image
                 src={user?.picUrl}
                 alt={`${user.firstName} ${user.lastName}`}
                 width={64}
                 height={64}
                 className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-gray-100"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=e5e7eb&color=374151&size=64`;
-                }}
-              />) : (
-              <Image
-                src={`https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=e5e7eb&color=374151&size=64`}
-                alt={`${user.firstName} ${user.lastName}`}
-                width={64}
-                height={64}
-                className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-gray-100"
-              />
-            )}
+              />)
+            }
+
             <div className="absolute -bottom-0.5 -right-0.5 sm:-bottom-1 sm:-right-1 w-3 h-3 sm:w-5 sm:h-5 bg-green-500 rounded-full border-2 border-white"></div>
           </div>
           <div className="flex-1 min-w-0">
@@ -236,9 +237,6 @@ const UsersPage = () => {
                       width={40}
                       height={40}
                       className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover flex-shrink-0"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=e5e7eb&color=374151&size=40`;
-                      }}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs sm:text-sm font-medium text-gray-900 truncate">
@@ -278,37 +276,25 @@ const UsersPage = () => {
     </div>
   );
 
-  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+  // Redirect only after the metadata hydrator has finished.
   useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      router.push('/')
+    if (isLoaded && !metadata) {
+      router.push('/signin')
     }
-  }, [isLoaded, isSignedIn, router])
+  }, [isLoaded, metadata, router])
 
-  // add the check for the user loading from clerk
-  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
-  // and the same is being used in all the dashboard pages
   if (!isLoaded) {
     return <div className="flex min-h-screen items-center justify-center">
       <Loader />
       <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
     </div>;
   }
-  if (!isSignedIn) {
-    // Redirect handled in useEffect
-    return null
+
+  if (!metadata) {
+    return null;
   }
 
-  if (!user) {
-    // Clerk user still hydrating
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader />
-      </div>
-    )
-  }
-
-  if (user.publicMetadata?.role !== 'admin') {
+  if (!isAdmin) {
     return <Unauthorized />
   }
 
@@ -352,64 +338,84 @@ const UsersPage = () => {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-          <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 py-0">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Organization Users</h1>
-              <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">Manage and view all users across different roles</p>
-            </div>
-            <div className="flex items-center justify-end space-x-2 sm:space-x-4">
-              {/* Mobile View Toggle */}
-              <div className="sm:hidden flex bg-gray-100 rounded-lg p-1">
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'grid'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                  aria-label="Grid view"
-                >
-                  <Grid className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => setViewMode('table')}
-                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'table'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                  aria-label="Table view"
-                >
-                  <List className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Desktop View Toggle */}
-              <div className="hidden sm:flex bg-gray-100 rounded-lg p-1">
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'grid'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                  aria-label="Grid view"
-                >
-                  <Grid className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode('table')}
-                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'table'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                  aria-label="Table view"
-                >
-                  <List className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+    <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 py-0">
+      
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Organization Users</h1>
+        <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">
+          Manage and view all users across different roles
+        </p>
       </div>
+
+      <div className="flex items-center justify-end space-x-2 sm:space-x-4">
+        
+        {/* Add User Button */}
+        <button
+          onClick={() => setIsAddUserModalOpen(true)}
+          className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors touch-manipulation shadow-sm"
+        >
+          Add User
+        </button>
+
+        {/* Mobile View Toggle */}
+        <div className="sm:hidden flex bg-gray-100 rounded-lg p-1">
+          <button
+            onClick={() => setViewMode('grid')}
+            className={`p-2 rounded-md transition-colors touch-manipulation ${
+              viewMode === 'grid'
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+            aria-label="Grid view"
+          >
+            <Grid className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={() => setViewMode('table')}
+            className={`p-2 rounded-md transition-colors touch-manipulation ${
+              viewMode === 'table'
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+            aria-label="Table view"
+          >
+            <List className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Desktop View Toggle */}
+        <div className="hidden sm:flex bg-gray-100 rounded-lg p-1">
+          <button
+            onClick={() => setViewMode('grid')}
+            className={`p-2 rounded-md transition-colors touch-manipulation ${
+              viewMode === 'grid'
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+            aria-label="Grid view"
+          >
+            <Grid className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={() => setViewMode('table')}
+            className={`p-2 rounded-md transition-colors touch-manipulation ${
+              viewMode === 'table'
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+            aria-label="Table view"
+          >
+            <List className="w-4 h-4" />
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-4">
 
@@ -576,6 +582,10 @@ const UsersPage = () => {
               </button>
             )}
           </div>
+        )}
+
+        {(isAddUserModalOpen) && (
+          <AddUserModal onClose={() => setIsAddUserModalOpen(false)} />
         )}
       </div>
     </div>
