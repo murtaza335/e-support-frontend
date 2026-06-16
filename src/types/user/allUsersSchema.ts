@@ -18,7 +18,7 @@ export const userSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   teamName: z.string().optional().nullable(),
-  points: z.number().optional().default(0).nullable(),
+  points: z.number().nullable(),
 });
 
 export const getAllUsersResponseSchema = responseSchema(z.object({

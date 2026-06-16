@@ -33,9 +33,15 @@ export const getTeamWorkersDataSchema = z.object({
     }).optional()).optional(),
 
     manager: z.object({
-        managerId: z.string(),
-        managerName: z.string(),
+        id: z.string(),
+        name: z.string(),
     }).optional(),
+
+    team : z.object({
+    id: z.number(),
+    name: z.string(),
+    }).optional(),
+
 });
 
 export const getTeamsDataSchema = z.object({

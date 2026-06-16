@@ -185,7 +185,7 @@ export default function CustomAuthForm() {
       console.log("signin request hit, user stored in zustand store: ", useUserStore.getState().metadata);
       window.location.href = '/dashboard'; // redirect to dashboard after successful login
     } else {
-      setError(result.message || 'Login failed');
+      setError(result.message ?? 'Login failed');
       return;
     }
 

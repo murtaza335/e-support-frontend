@@ -7,6 +7,7 @@ import { getAllUsersResponseSchema } from "~/types/user/allUsersSchema";
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
 import { userRolesEnum } from "~/types/enums";
 import { addUserResponseSchema } from "~/types/responseTypes/userResponses/addUser";
+import { get } from "http";
 
 // const validated = await fetchAndValidate(
 //             fetch(`${BASE_URL}/activateComplaint`, {
@@ -210,6 +211,126 @@ export const adminDashRouter = createTRPCRouter({
             console.log("validated response of add user", validated);
             return validated;
         }),
+
+    // Small helper for assigned worker objects returned by the query
+    // export interface AssignedWorker {
+    //   workerId: number | null;
+    //   workerName: string | null;
+    // }
+
+    // // Single complaint item returned in the complaints array
+    // export interface ComplaintItem {
+    //   id: number;
+    //   title: string;
+    //   employeeId: string;
+    //   employeeName: string;
+    //   categoryId: number;
+    //   subCategoryId: number;
+    //   issueOptionId?: number | null;
+    //   customDescription?: string | null;
+    //   device?: string | null;
+    //   submissionPreference?: 'remote' | 'on_site' | 'call_back' | string;
+    //   assignedWorkers: AssignedWorker[]; // JSON array from DB, '[]' when none
+    //   status: string;
+    //   priority: 'low' | 'medium' | 'high' | 'urgent' | string;
+    //   teamId?: number | null;
+    //   escalationLevel?: number | null;
+    //   createdAt: string; // ISO timestamp (serialize/format as needed)
+    //   categoryName?: string | null;
+    //   subCategoryName?: string | null;
+    //   issueOptionName?: string | null;
+    // }
+
+    // // Full response shape from the controller getComplainsAdmin
+    // export interface GetComplainsAdminResponse {
+    //   message: string;
+    //   success: boolean;
+    //   data: {
+    //     complaints: ComplaintItem[];
+    //     pagination: {
+    //       page: number;
+    //       limit: number;
+    //       total: number;
+    //       hasMore: boolean;
+    //     };
+    //   };
+    // }
+
+    getAllComplaintsAdmin: publicProcedure
+    .input(
+        z.object({
+            page: z.number().int().positive().default(1),
+            limit: z.number().int().positive().default(10),
+            teamId: z.number().int().positive().optional(),
+        }).optional()
+    )
+    .query(async ({ ctx, input }) => {
+        const page = input?.page ?? 1;
+        const limit = input?.limit ?? 10;
+        const teamId = input?.teamId;
+
+        const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/dash`;
+
+        const params = new URLSearchParams({
+            page: String(page),
+            limit: String(limit),
+            ...(teamId !== undefined && { teamId: String(teamId) }),
+        });
+
+        const validated = await fetchAndValidate(
+            fetch(`${BASE_URL}/getComplainsAdmin?${params.toString()}`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${ctx.token}`,
+                },
+            }),
+            z.object({
+                message: z.string(),
+                success: z.boolean(),
+                data: z.object({
+                    complaints: z.array(
+                        z.object({
+                            id: z.number(),
+                            title: z.string(),
+                            employeeId: z.string(),
+                            employeeName: z.string(),
+                            categoryId: z.number(),
+                            subCategoryId: z.number(),
+                            issueOptionId: z.number().nullable().optional(),
+                            customDescription: z.string().nullable().optional(),
+                            device: z.string().nullable().optional(),
+                            submissionPreference: z.string(), // Captures 'remote' | 'on_site' | etc.
+                            assignedWorkers: z.array(
+                                z.object({
+                                    workerId: z.number().nullable(),
+                                    workerName: z.string().nullable(),
+                                })
+                            ),
+                            status: z.string(),
+                            priority: z.string(), // Captures 'low' | 'medium' | 'high' | 'urgent' | etc.
+                            teamId: z.number().nullable().optional(),
+                            escalationLevel: z.number().nullable().optional(),
+                            createdAt: z.string(),
+                            categoryName: z.string().nullable().optional(),
+                            subCategoryName: z.string().nullable().optional(),
+                            issueOptionName: z.string().nullable().optional(),
+                        })
+                    ),
+                    pagination: z.object({
+                        page: z.number(),
+                        limit: z.number(),
+                        total: z.coerce.number(), // Coerces database count string to number safely
+                        hasMore: z.boolean(),
+                    }),
+                }),
+            })
+        );
+
+        console.log("validated response of get all complaints admin", validated);
+
+        return validated;
+    }),
 
 });
 

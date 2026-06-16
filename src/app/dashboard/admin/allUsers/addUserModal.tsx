@@ -51,7 +51,7 @@ function ResponsePopup({ success, message, userData, onClose }: ResponsePopupPro
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/40 backdrop-blur-sm">
             <div className="relative w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
                 {/* Icon */}
                 <div
@@ -511,12 +511,12 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
         <>
             {/* Backdrop */}
             <div
-                className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm"
+                className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm"
                 onClick={onClose}
             />
 
             {/* Modal */}
-            <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                 <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl">
                     {/* Progress bar */}
                     <div className="h-1 w-full rounded-t-2xl bg-gray-100">

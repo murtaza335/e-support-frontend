@@ -1,11 +1,12 @@
 'use client';
 
-import { Home, Users, UserPlus, UserCircle, Plus, Menu, X, TrendingUp, Building2, BarChart2 } from 'lucide-react';
+import { Home, Users, Ticket, UserCircle, Plus, Menu, X, TrendingUp, Building2, BarChart2 } from 'lucide-react';
 import '~/styles/globals.css';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
 import { useState } from 'react';
 import { useUserStore } from '~/store/user-metadata-store';
+import type { UserRoles } from '~/types/enums';
 
 const Sidebar = () => {
   const router = useRouter();
@@ -38,7 +39,7 @@ const Sidebar = () => {
       roles: ['employee'],
     },
     {
-      name: 'Complaints',
+      name: userRole === 'employee' ? 'My Complaints' : 'Home',
       icon: Home,
       color: 'black',
       size: 20,
@@ -56,6 +57,18 @@ const Sidebar = () => {
         setClickedItem('Complaints');
       },
       roles: ['employee', 'worker', 'admin', 'manager'],
+    },
+    {
+      name: 'Tickets Overview',
+      icon: Ticket,
+      color: 'black',
+      size: 20,
+      onClick: () => {
+        router.push('/dashboard/admin/view-tickets');
+        setIsExpanded(false);
+        setClickedItem('Tickets Overview');
+      },
+      roles: ['admin'],
     },
     {
       name: 'Users',
@@ -163,7 +176,7 @@ const Sidebar = () => {
     <>
       {/* Hamburger Button - Fixed position */}
       {/* only display if the user is approved and not a guest */}
-      {metadata && (metadata?.user?.role !== ('user' as any)) && (
+      {metadata && (metadata?.user?.role !== ('user' as UserRoles)) && (
         <div>
           <button
             onClick={toggleSidebar}

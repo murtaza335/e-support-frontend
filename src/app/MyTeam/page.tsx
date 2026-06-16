@@ -263,7 +263,7 @@ export default function MyTeamPage() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1 bg-yellow-100 p-3 rounded-lg border border-yellow-300">
                   <h3 className="font-medium text-yellow-800">Manager - </h3>
-                  <h3 className="font-medium text-gray-900 truncate">{getTeamWorkersResponse?.data?.manager?.managerName ?? 'N/A'}</h3>
+                  <h3 className="font-medium text-gray-900 truncate">{getTeamWorkersResponse?.data?.manager?.name ?? 'N/A'}</h3>
                 </div>
               </div>
             )}

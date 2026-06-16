@@ -99,31 +99,35 @@ const refreshLink: TRPCLink<AppRouter> = () => {
           observer.next(value);
         },
         complete: observer.complete.bind(observer),
-        error: async (err) => {
+        error: (err) => {
           if (err?.data?.httpStatus === 401) {
             console.warn(`[tRPC] 🔒 "${op.path}" got 401 — attempting token refresh`);
 
-            const refreshed = await performRefresh();
+            void (async () => {
+              const refreshed = await performRefresh();
 
-            if (!refreshed) {
-              console.error(`[tRPC] ❌ Refresh failed — logging out`);
-              await logoutAndRedirect();
-              return;
-            }
+              if (!refreshed) {
+                console.error(`[tRPC] ❌ Refresh failed — logging out`);
+                await logoutAndRedirect();
+                return;
+              }
 
-            // retry the original request once
-            next(op).subscribe({
-              next: (value) => observer.next(value),
-              complete: observer.complete.bind(observer),
-              error: async (retryErr) => {
-                if (retryErr?.data?.httpStatus === 401) {
-                  console.error(`[tRPC] ❌ Still 401 after refresh — logging out`);
-                  await logoutAndRedirect();
-                } else {
-                  observer.error(retryErr);
-                }
-              },
-            });
+              // retry the original request once
+              next(op).subscribe({
+                next: (value) => observer.next(value),
+                complete: observer.complete.bind(observer),
+                error: (retryErr) => {
+                  if (retryErr?.data?.httpStatus === 401) {
+                    void (async () => {
+                      console.error(`[tRPC] ❌ Still 401 after refresh — logging out`);
+                      await logoutAndRedirect();
+                    })();
+                  } else {
+                    observer.error(retryErr);
+                  }
+                },
+              });
+            })();
           } else {
             console.error(`[tRPC] ❌ "${op.path}" failed with status ${err?.data?.httpStatus}`, err);
             observer.error(err);

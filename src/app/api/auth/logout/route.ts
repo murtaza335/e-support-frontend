@@ -13,7 +13,9 @@ export async function POST() {
     headers: { 
       Cookie: `refreshToken=${refreshToken}; accessToken=${accessToken}` 
     },
-  }).catch(() => {}); // don't fail logout if Express is down
+  }).catch(() => {
+    console.warn('Logout request to backend failed, but proceeding to clear cookies anyway');
+  }); // don't fail logout if Express is down
 
   const res = NextResponse.json({ success: true });
   const expired = { httpOnly: true, sameSite: 'lax' as const, path: '/', maxAge: 0, expires: new Date(0) };

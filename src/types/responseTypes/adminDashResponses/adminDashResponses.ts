@@ -55,7 +55,7 @@ export const teamSchema = z.object({
   description: z.string(),
   createdDate: z.string().date(),
   manager: managerSchema.nullable(),
-  members: z.array(memberSchema).default([]),
+  members: z.array(memberSchema),
 });
 export type Team = z.infer<typeof teamSchema>;
 

@@ -1,7 +1,6 @@
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
 import { getLocationsResponseSchema } from "~/types/responseTypes/locationResponses";
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export const locationsRouter = createTRPCRouter({
   getLocations: publicProcedure.query(async ({ ctx }) => {

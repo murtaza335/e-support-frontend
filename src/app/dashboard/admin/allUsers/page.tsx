@@ -9,7 +9,7 @@ import type { User } from '~/types/user/allUsersSchema';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 import { useRouter } from 'next/navigation'
 import { useUserStore } from '~/store/user-metadata-store';
-import AddUserModal from '~/app/_components/addUserModal';
+import AddUserModal from '~/app/dashboard/admin/allUsers/addUserModal';
 
 // loader component
 const StatsCardSkeleton = () => {
