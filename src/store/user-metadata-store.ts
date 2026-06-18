@@ -1,41 +1,11 @@
 import {create} from "zustand";
-
-// {
-//   "exist": true,
-//   "isCodeGenerated": 0,    // 0 = Needs to generate codes (Onboarding), 1 = Codes already generated
-//   "id": "123e4567-e89b-12d3-a456-426614174000",
-//   "firstName": "Jane",
-//   "lastName": "Doe",
-//   "email": "jane.doe@example.com",
-//   "phone": "+923001234567",
-//   "role": "manager",       // "admin" | "manager" | "worker" | "employee"
-//   "department": "ICT-Support",
-//   "designation": "5",      // Represents Team ID for Managers/Workers
-//   "locationId": 81
-// }
-
-export type userMetadata = {
-    user : {
-    isCodeGenerated: number;
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-    role: string;
-    department: string;
-    designation: string;
-    locationId: number;
-    teamId: number | null;
-    teamName: string | null;
-    }
-}
+import type { getUserMetadata} from "~/types/responseTypes/userResponses/metadata";
 
 interface UserState {
-    metadata: userMetadata | null;
+    metadata: getUserMetadata | null;
     isLoaded: boolean;
-    setMetadata: (metadata: userMetadata) => void;
-    hydrateMetadata: (metadata: userMetadata | null) => void;
+    setMetadata: (metadata: getUserMetadata) => void;
+    hydrateMetadata: (metadata: getUserMetadata | null) => void;
     clearMetadata: () => void;
     setIsLoaded: (isLoaded: boolean) => void;
     getUserRole: () => string | null;

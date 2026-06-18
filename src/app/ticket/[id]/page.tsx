@@ -202,6 +202,7 @@ export default function TicketDetailPage() {
   // api to fetch the ticket details
   const { data: ticket, isLoading, error } = api.complaints.getComplainInfo.useQuery({ id });
   const complaint = ticket?.data?.complaint;
+  const MyTeamId = complaint?.teamId as number | null;
 
   const formattedAttachments = ticket?.data?.formattedAttachments ?? { employeeAttachments: [], workerAttachments: [] };
   const employeeAttachments = formattedAttachments.employeeAttachments.map(attachment => ({
@@ -229,8 +230,8 @@ export default function TicketDetailPage() {
     error: deleteError,
   } = api.complaints.deleteComplaint.useMutation();
 
-  const MyTeamId: number | null = user?.teamId as number | null;
-  console.log("My team id: ", MyTeamId);
+  // const MyTeamId: number | null = user?.teamId as number | null;
+  // console.log("My team id: ", MyTeamId);
 
 
   // api call to submit feedback

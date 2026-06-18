@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '~/trpc/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useUserStore } from '~/store/user-metadata-store';
+import type { getUesrMetadataResponse, getUserMetadata } from '~/types/responseTypes/userResponses/metadata';
 
 export default function CustomAuthForm() {
 
@@ -156,24 +157,7 @@ export default function CustomAuthForm() {
     // designation: user.designation,
     // locationId: user.locationId,
     // isCodeGenerated: user.codesGenerated > 0 ? 1 : 0,
-    const result = await res.json() as {
-      success: boolean;
-      message?: string;
-      data?: {
-        id: string;
-        firstName: string;
-        lastName: string;
-        role: string;
-        email: string;
-        phone: string;
-        department: string;
-        designation: string;
-        locationId: number;
-        isCodeGenerated: number;
-        teamId: number | null;
-        teamName: string | null;
-      };
-    };
+    const result = await res.json() as getUesrMetadataResponse;
 
     console.log("raw response of login request: ", result);
 
@@ -181,7 +165,7 @@ export default function CustomAuthForm() {
     if (res.ok && result.data) {
       setError('');
       setIsLoading(false);
-      useUserStore.setState({ metadata: { user : result.data } });
+      useUserStore.setState({ metadata: { user : result.data.user } });
       console.log("signin request hit, user stored in zustand store: ", useUserStore.getState().metadata);
       window.location.href = '/dashboard'; // redirect to dashboard after successful login
     } else {

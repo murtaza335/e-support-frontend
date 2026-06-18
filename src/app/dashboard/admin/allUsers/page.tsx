@@ -100,7 +100,7 @@ const UsersPage = () => {
         user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (user.teamName?.toLowerCase().includes(searchTerm.toLowerCase()));
+        (user.teams?.some((team) => team.name.toLowerCase().includes(searchTerm.toLowerCase())));
 
       return matchesRole && matchesSearch;
     });
@@ -186,9 +186,20 @@ const UsersPage = () => {
           <MapPin className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
           <span className="truncate">{user.locationName ?? 'Not specified'}</span>
         </div>
-        <div className="flex items-center space-x-2 sm:space-x-3 text-xs sm:text-sm text-gray-600">
-          <Users className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
-          <span className="truncate">{user.teamName ?? 'No team assigned'}</span>
+        <div className="flex flex-col space-y-1 text-xs sm:text-sm text-gray-600">
+          {user.teams && user.teams.length > 0 ? (
+            user.teams.map((team) => (
+              <div key={team.id} className="flex items-center space-x-2 sm:space-x-3">
+                <Users className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                <span className="truncate">{team.name}</span>
+              </div>
+            ))
+          ) : (
+            <div className="flex items-center space-x-2 sm:space-x-3">
+              <Users className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+              <span className="truncate">No team assigned</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -338,84 +349,80 @@ const UsersPage = () => {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-200">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-    <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 py-0">
-      
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Organization Users</h1>
-        <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">
-          Manage and view all users across different roles
-        </p>
-      </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+          <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 py-0">
 
-      <div className="flex items-center justify-end space-x-2 sm:space-x-4">
-        
-        {/* Add User Button */}
-        <button
-          onClick={() => setIsAddUserModalOpen(true)}
-          className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors touch-manipulation shadow-sm"
-        >
-          Add User
-        </button>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Organization Users</h1>
+              <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">
+                Manage and view all users across different roles
+              </p>
+            </div>
 
-        {/* Mobile View Toggle */}
-        <div className="sm:hidden flex bg-gray-100 rounded-lg p-1">
-          <button
-            onClick={() => setViewMode('grid')}
-            className={`p-2 rounded-md transition-colors touch-manipulation ${
-              viewMode === 'grid'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-            aria-label="Grid view"
-          >
-            <Grid className="w-5 h-5" />
-          </button>
+            <div className="flex items-center justify-end space-x-2 sm:space-x-4">
 
-          <button
-            onClick={() => setViewMode('table')}
-            className={`p-2 rounded-md transition-colors touch-manipulation ${
-              viewMode === 'table'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-            aria-label="Table view"
-          >
-            <List className="w-5 h-5" />
-          </button>
+              {/* Add User Button */}
+              <button
+                onClick={() => setIsAddUserModalOpen(true)}
+                className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors touch-manipulation shadow-sm"
+              >
+                Add User
+              </button>
+
+              {/* Mobile View Toggle */}
+              <div className="sm:hidden flex bg-gray-100 rounded-lg p-1">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'grid'
+                      ? 'bg-white text-gray-900 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  aria-label="Grid view"
+                >
+                  <Grid className="w-5 h-5" />
+                </button>
+
+                <button
+                  onClick={() => setViewMode('table')}
+                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'table'
+                      ? 'bg-white text-gray-900 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  aria-label="Table view"
+                >
+                  <List className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Desktop View Toggle */}
+              <div className="hidden sm:flex bg-gray-100 rounded-lg p-1">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'grid'
+                      ? 'bg-white text-gray-900 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  aria-label="Grid view"
+                >
+                  <Grid className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => setViewMode('table')}
+                  className={`p-2 rounded-md transition-colors touch-manipulation ${viewMode === 'table'
+                      ? 'bg-white text-gray-900 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  aria-label="Table view"
+                >
+                  <List className="w-4 h-4" />
+                </button>
+              </div>
+
+            </div>
+          </div>
         </div>
-
-        {/* Desktop View Toggle */}
-        <div className="hidden sm:flex bg-gray-100 rounded-lg p-1">
-          <button
-            onClick={() => setViewMode('grid')}
-            className={`p-2 rounded-md transition-colors touch-manipulation ${
-              viewMode === 'grid'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-            aria-label="Grid view"
-          >
-            <Grid className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={() => setViewMode('table')}
-            className={`p-2 rounded-md transition-colors touch-manipulation ${
-              viewMode === 'table'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-            aria-label="Table view"
-          >
-            <List className="w-4 h-4" />
-          </button>
-        </div>
-
       </div>
-    </div>
-  </div>
-</div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-4">
 

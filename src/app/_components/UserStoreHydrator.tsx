@@ -1,13 +1,14 @@
 'use client';
 
 import { useRef } from 'react';
-import { useUserStore, type userMetadata } from '~/store/user-metadata-store';
+import { useUserStore } from '~/store/user-metadata-store';
+import type { getUserMetadata } from '~/types/responseTypes/userResponses/metadata';
 
 export function UserStoreHydrator({
   metadata,
   children
 }: {
-  metadata: userMetadata | null;
+  metadata: getUserMetadata | null;
   children: React.ReactNode
 }) {
   const initialized = useRef(false);

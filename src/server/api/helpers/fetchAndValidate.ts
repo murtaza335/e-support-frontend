@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { httpStatusToTRPCCode } from "./trpcStatusCodeMapping";
+import util from "util";
 
 export async function fetchAndValidate<
   T extends {
@@ -35,7 +36,7 @@ export async function fetchAndValidate<
     });
   }
 
-  console.log("response is:", json);
+  console.log(util.inspect(json, { showHidden: false, depth: null, colors: true }));
 
   // if the response wasn't ok, prefer the real HTTP status code mapping
   // (don't force everything into BAD_REQUEST — 401/403/404/etc matter)

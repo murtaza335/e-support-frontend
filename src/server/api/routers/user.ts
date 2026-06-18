@@ -1,6 +1,5 @@
 import { createTRPCRouter, publicProcedure } from "../trpc";
-import { unknown, z } from "zod";
-import type { userMetadata } from "~/store/user-metadata-store";
+import { z } from "zod";
 import { getMyInfoResponseSchema, getUserInfoResponseSchema } from "~/types/responseTypes/userResponses/user";
 import { getAllUsersResponseSchema } from "~/types/user/allUsersSchema";
 import { getUserMetadataResponseSchema } from "~/types/responseTypes/userResponses/metadata";

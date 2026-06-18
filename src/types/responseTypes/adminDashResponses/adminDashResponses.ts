@@ -49,12 +49,31 @@ export const memberSchema = z.object({
   points: z.number()
 });
 export type Member = z.infer<typeof memberSchema>;
+
+// "teams": [
+//   {
+//     "id": "number",
+//     "name": "string",
+//     "managers": [
+//       {
+//         "id": "string",
+//         "name": "string",
+//         "email": "string",
+//         "phone": "string",
+//         "picUrl": "string",
+//         "privileges": {}
+//       }
+//     ],
+//     "members": [...]
+//   }
+// ]
+
 export const teamSchema = z.object({
   id: z.number(),
   name: z.string(),
   description: z.string(),
   createdDate: z.string().date(),
-  manager: managerSchema.nullable(),
+  managers: z.array(managerSchema).nullable(),
   members: z.array(memberSchema),
 });
 export type Team = z.infer<typeof teamSchema>;
@@ -66,3 +85,60 @@ export const getTeamHierarchyDataSchema = z.object({
 });
 
 export const getTeamHierarchyResponseSchema = responseSchema(getTeamHierarchyDataSchema);
+
+// {
+//   "success": true,
+//   "message": "Manager added to team successfully",
+//   "data": {
+//     "newManager": {
+//       "id": "number",
+//       "teamId": "number",
+//       "managerId": "string",
+//       "assignedAt": "string (ISO Date)"
+//     }
+//   }
+// }
+
+export const addManagerToTeamDataSchema = responseSchema(z.object({
+  newManager: z.object({
+    id: z.number(),
+    teamId: z.number(),
+    managerId: z.string(),
+    assignedAt: z.string().datetime(),
+  }),
+}));
+
+export const addManagerToTeamResponseSchema = responseSchema(addManagerToTeamDataSchema);
+
+// {
+//   "status": 200,
+//   "message": "Managers fetched successfully",
+//   "success": true,
+//   "data": {
+//     "managers": [
+//       {
+//         "id": "uuid-string-here",
+//         "managerName": "John Doe",
+//         "teams": [
+//           { "teamId": 2, "teamName": "Hardware Maintenance", "status": "active" },
+//           { "teamId": 4, "teamName": "Network Admins", "status": "inactive" }
+//         ],
+//         "status": "active"
+//       }
+//     ]
+//   }
+// }
+export const getManagersDataSchema = z.object({
+  managers: z.array(z.object({
+    id: z.string(),
+    managerName: z.string(),
+    teams: z.array(z.object({
+      teamId: z.number(),
+      teamName: z.string(),
+      status: z.enum(['active', 'inactive']),
+    })).nullable(),
+    status: z.enum(['active', 'inactive']),
+  })),
+});
+
+export const getManagersResponseSchema = responseSchema(getManagersDataSchema);
