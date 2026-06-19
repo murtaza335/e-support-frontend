@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
 import { getTeamsResponseSchema, getTeamWorkersResponseSchema } from "~/types/responseTypes/teamResponses";
-import { addManagerToTeamResponseSchema, getTeamHierarchyResponseSchema } from "~/types/responseTypes/adminDashResponses/adminDashResponses";
+import { getTeamHierarchyResponseSchema } from "~/types/responseTypes/adminDashResponses/adminDashResponses";
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
 import { getManagersResponseSchema } from "~/types/responseTypes/adminDashResponses/adminDashResponses";
+import { responseWithoutDataSchema } from "~/lib/responseSchema";
 
 export const teamsRouter = createTRPCRouter({
     // This procedure fetches all teams
@@ -150,7 +151,7 @@ export const teamsRouter = createTRPCRouter({
                     },
                     body: JSON.stringify(input),
                 }),
-                addManagerToTeamResponseSchema
+                responseWithoutDataSchema
             );
             // console.log("validated response of add manager to team", validated);
             return validated;
@@ -181,4 +182,87 @@ export const teamsRouter = createTRPCRouter({
         );
         return validated;
     }),
+
+//     Remove Manager From Team
+// Route: DELETE /api/team/removeManagerFromTeam
+// Auth: requireAuth, requireAdmin
+// Request Body:
+// JSON
+// {
+//   "teamId": "number",
+//   "managerId": "string"
+// }
+
+
+// Response:
+// JSON
+// {
+//   "success": true,
+//   "message": "Manager removed from team successfully."
+// }
+
+
+
+    removeManagerFromTeam: publicProcedure
+        .input(z.object({
+            teamId: z.number(),
+            managerId: z.string(),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/removeManagerFromTeam`, {
+                    method: "DELETE",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify(input),
+                }),
+                responseWithoutDataSchema
+            );
+            // console.log("validated response of remove manager from team", validated);
+            return validated;
+        }),
+
+//         Route: POST /api/complain/upsertCategory
+// Auth: requireAuth, requireAdmin
+// Request Body:
+
+// JSON
+// {
+//   "id": "number (optional, include only when updating an existing category)",
+//   "name": "string (required, the name of the category/team)",
+//   "description": "string (optional, applies the description to the automatically generated team)"
+// }
+
+
+// Response Notes:
+// Create (No id provided): The system automatically creates a new ComplaintCategory and a synchronized Team sharing the exact same id. If no description is provided, it defaults to null.
+// Update (id provided): The system updates the name of the specified ComplaintCategory and automatically syncs the update to the corresponding Team. The team's description is only updated if the description string is included in the payload.
+
+        upsertCategory: publicProcedure
+        .input(z.object({
+            id: z.number().optional(),
+            name: z.string(),
+            description: z.string().optional(),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/upsertCategory`, {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify(input),
+                }),
+                responseWithoutDataSchema
+            );
+            // console.log("validated response of remove manager from team", validated);
+            return validated;
+        }),
+
+
 });

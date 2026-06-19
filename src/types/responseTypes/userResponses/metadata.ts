@@ -17,26 +17,26 @@ import { responseSchema } from "~/lib/responseSchema";
 
 export const UserMetadataSchema = z.object({
     isCodeGenerated: z.number(),
-        id: z.string(),
-        firstName: z.string(),
-        lastName: z.string(),
-        email: z.string().email(),
-        phone: z.string(),
-        role: z.string(),
-        department: z.string(),
-        designation: z.string(),
-        locationId: z.number(),
-        teams : z.array(z.object({
-            id: z.string(),
-            name: z.string(),
-        }))
+    id: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    email: z.string().email(),
+    phone: z.string(),
+    role: z.string(),
+    department: z.string(),
+    designation: z.string(),
+    locationId: z.number(),
+    teams: z.array(z.object({
+        id: z.number(),
+        name: z.string(),
+    }))
 });
 
 export const getUserMetadataDataSchema = z.object({
     user: UserMetadataSchema,
 });
 
-export type getUserMetadata= z.infer<typeof getUserMetadataDataSchema>;
+export type getUserMetadata = z.infer<typeof getUserMetadataDataSchema>;
 export const getUserMetadataResponseSchema = responseSchema(getUserMetadataDataSchema);
 export type getUesrMetadataResponse = z.infer<typeof getUserMetadataResponseSchema>;
 // infer the type from the schema

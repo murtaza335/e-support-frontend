@@ -99,16 +99,16 @@ export const getTeamHierarchyResponseSchema = responseSchema(getTeamHierarchyDat
 //   }
 // }
 
-export const addManagerToTeamDataSchema = responseSchema(z.object({
-  newManager: z.object({
-    id: z.number(),
-    teamId: z.number(),
-    managerId: z.string(),
-    assignedAt: z.string().datetime(),
-  }),
-}));
+// export const addManagerToTeamDataSchema = responseSchema(z.object({
+//   newManager: z.object({
+//     id: z.number(),
+//     teamId: z.number(),
+//     managerId: z.string(),
+//     assignedAt: z.string().datetime(),
+//   }),
+// }));
 
-export const addManagerToTeamResponseSchema = responseSchema(addManagerToTeamDataSchema);
+// export const addManagerToTeamResponseSchema = responseSchema(addManagerToTeamDataSchema);
 
 // {
 //   "status": 200,
