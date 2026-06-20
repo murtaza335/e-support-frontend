@@ -5,6 +5,7 @@ import { getTeamHierarchyResponseSchema } from "~/types/responseTypes/adminDashR
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
 import { getManagersResponseSchema } from "~/types/responseTypes/adminDashResponses/adminDashResponses";
 import { responseWithoutDataSchema } from "~/lib/responseSchema";
+import { getCategoryDetailsResponseSchema } from "~/types/responseTypes/categories";
 
 export const teamsRouter = createTRPCRouter({
     // This procedure fetches all teams
@@ -158,48 +159,48 @@ export const teamsRouter = createTRPCRouter({
         }),
 
 
-        // /teams/getManagers
+    // /teams/getManagers
     getManagers: publicProcedure
-    // 1. Allow teamId to be null or undefined
-    .input(z.object({ teamId: z.number().nullable().optional() }))
-    .query(async ({ ctx, input }) => {
-        const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
-        
-        // 2. Conditionally append the query parameter if it exists
-        const url = input.teamId != null 
-            ? `${BASE_URL}/getManagers?teamId=${input.teamId}`
-            : `${BASE_URL}/getManagers`;
+        // 1. Allow teamId to be null or undefined
+        .input(z.object({ teamId: z.number().nullable().optional() }))
+        .query(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
 
-        const validated = await fetchAndValidate(
-            fetch(url, {
-                method: "GET",
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${ctx.token}`,
-                },
-            }),
-            getManagersResponseSchema
-        );
-        return validated;
-    }),
+            // 2. Conditionally append the query parameter if it exists
+            const url = input.teamId != null
+                ? `${BASE_URL}/getManagers?teamId=${input.teamId}`
+                : `${BASE_URL}/getManagers`;
 
-//     Remove Manager From Team
-// Route: DELETE /api/team/removeManagerFromTeam
-// Auth: requireAuth, requireAdmin
-// Request Body:
-// JSON
-// {
-//   "teamId": "number",
-//   "managerId": "string"
-// }
+            const validated = await fetchAndValidate(
+                fetch(url, {
+                    method: "GET",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                }),
+                getManagersResponseSchema
+            );
+            return validated;
+        }),
+
+    //     Remove Manager From Team
+    // Route: DELETE /api/team/removeManagerFromTeam
+    // Auth: requireAuth, requireAdmin
+    // Request Body:
+    // JSON
+    // {
+    //   "teamId": "number",
+    //   "managerId": "string"
+    // }
 
 
-// Response:
-// JSON
-// {
-//   "success": true,
-//   "message": "Manager removed from team successfully."
-// }
+    // Response:
+    // JSON
+    // {
+    //   "success": true,
+    //   "message": "Manager removed from team successfully."
+    // }
 
 
 
@@ -225,23 +226,23 @@ export const teamsRouter = createTRPCRouter({
             return validated;
         }),
 
-//         Route: POST /api/complain/upsertCategory
-// Auth: requireAuth, requireAdmin
-// Request Body:
+    //         Route: POST /api/complain/upsertCategory
+    // Auth: requireAuth, requireAdmin
+    // Request Body:
 
-// JSON
-// {
-//   "id": "number (optional, include only when updating an existing category)",
-//   "name": "string (required, the name of the category/team)",
-//   "description": "string (optional, applies the description to the automatically generated team)"
-// }
+    // JSON
+    // {
+    //   "id": "number (optional, include only when updating an existing category)",
+    //   "name": "string (required, the name of the category/team)",
+    //   "description": "string (optional, applies the description to the automatically generated team)"
+    // }
 
 
-// Response Notes:
-// Create (No id provided): The system automatically creates a new ComplaintCategory and a synchronized Team sharing the exact same id. If no description is provided, it defaults to null.
-// Update (id provided): The system updates the name of the specified ComplaintCategory and automatically syncs the update to the corresponding Team. The team's description is only updated if the description string is included in the payload.
+    // Response Notes:
+    // Create (No id provided): The system automatically creates a new ComplaintCategory and a synchronized Team sharing the exact same id. If no description is provided, it defaults to null.
+    // Update (id provided): The system updates the name of the specified ComplaintCategory and automatically syncs the update to the corresponding Team. The team's description is only updated if the description string is included in the payload.
 
-        upsertCategory: publicProcedure
+    upsertCategory: publicProcedure
         .input(z.object({
             id: z.number().optional(),
             name: z.string(),
@@ -263,6 +264,69 @@ export const teamsRouter = createTRPCRouter({
             // console.log("validated response of remove manager from team", validated);
             return validated;
         }),
+
+    // Route: GET /api/complain/categoryDetails/:categoryId
+
+    getCategoryDetails: publicProcedure
+        .input(z.object({ categoryId: z.number() }))
+        .query(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/categoryDetails/${input.categoryId}`, {
+                    method: "GET",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                }),
+                getCategoryDetailsResponseSchema
+            );
+            // console.log("validated response of get category details", validated);
+            return validated;
+        }),
+
+    massUpsertSubCategories: publicProcedure
+        .input(z.object({
+            categoryId: z.number(),
+            subCategories: z.array(
+                z.object({
+                    id: z.number().optional(),
+                    name: z.string(),
+                    issueOptions: z
+                        .array(
+                            z.object({
+                                id: z.number().optional(),
+                                name: z.string(),
+                            })
+                        )
+                        .optional()
+                        .default([]),
+                })
+            ),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+
+            const validated = await fetchAndValidate(
+                fetch(
+                    `${BASE_URL}/massUpsertSubCategories/${input.categoryId}`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${ctx.token}`,
+                        },
+                        body: JSON.stringify({
+                            subCategories: input.subCategories,
+                        }),
+                    }
+                ),
+                responseWithoutDataSchema
+            );
+
+            return validated;
+        }),
+    // 
 
 
 });

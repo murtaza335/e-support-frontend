@@ -31,8 +31,8 @@ export const TeamFormModal: React.FC<CreateTeamModalProps> = ({
   // Sync form states whenever the modal opens or initialData changes
   useEffect(() => {
     if (isOpen) {
-      setName(initialData?.name || '');
-      setDescription(initialData?.description || '');
+      setName(initialData?.name ?? '');
+      setDescription(initialData?.description ?? '');
       setError('');
     }
   }, [isOpen, initialData]);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, User, MapPin, Clock, Settings, Trash2, MoreVertical, Send, MessageSquare, Edit3, Play } from 'lucide-react';
+import { ArrowLeft, User, MapPin, Clock, Settings, Trash2, MoreVertical, Send, MessageSquare, Edit3, Play, Edit } from 'lucide-react';
 import { api } from '~/trpc/react';
 import { format } from 'date-fns';
 import Loader from '~/app/_components/Loader';
@@ -24,6 +24,9 @@ import FeedbackPopup from '~/app/ticket/feedbackPopup';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
 import SendBackComplaintModal from '../SendBackComplaintModal';
 import { useUserStore } from '~/store/user-metadata-store';
+import EditComplaintPopup from '../editingComplaintPopup';
+import type { Priority } from '~/types/enums';
+import type { SubmissionPreference } from '~/types/enums';
 // loader structure
 const TicketDetailSkeleton = () => {
   return (
@@ -173,7 +176,7 @@ export default function TicketDetailPage() {
   const user = metadata?.user;
   const isLoaded = useUserStore((state) => state.isLoaded);
   const isSignedIn = useUserStore((state) => state.isSignedIn());
-  
+
 
   const utils = api.useUtils();
   const { addToast } = useToast();
@@ -194,6 +197,8 @@ export default function TicketDetailPage() {
   const [isEditAssignmentPopupOpen, setIsEditAssignmentPopupOpen] = useState(false);
   // to toggle the send back complaint popup 
   const [isSendBackComplaintToMangerPopupOpen, setIsSendBackComplaintToMangerPopupOpen] = useState(false);
+  // editing the complaint before assignment
+  const [isEditComplaintPopupOpen, setIsEditComplaintPopupOpen] = useState(false);
 
   // const [shouldFetchTeams, setShouldFetchTeams] = useState(false);
   // const [shouldFetchMyTeamMembers, setShouldFetchMyTeamMembers] = useState(false);
@@ -217,7 +222,7 @@ export default function TicketDetailPage() {
   const currentWorkerStatus = ticket?.data?.complaint?.assignedWorkers?.currentWorkerStatus;
 
   // api to fetch the complaint logs
-  const { data: getComplaintLogsResponse, isLoading: isLogsLoading, error : isLogsError } = api.complaints.getComplaintLogs.useQuery({ complaintId: id });
+  const { data: getComplaintLogsResponse, isLoading: isLogsLoading, error: isLogsError } = api.complaints.getComplaintLogs.useQuery({ complaintId: id });
   const logs = getComplaintLogsResponse?.data?.logs ?? [];
 
   // api to delete the complaint
@@ -238,9 +243,6 @@ export default function TicketDetailPage() {
   const {
     mutate: submitFeedback,
     isPending: isSubmittingFeedback,
-    isSuccess: isFeedbackSuccess,
-    isError: isFeedbackError,
-    error: feedbackError,
   } = api.complaints.giveFeedback.useMutation({
     onSuccess: () => {
       closeTicket({ complaintId: id });
@@ -273,9 +275,6 @@ export default function TicketDetailPage() {
   const {
     mutate: reopenTicket,
     isPending: isReopeningTicket,
-    isSuccess: isReopenSuccess,
-    isError: isReopenError,
-    error: reopenError,
   } = api.complaints.reopenTicket.useMutation({
     onSuccess: async () => {
       addToast('Ticket has been reopened successfully!', 'success');
@@ -298,6 +297,18 @@ export default function TicketDetailPage() {
       // console.error('Error activating ticket:', error);
       // Optionally show error toast
       addToast('Failed to activate ticket. Please try again.', 'error');
+    },
+  });
+
+
+  const { mutate: editComplaintDetails, isPending: isEditingComplaint } = api.complaints.editingComplaintDetails.useMutation({
+    onSuccess: async () => {
+      addToast('Complaint details updated successfully!', 'success');
+      setIsEditComplaintPopupOpen(false);
+      await utils.complaints.getComplainInfo.invalidate({ id: String(ticketId) });
+    },
+    onError: (error) => {
+      addToast('Failed to update complaint details. Please try again.', 'error');
     },
   });
 
@@ -429,6 +440,13 @@ export default function TicketDetailPage() {
     }
   };
 
+  const handleComplaintUpdate = (updatedData: {priority: Priority; preference: SubmissionPreference}) => {
+    editComplaintDetails({
+      complaintId: id,
+      priority: updatedData.priority,
+      submissionPreference: updatedData.preference,
+    });
+  }
 
   const handleImageClick = (url: string, detail?: string) => {
     setSelectedImage(url);
@@ -503,6 +521,16 @@ export default function TicketDetailPage() {
               )}
 
               {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened" || complaint?.status === "need_attention") && user?.role === 'manager' && (
+                <button
+                  className="inline-flex items-center px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-neutral-900 text-sm font-medium rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2"
+                  onClick={() => { setIsEditComplaintPopupOpen(true); }}
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit
+                </button>
+              )}
+
+              {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened" || complaint?.status === "need_attention") && user?.role === 'manager' && (
                 <button className="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
                   onClick={() => { setIsMyTeamPopupOpen(true); console.log('Assigning ticket...'); }}
                 >
@@ -568,7 +596,15 @@ export default function TicketDetailPage() {
                 Mark Complete
               </button>
             )}
-
+            {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened" || complaint?.status === "need_attention") && user?.role === 'manager' && (
+                <button
+                  className="inline-flex items-center px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-neutral-900 text-sm font-medium rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2"
+                  onClick={() => { setIsEditComplaintPopupOpen(true); }}
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit
+                </button>
+              )}
             {/* Assign Button for Managers */}
             {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened" || complaint?.status === "need_attention") && user?.role === 'manager' && (
               <button
@@ -1006,6 +1042,29 @@ export default function TicketDetailPage() {
               setOpen={setIsSendBackComplaintToMangerPopupOpen}
               ticketId={id}
             />
+            
+            {/* interface EditComplaintPopupProps {
+              isOpen: boolean;
+              onClose: () => void;
+              ticketId: string | number;
+              ticketTitle: string;
+              currentPriority: Priority;
+              currentPreference: SubmissionPreference;
+              onUpdateComplaint: (updatedData: { priority: Priority; preference: SubmissionPreference }) => void;
+              isSubmitting?: boolean;
+            } */}
+
+            <EditComplaintPopup
+              isOpen={isEditComplaintPopupOpen}
+              onClose={() => setIsEditComplaintPopupOpen(false)}
+              ticketId={complaint?.id ?? id}
+              ticketTitle={complaint?.title ?? 'Support Request'}
+              currentPriority={complaint?.priority ?? 'low'}
+              currentPreference={complaint?.submissionPreference ?? 'on_site'}
+              onUpdateComplaint={handleComplaintUpdate}
+              isSubmitting={isEditingComplaint}
+            />
+
 
           </div>
         </div>

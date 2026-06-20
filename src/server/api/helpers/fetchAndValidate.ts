@@ -36,7 +36,7 @@ export async function fetchAndValidate<
     });
   }
 
-  console.log(util.inspect(json, { showHidden: false, depth: null, colors: true }));
+  // console.log(util.inspect(json, { showHidden: false, depth: null, colors: true }));
 
   // if the response wasn't ok, prefer the real HTTP status code mapping
   // (don't force everything into BAD_REQUEST — 401/403/404/etc matter)

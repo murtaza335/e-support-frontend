@@ -14,8 +14,6 @@ export function UserStoreHydrator({
   const initialized = useRef(false);
 
   if (!initialized.current) {
-    // Synchronously write server data into the store instance before rendering
-    console.log("UserStoreHydrator received:", metadata);
     useUserStore.setState({
       metadata,
       isLoaded: true,

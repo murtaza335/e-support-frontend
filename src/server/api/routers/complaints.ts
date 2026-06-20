@@ -565,4 +565,37 @@ export const complaintsRouter = createTRPCRouter({
         // console.log("validated response of replace assignment", validated);
         return validated;
     }),
-});
+
+    // ediiting complaint 
+    //     Edit Complaint Details
+    // Route: PUT / api / complain / editComplaintDetails /: id
+    // Auth: requireAuth, requireManager
+    // Request Params: id(Complaint ID)
+    // Request Body: (All fields are optional; only provided fields are updated)
+    // JSON
+    // {
+    //     "submissionPreference": "string",
+    //         "priority": "string"
+    // }
+
+    editingComplaintDetails: publicProcedure.input(z.object({
+        complaintId: z.string(),
+        priority: priorityEnum.optional(),
+        submissionPreference: submissionPreferenceEnum.optional(),
+    })).mutation(async ({ ctx, input }) => {
+        const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+        const validated = await fetchAndValidate(
+            fetch(`${BASE_URL}/editComplaintDetails/${input.complaintId}`, {
+                method: "PUT",
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${ctx.token}`,
+                },
+                body: JSON.stringify(input),
+            }),
+            responseWithoutDataSchema
+        );
+        return validated;
+    }),
+
+    });

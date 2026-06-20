@@ -20,8 +20,14 @@ export default function ManagerPage() {
   const router = useRouter();
   const { showModal, setShowModal, isError, codes, retry,
   } = useSecurityCodes();
+
+  // here we will that the value of the cookie selected_team_id and then make an api call to get the complaints of that team
+  const teamId = typeof document !== 'undefined' ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] : null;
   // here we will make an api call to get the complaints created by the employee
-  const { data: tickets, isLoading: ticketsLoading, error: ticketsError } = api.managerDash.getTeamComplaints.useQuery();
+  const { data: tickets, isLoading: ticketsLoading, error: ticketsError } = api.managerDash.getTeamComplaints.useQuery({
+    teamId
+  });
+
 
 
   //   this verifies if the user has the right permissions to access this page

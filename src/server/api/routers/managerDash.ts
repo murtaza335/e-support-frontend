@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
 import { createTRPCRouter, publicProcedure } from "../trpc";
 import { getTeamComplaintsResponseSchema } from "~/types/responseTypes/dashReponseTypes";
@@ -5,7 +6,10 @@ import { getTeamComplaintsResponseSchema } from "~/types/responseTypes/dashRepon
 export const managerDashRouter = createTRPCRouter({
   // Define your procedures here
 
-  getTeamComplaints: publicProcedure.query(async ({ ctx }) => {
+  // take input optional teamId
+  getTeamComplaints: publicProcedure
+  .input(z.object({teamId: z.string().optional().nullable()}))
+  .query(async ({ ctx, input }) => {
     const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
     // const res = await fetch(`${BASE_URL}/getTeamComplaints`, {
     //   headers: {
@@ -17,8 +21,13 @@ export const managerDashRouter = createTRPCRouter({
     // const validated = getTeamComplaintsResponseSchema.parse(data);
     // return validated;
 
+    // append the teamId to the url if it is provided
+    const url = input.teamId 
+      ? `${BASE_URL}/getTeamComplaints?teamId=${input.teamId}`
+      : `${BASE_URL}/getTeamComplaints`;
+
     const validated = await fetchAndValidate(
-      fetch(`${BASE_URL}/getTeamComplaints`, {
+      fetch(url, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${ctx.token}`,

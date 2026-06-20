@@ -148,7 +148,6 @@ export const performanceMetricsRouter = createTRPCRouter({
             endDate: z.string().optional().nullable()
         }))
         .query(async ({ ctx, input }) => {
-            console.log("ctx in getOverallStats:", ctx.token);
             const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/performance`;
             // appending startDate and endDate as query parameters
             const queryParams = new URLSearchParams();
