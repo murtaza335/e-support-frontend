@@ -89,13 +89,13 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
                 <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
               </div>
             </div>
-            
+
             <div className="flex-1 min-w-0">
               <p className="text-xs sm:text-sm font-medium text-amber-800">
                 Ticket completed. Review and give feedback
               </p>
             </div>
-            
+
             <div className="flex-shrink-0">
               <button
                 onClick={handleFeedbackClick}
@@ -118,13 +118,13 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
                 <Play className="w-3.5 h-3.5 text-blue-600" />
               </div>
             </div>
-            
+
             <div className="flex-1 min-w-0">
               <p className="text-xs sm:text-sm font-medium text-blue-800">
                 Ready to be activated
               </p>
             </div>
-            
+
             <div className="flex-shrink-0">
               <button
                 onClick={handleActivateClick}
@@ -156,12 +156,17 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
               {showActivateButton && (
                 <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></div>
               )}
-              <span className={`text-white text-xs font-medium rounded px-1.5 py-0.5 ${
-                complaintStatusColorMap[ticket?.status?.toLowerCase() ?? ''] ?? complaintStatusColorMap.default
-              }`}>
+              <span className={`text-white text-xs font-medium rounded px-1.5 py-0.5 ${complaintStatusColorMap[ticket?.status?.toLowerCase() ?? ''] ?? complaintStatusColorMap.default
+                }`}>
                 {readableStatus}
               </span>
             </div>
+            {/* ADDED: Forwarded Tag underneath mobile status */}
+            {ticket?.isForwarded && (
+              <span className="bg-purple-100 text-purple-700 text-[10px] font-semibold rounded px-1.5 py-0.5 border border-purple-200 uppercase tracking-wider">
+                ↳ Forwarded
+              </span>
+            )}
           </div>
 
           {/* Title Row */}
@@ -191,9 +196,8 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
 
           {/* Priority Row */}
           <div className="flex justify-end mb-2">
-            <span className={`text-white text-xs font-medium px-1.5 py-0.5 rounded ${
-              priorityColorMap[ticket?.priority?.toLowerCase() ?? ''] ?? priorityColorMap.default
-            }`}>
+            <span className={`text-white text-xs font-medium px-1.5 py-0.5 rounded ${priorityColorMap[ticket?.priority?.toLowerCase() ?? ''] ?? priorityColorMap.default
+              }`}>
               {ticket?.priority?.toUpperCase() ?? 'UNKNOWN'}
             </span>
           </div>
@@ -223,8 +227,8 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
 
           {/* Toggle Button */}
           <div className="border-t border-gray-100 py-1.5">
-            <button 
-              onClick={() => setIsExpanded(!isExpanded)} 
+            <button
+              onClick={() => setIsExpanded(!isExpanded)}
               className="w-full flex items-center justify-center gap-2 text-xs text-gray-600 hover:text-gray-800 transition-colors duration-200"
             >
               <span>{isExpanded ? 'Hide' : 'Show'}</span>
@@ -234,11 +238,10 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
 
           {/* Expandable Details */}
           <div
-            className={`transition-all duration-300 ease-in-out ${
-              isExpanded
-                ? 'max-h-48 opacity-100 border-t border-gray-100 pt-2'
-                : 'max-h-0 opacity-0 overflow-hidden'
-            }`}
+            className={`transition-all duration-300 ease-in-out ${isExpanded
+              ? 'max-h-48 opacity-100 border-t border-gray-100 pt-2'
+              : 'max-h-0 opacity-0 overflow-hidden'
+              }`}
           >
             <div className="space-y-1.5 text-xs">
               <div>
@@ -273,11 +276,16 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
                     <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></div>
                   )}
                 </div>
-                <span className={`text-white text-xs font-medium rounded px-1.5 py-0.5 ${
-                  complaintStatusColorMap[ticket?.status?.toLowerCase() ?? ''] ?? complaintStatusColorMap.default
-                }`}>
+                <span className={`text-white text-xs font-medium rounded px-1.5 py-0.5 ${complaintStatusColorMap[ticket?.status?.toLowerCase() ?? ''] ?? complaintStatusColorMap.default
+                  }`}>
                   {readableStatus}
                 </span>
+                {/* ADDED: Forwarded Tag directly under the status badge */}
+                {ticket?.isForwarded && (
+                  <span className="bg-purple-100 text-purple-700 text-[10px] font-semibold rounded px-1.5 py-0.5 border border-purple-200 uppercase tracking-wider mt-0.5">
+                    ↳ Forwarded
+                  </span>
+                )}
               </div>
 
               {/* Title and Employee */}
@@ -304,14 +312,13 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
                 <Clock className="w-3.5 h-3.5" />
                 <span>{ticket?.createdAt ? new Date(ticket.createdAt).toLocaleString() : 'UNKNOWN'}</span>
               </div>
-              
+
               <div className="flex items-center gap-1.5">
-                <span className={`text-white text-xs font-medium px-1.5 py-0.5 rounded ${
-                  priorityColorMap[ticket?.priority?.toLowerCase() ?? ''] ?? priorityColorMap.default
-                }`}>
+                <span className={`text-white text-xs font-medium px-1.5 py-0.5 rounded ${priorityColorMap[ticket?.priority?.toLowerCase() ?? ''] ?? priorityColorMap.default
+                  }`}>
                   {ticket?.priority?.toUpperCase() ?? 'UNKNOWN'}
                 </span>
-                
+
                 {/* Desktop Activate Button */}
                 {showActivateButton && (
                   <button

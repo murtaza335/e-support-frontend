@@ -100,7 +100,7 @@ const UsersPage = () => {
         user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (user.teams?.some((team) => team.name.toLowerCase().includes(searchTerm.toLowerCase())));
+        (user.teams?.some((team) => team?.name?.toLowerCase().includes(searchTerm.toLowerCase())));
 
       return matchesRole && matchesSearch;
     });

@@ -19,28 +19,32 @@ export const getTeamResponseSchema = z.object({
 });
 
 export const getTeamWorkersDataSchema = z.object({
-    workers : z.array(z.object({
+    workers: z.array(
+      z.object({
         workerId: z.number(),
         workerUserId: z.string(),
-        workerPic: z.string().nullable().optional(),
+        workerPic: z.string().nullable().optional(), // string | null | undefined (Good)
         teamId: z.number(),
         workerName: z.string(),
-        status: teamWorkerStatusEnum,
-        near: boolean().optional(),
+        status: z.enum(["active", "busy"]),
+        near: z.boolean().optional(),
         queueCount: z.string().optional(),
-        isAssignedToThisComplaint: boolean().optional(),
+        isAssignedToThisComplaint: z.boolean().optional(),
         Points: z.number().optional(),
-    }).optional()).optional(),
+      })
+    ).nullable().optional(),
 
-    manager: z.object({
+    managers: z.array(
+      z.object({
         id: z.string(),
         name: z.string(),
-    }).optional(),
+      })
+    ).nullable().optional(),
 
-    team : z.object({
-    id: z.number(),
-    name: z.string(),
-    }).optional(),
+    team: z.object({
+      id: z.number().optional(),
+      name: z.string().optional(),
+    }).nullable().optional(),
 
 });
 
@@ -48,8 +52,10 @@ export const getTeamsDataSchema = z.object({
  teams: z.array(z.object({
     id: z.number(),
     name: z.string(),
-    managerId: z.string().nullable(),
-    managerName: z.string().nullable(),
+    managers : z.array(z.object({
+        id: z.string(),
+        name: z.string(),
+    }).optional()).optional(),
 })) });
 
 

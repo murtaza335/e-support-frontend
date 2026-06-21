@@ -17,6 +17,7 @@ export const ticketSchema = z.object({
   subCategoryName: z.string(),
   feedbackGiven: z.boolean().optional().nullable(),
   currentWorkerStatus: workerComplaintStatusEnum.optional(),
+  isForwarded: z.boolean().optional(),
 
 });
 

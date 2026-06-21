@@ -79,7 +79,8 @@ const Navbar = () => {
 
     // If there are more than 1 teams, reload the window to apply changes across the app
     if (teams.length > 1) {
-      window.location.reload();
+      // we have to redirect to the home page
+      window.location.href = '/';
     }
   };
 

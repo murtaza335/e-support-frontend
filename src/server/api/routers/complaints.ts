@@ -136,7 +136,7 @@ export const complaintsRouter = createTRPCRouter({
         submissionPreference: submissionPreferenceEnum,
         priority: priorityEnum,
         title: z.string().min(1, "Title is required"),
-        device: z.string().min(1, "Device is required"),
+        device: z.string().optional(),
         uploads: z.array(attachmentSchema).optional().default([]),
     })).mutation(async ({ ctx, input }) => {
         const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;

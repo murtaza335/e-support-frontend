@@ -53,10 +53,10 @@ function ResponsePopup({ success, message, userData, onClose }: ResponsePopupPro
     return (
         <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/40 backdrop-blur-sm">
             <div className="relative w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
-                {/* Icon */}
                 <div
-                    className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full ${success ? "bg-emerald-50" : "bg-red-50"
-                        }`}
+                    className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full ${
+                        success ? "bg-emerald-50" : "bg-red-50"
+                    }`}
                 >
                     {success ? (
                         <svg className="h-8 w-8 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -74,20 +74,15 @@ function ResponsePopup({ success, message, userData, onClose }: ResponsePopupPro
                 </h3>
                 <p className="mb-6 text-center text-sm text-gray-500">{message}</p>
 
-                {/* Credentials block */}
                 {success && userData && (
                     <div className="mb-6 rounded-xl border border-gray-200 bg-gray-50 p-4">
                         <div className="space-y-2 text-sm">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                                    Email
-                                </span>
+                                <span className="text-xs font-medium uppercase tracking-wide text-gray-400">Email</span>
                                 <span className="font-mono text-gray-800">{userData.email}</span>
                             </div>
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                                    Password
-                                </span>
+                                <span className="text-xs font-medium uppercase tracking-wide text-gray-400">Password</span>
                                 <span className="font-mono text-gray-800">{userData.temporaryPassword}</span>
                             </div>
                         </div>
@@ -117,10 +112,9 @@ function ResponsePopup({ success, message, userData, onClose }: ResponsePopupPro
 
                 <button
                     onClick={onClose}
-                    className={`w-full rounded-xl py-2.5 text-sm font-medium text-white transition-colors ${success
-                        ? "bg-emerald-500 hover:bg-emerald-600"
-                        : "bg-red-500 hover:bg-red-600"
-                        }`}
+                    className={`w-full rounded-xl py-2.5 text-sm font-medium text-white transition-colors ${
+                        success ? "bg-emerald-500 hover:bg-emerald-600" : "bg-red-500 hover:bg-red-600"
+                    }`}
                 >
                     {success ? "Done" : "Try again"}
                 </button>
@@ -160,10 +154,11 @@ function Input({
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
-                className={`w-full rounded-xl border px-4 py-2.5 text-sm text-gray-800 placeholder-gray-300 outline-none transition-all focus:ring-2 ${error
-                    ? "border-red-300 focus:border-red-400 focus:ring-red-100"
-                    : "border-gray-200 focus:border-indigo-400 focus:ring-indigo-100"
-                    }`}
+                className={`w-full rounded-xl border px-4 py-2.5 text-sm text-gray-800 placeholder-gray-300 outline-none transition-all focus:ring-2 ${
+                    error
+                        ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+                        : "border-gray-200 focus:border-indigo-400 focus:ring-indigo-100"
+                }`}
             />
             {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
         </div>
@@ -188,11 +183,13 @@ function Select({
             <select
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className={`w-full rounded-xl border px-4 py-2.5 text-sm text-gray-800 outline-none transition-all focus:ring-2 ${!value ? "text-gray-300" : ""
-                    } ${error
+                className={`w-full rounded-xl border px-4 py-2.5 text-sm text-gray-800 outline-none transition-all focus:ring-2 ${
+                    !value ? "text-gray-300" : ""
+                } ${
+                    error
                         ? "border-red-300 focus:border-red-400 focus:ring-red-100"
                         : "border-gray-200 focus:border-indigo-400 focus:ring-indigo-100"
-                    }`}
+                }`}
             >
                 {placeholder && (
                     <option value="" disabled>
@@ -210,78 +207,27 @@ function Select({
     );
 }
 
-// ─── Step 1 ───────────────────────────────────────────────────────────────────
+// ─── Main Component ───────────────────────────────────────────────────────────
 
-function StepEmail({
-    email,
-    onChange,
-    onNext,
-}: {
-    email: string;
-    onChange: (v: string) => void;
-    onNext: () => void;
-}) {
-    const [error, setError] = useState("");
-
-    const handleNext = () => {
-        if (!email) return setError("Email is required.");
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-            return setError("Enter a valid email address.");
-        setError("");
-        onNext();
-    };
-
-    return (
-        <div className="space-y-6">
-            <div>
-                <h2 className="text-xl font-semibold text-gray-900">Add a new user</h2>
-                <p className="mt-1 text-sm text-gray-400">
-                    Start with the employee&apos;s email address.
-                </p>
-            </div>
-
-            <div>
-                <Label required>Work email</Label>
-                <Input
-                    type="email"
-                    value={email}
-                    onChange={(v) => {
-                        onChange(v);
-                        if (error) setError("");
-                    }}
-                    placeholder="jane.smith@company.com"
-                    error={error}
-                />
-            </div>
-
-            <button
-                onClick={handleNext}
-                className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800"
-            >
-                Next →
-            </button>
-        </div>
-    );
+interface AddUserModalProps {
+    onClose: () => void;
 }
 
-// ─── Step 2 ───────────────────────────────────────────────────────────────────
-
-function StepDetails({
-    form,
-    onChange,
-    onBack,
-    onSubmit,
-    isLoading,
-}: {
-    form: FormData;
-    onChange: (patch: Partial<FormData>) => void;
-    onBack: () => void;
-    onSubmit: () => void;
-    isLoading: boolean;
-}) {
+export default function AddUserModal({ onClose }: AddUserModalProps) {
+    const utils = api.useUtils();
     const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
 
-    // Fetch teams & locations
+    const [form, setForm] = useState<FormData>({
+        email: "",
+        firstName: "",
+        lastName: "",
+        phone: "",
+        role: "employee",
+    });
+    
+    const [popup, setPopup] = useState<{ success: boolean; message: string; userData?: CreatedUserData } | null>(null);
+
+    // Fetch layout options
     const { data: teamsResponse } = api.teams.getTeams.useQuery();
     const { data: locationsResponse } = api.locations.getLocations.useQuery();
     const teamsData = teamsResponse?.data;
@@ -299,178 +245,6 @@ function StepDetails({
             value: String(l.id),
         })) ?? [];
 
-    const validate = (): boolean => {
-        const e: Partial<Record<keyof FormData, string>> = {};
-        if (!form.firstName.trim()) e.firstName = "Required";
-        if (!form.lastName.trim()) e.lastName = "Required";
-        if (!form.phone.trim()) e.phone = "Required";
-        if (form.role === "manager" && !form.teamId) e.teamId = "Team is required for managers";
-        setErrors(e);
-        return Object.keys(e).length === 0;
-    };
-
-    const handleSubmit = () => {
-        if (validate()) onSubmit();
-    };
-
-
-    return (
-        <div className="space-y-5">
-            {/* Header */}
-            <div>
-                <button
-                    onClick={onBack}
-                    className="mb-3 flex items-center gap-1.5 text-xs font-medium text-gray-400 hover:text-gray-600"
-                >
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                    </svg>
-                    Back
-                </button>
-                <h2 className="text-xl font-semibold text-gray-900">User details</h2>
-                <p className="mt-1 text-sm text-gray-400">
-                    Adding <span className="font-medium text-indigo-600">{form.email}</span>
-                </p>
-            </div>
-
-            {/* Role toggle */}
-            <div className="flex rounded-xl border border-gray-200 bg-gray-50 p-1">
-                {(["employee", "manager"] as Role[]).map((r) => (
-                    <button
-                        key={r}
-                        onClick={() => onChange({ role: r, teamId: undefined, department: undefined, designation: undefined })}
-                        className={`flex-1 rounded-lg py-2 text-sm font-medium capitalize transition-all ${form.role === r
-                            ? "bg-white text-indigo-700 shadow-sm"
-                            : "text-gray-500 hover:text-gray-700"
-                            }`}
-                    >
-                        {r}
-                    </button>
-                ))}
-            </div>
-
-            {/* Common fields */}
-            <div className="grid grid-cols-2 gap-3">
-                <div>
-                    <Label required>First name</Label>
-                    <Input
-                        value={form.firstName}
-                        onChange={(v) => onChange({ firstName: v })}
-                        placeholder="Jane"
-                        error={errors.firstName}
-                    />
-                </div>
-                <div>
-                    <Label required>Last name</Label>
-                    <Input
-                        value={form.lastName}
-                        onChange={(v) => onChange({ lastName: v })}
-                        placeholder="Smith"
-                        error={errors.lastName}
-                    />
-                </div>
-            </div>
-
-            <div>
-                <Label required>Phone</Label>
-                <Input
-                    value={form.phone}
-                    onChange={(v) => onChange({ phone: v })}
-                    placeholder="+92 300 1234567"
-                    error={errors.phone}
-                />
-            </div>
-
-            {/* Manager-only fields */}
-            {form.role === "manager" && (
-                <div>
-                    <Label required>Team</Label>
-                    <Select
-                        value={form.teamId ? String(form.teamId) : ""}
-                        onChange={(v) => onChange({ teamId: v ? Number(v) : undefined })}
-                        options={teamOptions}
-                        placeholder="Select team"
-                        error={errors.teamId}
-                    />
-                </div>
-            )}
-
-            {/* Employee-only fields */}
-            {form.role === "employee" && (
-                <>
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <Label>Location</Label>
-                            <Select
-                                value={form.locationId ? String(form.locationId) : ""}
-                                onChange={(v) => onChange({ locationId: v ? Number(v) : undefined })}
-                                options={locationOptions}
-                                placeholder="Select location"
-                            />
-                        </div>
-                        <div>
-                            <Label>Department</Label>
-                            <Input
-                                value={form.department ?? ""}
-                                onChange={(v) => onChange({ department: v })}
-                                placeholder="HR"
-                            />
-                        </div>
-                        <div>
-                            <Label>Designation</Label>
-                            <Input
-                                value={form.designation ?? ""}
-                                onChange={(v) => onChange({ designation: v })}
-                                placeholder="Lead"
-                            />
-                        </div>
-                    </div>
-                </>
-            )}
-
-            {/* Shared optional */}
-            <div>
-                <Label>Office number</Label>
-                <Input
-                    value={form.officeNumber ?? ""}
-                    onChange={(v) => onChange({ officeNumber: v })}
-                    placeholder="101A"
-                />
-            </div>
-
-            {/* Submit */}
-            <button
-                onClick={handleSubmit}
-                disabled={isLoading}
-                className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-                {isLoading
-                    ? "Creating…"
-                    : `Create ${form.role === "manager" ? "manager" : "employee"}`}
-            </button>
-        </div>
-    );
-}
-
-// ─── Main Component ───────────────────────────────────────────────────────────
-
-interface AddUserModalProps {
-    onClose: () => void;
-}
-
-export default function AddUserModal({ onClose }: AddUserModalProps) {
-    const utils = api.useUtils();
-    const [step, setStep] = useState<1 | 2>(1);
-
-    const [form, setForm] = useState<FormData>({
-        email: "",
-        firstName: "",
-        lastName: "",
-        phone: "",
-        role: "employee",
-    });
-    const [popup, setPopup] = useState<{ success: boolean; message: string; userData?: CreatedUserData } | null>(null);
-
     const addUser = api.adminDash.addUser.useMutation({
         onSuccess: async (res) => {
             setPopup({
@@ -485,9 +259,42 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
         },
     });
 
-    const patch = (p: Partial<FormData>) => setForm((prev) => ({ ...prev, ...p }));
+    const patch = (p: Partial<FormData>) => {
+        setForm((prev) => ({ ...prev, ...p }));
+        // Clean single errors contextually when user fixes them
+        if (Object.keys(errors).length > 0) {
+            const fieldKey = Object.keys(p)[0] as keyof FormData;
+            if (errors[fieldKey]) {
+                setErrors((prev) => {
+                    const clone = { ...prev };
+                    delete clone[fieldKey];
+                    return clone;
+                });
+            }
+        }
+    };
+
+    const validate = (): boolean => {
+        const e: Partial<Record<keyof FormData, string>> = {};
+        
+        if (!form.email.trim()) {
+            e.email = "Email is required";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+            e.email = "Enter a valid email address";
+        }
+        
+        if (!form.firstName.trim()) e.firstName = "Required";
+        if (!form.lastName.trim()) e.lastName = "Required";
+        if (!form.phone.trim()) e.phone = "Required";
+        if (form.role === "manager" && !form.teamId) e.teamId = "Team is required for managers";
+        
+        setErrors(e);
+        return Object.keys(e).length === 0;
+    };
 
     const handleSubmit = () => {
+        if (!validate()) return;
+
         addUser.mutate({
             email: form.email,
             firstName: form.firstName,
@@ -510,34 +317,12 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
     return (
         <>
             {/* Backdrop */}
-            <div
-                className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm"
-                onClick={onClose}
-            />
+            <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm" onClick={onClose} />
 
             {/* Modal */}
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl">
-                    {/* Progress bar */}
-                    <div className="h-1 w-full rounded-t-2xl bg-gray-100">
-                        <div
-                            className="h-full rounded-t-2xl bg-indigo-500 transition-all duration-500"
-                            style={{ width: step === 1 ? "50%" : "100%" }}
-                        />
-                    </div>
-
-                    {/* Step indicator */}
-                    <div className="flex items-center gap-2 px-6 pt-4 text-xs text-gray-400">
-                        <span className={step === 1 ? "font-semibold text-indigo-600" : ""}>
-                            Step 1
-                        </span>
-                        <span>›</span>
-                        <span className={step === 2 ? "font-semibold text-indigo-600" : ""}>
-                            Step 2
-                        </span>
-                    </div>
-
-                    {/* Close */}
+                <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+                    {/* Close Header Button */}
                     <button
                         onClick={onClose}
                         className="absolute right-4 top-4 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
@@ -547,23 +332,144 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                         </svg>
                     </button>
 
-                    {/* Content */}
-                    <div className="p-6">
-                        {step === 1 ? (
-                            <StepEmail
-                                email={form.email}
+                    {/* Header */}
+                    <div className="mb-5">
+                        <h2 className="text-xl font-semibold text-gray-900">Add a new user</h2>
+                        <p className="mt-1 text-sm text-gray-400">Provide account info and assign workspace details.</p>
+                    </div>
+
+                    {/* Main Form Fields Layout */}
+                    <div className="space-y-4">
+                        {/* Role toggle */}
+                        <div>
+                            <Label>Account Role</Label>
+                            <div className="flex rounded-xl border border-gray-200 bg-gray-50 p-1">
+                                {(["employee", "manager"] as Role[]).map((r) => (
+                                    <button
+                                        key={r}
+                                        type="button"
+                                        onClick={() => patch({ role: r, teamId: undefined, department: undefined, designation: undefined, locationId: undefined })}
+                                        className={`flex-1 rounded-lg py-2 text-sm font-medium capitalize transition-all ${
+                                            form.role === r
+                                                ? "bg-white text-indigo-700 shadow-sm"
+                                                : "text-gray-500 hover:text-gray-700"
+                                        }`}
+                                    >
+                                        {r}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Email */}
+                        <div>
+                            <Label required>Work email</Label>
+                            <Input
+                                type="email"
+                                value={form.email}
                                 onChange={(v) => patch({ email: v })}
-                                onNext={() => setStep(2)}
+                                placeholder="jane.smith@company.com"
+                                error={errors.email}
                             />
+                        </div>
+
+                        {/* Name Matrix */}
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <Label required>First name</Label>
+                                <Input
+                                    value={form.firstName}
+                                    onChange={(v) => patch({ firstName: v })}
+                                    placeholder="Jane"
+                                    error={errors.firstName}
+                                />
+                            </div>
+                            <div>
+                                <Label required>Last name</Label>
+                                <Input
+                                    value={form.lastName}
+                                    onChange={(v) => patch({ lastName: v })}
+                                    placeholder="Smith"
+                                    error={errors.lastName}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Phone */}
+                        <div>
+                            <Label required>Phone</Label>
+                            <Input
+                                value={form.phone}
+                                onChange={(v) => patch({ phone: v })}
+                                placeholder="+92 300 1234567"
+                                error={errors.phone}
+                            />
+                        </div>
+
+                        {/* Dynamic Contextual Inputs */}
+                        {form.role === "manager" ? (
+                            <div>
+                                <Label required>Assigned Team</Label>
+                                <Select
+                                    value={form.teamId ? String(form.teamId) : ""}
+                                    onChange={(v) => patch({ teamId: v ? Number(v) : undefined })}
+                                    options={teamOptions}
+                                    placeholder="Select team"
+                                    error={errors.teamId}
+                                />
+                            </div>
                         ) : (
-                            <StepDetails
-                                form={form}
-                                onChange={patch}
-                                onBack={() => setStep(1)}
-                                onSubmit={handleSubmit}
-                                isLoading={addUser.isPending}
-                            />
+                            <>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="col-span-2">
+                                        <Label>Location</Label>
+                                        <Select
+                                            value={form.locationId ? String(form.locationId) : ""}
+                                            onChange={(v) => patch({ locationId: v ? Number(v) : undefined })}
+                                            options={locationOptions}
+                                            placeholder="Select location"
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label>Department</Label>
+                                        <Input
+                                            value={form.department ?? ""}
+                                            onChange={(v) => patch({ department: v })}
+                                            placeholder="HR"
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label>Designation</Label>
+                                        <Input
+                                            value={form.designation ?? ""}
+                                            onChange={(v) => patch({ designation: v })}
+                                            placeholder="Lead"
+                                        />
+                                    </div>
+                                </div>
+                            </>
                         )}
+
+                        {/* Office Number (Shared Optional) */}
+                        <div>
+                            <Label>Office number (Optional)</Label>
+                            <Input
+                                value={form.officeNumber ?? ""}
+                                onChange={(v) => patch({ officeNumber: v })}
+                                placeholder="101A"
+                            />
+                        </div>
+
+                        {/* Actions Submission */}
+                        <div className="pt-2">
+                            <button
+                                onClick={handleSubmit}
+                                disabled={addUser.isPending}
+                                className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {addUser.isPending ? "Creating…" : `Create ${form.role}`}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

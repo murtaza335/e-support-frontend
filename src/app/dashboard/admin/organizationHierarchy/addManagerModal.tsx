@@ -148,7 +148,7 @@ export const AddManagerModal: React.FC<AddManagerModalProps> = ({
                   );
 
                   // 2. Count how many total teams they belong to
-                  const totalAssignedTeams = manager.teams?.length ?? 0;
+                  const totalAssignedTeams = manager.teams?.filter(team => team.status === "active").length ?? 0;
 
                   return (
                     <option
@@ -192,25 +192,30 @@ export const AddManagerModal: React.FC<AddManagerModalProps> = ({
                   Assigned Teams
                 </p>
 
-                {selectedManagerDetails.teams && selectedManagerDetails.teams.length > 0 ? (
+                {/* Filter the teams array first, then check its length */}
+                {selectedManagerDetails.teams &&
+                  selectedManagerDetails.teams.filter((t) => t.status === "active").length > 0 ? (
                   <div className="max-h-[120px] overflow-y-auto space-y-1.5 pr-0.5">
-                    {selectedManagerDetails.teams.map((t) => (
-                      <div
-                        key={t.teamId}
-                        className="flex items-center justify-between rounded border border-slate-100 bg-slate-50/50 px-2.5 py-1.5"
-                      >
-                        <span className="text-xs font-medium text-[#172b4d]">
-                          {t.teamName}
-                        </span>
-                        <span className="text-[11px] font-medium text-[#5e6c84] uppercase">
-                          {t.status}
-                        </span>
-                      </div>
-                    ))}
+                    {/* Map over only the active teams */}
+                    {selectedManagerDetails.teams
+                      .filter((t) => t.status === "active")
+                      .map((t) => (
+                        <div
+                          key={t.teamId}
+                          className="flex items-center justify-between rounded border border-slate-100 bg-slate-50/50 px-2.5 py-1.5"
+                        >
+                          <span className="text-xs font-medium text-[#172b4d]">
+                            {t.teamName}
+                          </span>
+                          <span className="text-[11px] font-medium text-[#5e6c84] uppercase">
+                            {t.status}
+                          </span>
+                        </div>
+                      ))}
                   </div>
                 ) : (
                   <p className="text-xs italic text-slate-400 m-0">
-                    No teams assigned yet.
+                    No active teams assigned yet.
                   </p>
                 )}
               </div>

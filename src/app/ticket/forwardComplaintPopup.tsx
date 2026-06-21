@@ -5,19 +5,30 @@ import { Dialog } from '@headlessui/react';
 import { useRouter } from 'next/navigation';
 import { api } from '~/trpc/react';
 import { Users, X, ShieldCheck, MessageSquare } from 'lucide-react';
-import type { Team } from '~/types/teams/team';
 import { useToast } from '../_components/ToastProvider';
+
+// Local interface representing the updated schema structure
+interface TeamManager {
+  id: string;
+  name: string;
+}
+
+interface Team {
+  id: number;
+  name: string;
+  managers?: (TeamManager | undefined)[];
+}
 
 interface ForwardTeamPopupProps {
   open: boolean;
   setOpen: (value: boolean) => void;
-  complainId: string; // Optional, if you want to use this in the future
+  complainId: string;
   MyTeamId: number | null;
 }
 
 export default function ForwardTeamPopup({ open, setOpen, complainId, MyTeamId }: ForwardTeamPopupProps) {
 
-  const {addToast: _addToast} = useToast();
+  const { addToast: _addToast } = useToast();
   const utils = api.useUtils();
   const router = useRouter();
 
@@ -25,25 +36,20 @@ export default function ForwardTeamPopup({ open, setOpen, complainId, MyTeamId }
   const { data: getTeamsResponse, refetch: _refetchTeams, isLoading: teamsLoading, isError: getTeamsError } = api.teams.getTeams.useQuery(undefined, {
     enabled: open, // Only fetch when the popup is open
   });
-  const teams = getTeamsResponse?.data?.teams ?? [];
+  
+  const teams = (getTeamsResponse?.data?.teams ?? []) as Team[];
 
   // api that triggers when forward complaint button is clicked
   const forwardComplaint = api.complaints.forwardComplainToTeam.useMutation({
     onSuccess: async () => {
-      // Show success toast
       console.log('Complaint forwarded successfully');
       _addToast('Complaint forwarded successfully!', 'success');
-      // Close the popup
-      
-      
-      // Invalidate queries to refresh data
       
       await utils.managerDash.getTeamComplaints.invalidate();
       setOpen(false);
-      // Reset form state
       setSelectedTeam(null);
       setMessage('');
-      // Redirect to manager dashboard
+      
       router.push('/dashboard/manager');
       await utils.complaints.getComplainInfo.invalidate({ id: complainId });
     },
@@ -146,58 +152,68 @@ export default function ForwardTeamPopup({ open, setOpen, complainId, MyTeamId }
             ) : (
               <>
                 <div className="space-y-3 max-h-60 overflow-y-auto custom-scrollbar mb-6">
-                  {/* Only show teams not equal to the user's team id */}
-                  {(teams as Team[])
-                    .filter((team: Team) => Number(team.id) !== Number(MyTeamId))
-                    .map((team: Team, index: number) => (
-                      <div
-                        key={team.id}
-                        onClick={() => !forwardComplaint.isPending && setSelectedTeam(selectedTeam?.id === team.id ? null : team)}
-                        className={`group flex items-center gap-4 p-4 border rounded-xl transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 cursor-pointer ${selectedTeam?.id === team.id
-                            ? 'border-blue-500 bg-blue-50 shadow-md'
-                            : 'border-slate-200 hover:border-blue-300'
-                          } ${forwardComplaint.isPending ? 'opacity-50 pointer-events-none' : ''}`}
-                        style={{ animationDelay: `${index * 100}ms` }}
-                      >
-                        <div className="flex items-center gap-4 flex-1">
-                          <div className="relative shrink-0">
-                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm ${selectedTeam?.id === team.id
-                                ? 'bg-gradient-to-br from-blue-100 to-blue-200'
-                                : 'bg-gradient-to-br from-slate-100 to-slate-200 group-hover:from-blue-100 group-hover:to-blue-200'
-                              }`}>
-                              <Users className={`w-6 h-6 transition-colors duration-300 ${selectedTeam?.id === team.id
-                                  ? 'text-blue-600'
-                                  : 'text-slate-600 group-hover:text-blue-600'
-                                }`} />
-                            </div>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className={`font-medium truncate transition-colors duration-300 ${selectedTeam?.id === team.id
-                                  ? 'text-blue-900'
-                                  : 'text-slate-900 group-hover:text-blue-900'
-                                }`}>
-                                {team.name}
-                              </p>
-                            </div>
-                            <div className="mt-1 flex items-center gap-2 text-sm text-slate-500">
-                              <ShieldCheck className="w-4 h-4" />
-                              <span>Manager: {team.managerName ?? 'No manager assigned'}</span>
-                            </div>
-                          </div>
-                        </div>
+                  {teams
+                    .filter((team) => Number(team.id) !== Number(MyTeamId))
+                    .map((team, index) => {
+                      // Filter out undefined manager objects and construct a string list
+                      const validManagers = team.managers?.filter((m): m is TeamManager => !!m) ?? [];
+                      const managerNamesString = validManagers.map(m => m.name).join(', ');
 
-                        {/* Selection indicator */}
-                        <div className={`w-5 h-5 rounded-full border-2 transition-all duration-200 ${selectedTeam?.id === team.id
-                            ? 'border-blue-500 bg-blue-500'
-                            : 'border-slate-300'
-                          }`}>
-                          {selectedTeam?.id === team.id && (
-                            <div className="w-full h-full rounded-full bg-white scale-50"></div>
-                          )}
+                      return (
+                        <div
+                          key={team.id}
+                          onClick={() => !forwardComplaint.isPending && setSelectedTeam(selectedTeam?.id === team.id ? null : team)}
+                          className={`group flex items-center gap-4 p-4 border rounded-xl transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 cursor-pointer ${selectedTeam?.id === team.id
+                              ? 'border-blue-500 bg-blue-50 shadow-md'
+                              : 'border-slate-200 hover:border-blue-300'
+                            } ${forwardComplaint.isPending ? 'opacity-50 pointer-events-none' : ''}`}
+                          style={{ animationDelay: `${index * 100}ms` }}
+                        >
+                          <div className="flex items-center gap-4 flex-1">
+                            <div className="relative shrink-0">
+                              <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm ${selectedTeam?.id === team.id
+                                  ? 'bg-gradient-to-br from-blue-100 to-blue-200'
+                                  : 'bg-gradient-to-br from-slate-100 to-slate-200 group-hover:from-blue-100 group-hover:to-blue-200'
+                                }`}>
+                                <Users className={`w-6 h-6 transition-colors duration-300 ${selectedTeam?.id === team.id
+                                    ? 'text-blue-600'
+                                    : 'text-slate-600 group-hover:text-blue-600'
+                                  }`} />
+                              </div>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className={`font-medium truncate transition-colors duration-300 ${selectedTeam?.id === team.id
+                                    ? 'text-blue-900'
+                                    : 'text-slate-900 group-hover:text-blue-900'
+                                  }`}>
+                                  {team.name}
+                                </p>
+                              </div>
+                              <div className="mt-1 flex items-center gap-2 text-sm text-slate-500">
+                                <ShieldCheck className="w-4 h-4 shrink-0" />
+                                <span className="truncate">
+                                  {validManagers.length > 0 
+                                    ? `Manager${validManagers.length > 1 ? 's' : ''}: ${managerNamesString}` 
+                                    : 'No managers assigned'
+                                  }
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Selection indicator */}
+                          <div className={`w-5 h-5 rounded-full border-2 transition-all duration-200 ${selectedTeam?.id === team.id
+                              ? 'border-blue-500 bg-blue-500'
+                              : 'border-slate-300'
+                            }`}>
+                            {selectedTeam?.id === team.id && (
+                              <div className="w-full h-full rounded-full bg-white scale-50"></div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
 
                 {/* Message Field */}

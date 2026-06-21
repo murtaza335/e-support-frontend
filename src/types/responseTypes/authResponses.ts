@@ -13,12 +13,17 @@ export const loginDataSchema = z.object({
     lastName: z.string(),
     email: z.string().email(),
     role: userRolesEnum,
-    teamId: z.number().nullable(),
     department: z.string(),
     designation: z.string(),
     locationId: z.number(),
     isCodeGenerated: z.number(),
-  }).optional()
+    teams: z.array(
+      z.object({
+        id: z.number(),
+        name: z.string(),
+      })
+    ).optional(),
+  }).nullable().optional()
 });
 
 export const loginResponseSchema = responseSchema(loginDataSchema);

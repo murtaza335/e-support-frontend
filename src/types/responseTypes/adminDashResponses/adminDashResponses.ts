@@ -50,23 +50,6 @@ export const memberSchema = z.object({
 });
 export type Member = z.infer<typeof memberSchema>;
 
-// "teams": [
-//   {
-//     "id": "number",
-//     "name": "string",
-//     "managers": [
-//       {
-//         "id": "string",
-//         "name": "string",
-//         "email": "string",
-//         "phone": "string",
-//         "picUrl": "string",
-//         "privileges": {}
-//       }
-//     ],
-//     "members": [...]
-//   }
-// ]
 
 export const teamSchema = z.object({
   id: z.number(),
@@ -86,48 +69,7 @@ export const getTeamHierarchyDataSchema = z.object({
 
 export const getTeamHierarchyResponseSchema = responseSchema(getTeamHierarchyDataSchema);
 
-// {
-//   "success": true,
-//   "message": "Manager added to team successfully",
-//   "data": {
-//     "newManager": {
-//       "id": "number",
-//       "teamId": "number",
-//       "managerId": "string",
-//       "assignedAt": "string (ISO Date)"
-//     }
-//   }
-// }
 
-// export const addManagerToTeamDataSchema = responseSchema(z.object({
-//   newManager: z.object({
-//     id: z.number(),
-//     teamId: z.number(),
-//     managerId: z.string(),
-//     assignedAt: z.string().datetime(),
-//   }),
-// }));
-
-// export const addManagerToTeamResponseSchema = responseSchema(addManagerToTeamDataSchema);
-
-// {
-//   "status": 200,
-//   "message": "Managers fetched successfully",
-//   "success": true,
-//   "data": {
-//     "managers": [
-//       {
-//         "id": "uuid-string-here",
-//         "managerName": "John Doe",
-//         "teams": [
-//           { "teamId": 2, "teamName": "Hardware Maintenance", "status": "active" },
-//           { "teamId": 4, "teamName": "Network Admins", "status": "inactive" }
-//         ],
-//         "status": "active"
-//       }
-//     ]
-//   }
-// }
 export const getManagersDataSchema = z.object({
   managers: z.array(z.object({
     id: z.string(),

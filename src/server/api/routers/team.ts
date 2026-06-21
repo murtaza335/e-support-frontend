@@ -40,8 +40,9 @@ export const teamsRouter = createTRPCRouter({
 
 
     // to fetch the worker of a team
+    // we also now have to pass the teamId as optional parameter to get the workers of a specific team, if not provided it will fetch the workers of the team of the logged in user
     getWorkersWhileAssignment: publicProcedure
-        .input(z.object({ complaintId: z.number() }))
+        .input(z.object({ complaintId: z.number(), teamId: z.number().optional().nullable() }))
         .query(async ({ ctx, input }) => {
             const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
             // const res = await fetch(`${BASE_URL}/getWorkers/${input.complaintId}`, {
@@ -58,7 +59,7 @@ export const teamsRouter = createTRPCRouter({
             // return validated;
 
             const validated = await fetchAndValidate(
-                fetch(`${BASE_URL}/getWorkers/${input.complaintId}`, {
+                fetch(`${BASE_URL}/getWorkers/${input.complaintId}${input.teamId ? `?teamId=${input.teamId}` : ''}`, {
                     method: "GET",
                     headers: {
                         Authorization: `Bearer ${ctx.token}`,
@@ -72,9 +73,10 @@ export const teamsRouter = createTRPCRouter({
         }),
 
 
-
+    // now adding teamId as a query parameter to fetch the workers of a specific team, if not provided it will fetch the workers under the logged in manager's all teams
     myTeam: publicProcedure
-        .query(async ({ ctx }) => {
+        .input(z.object({ teamId: z.string().optional().nullable() }))
+        .query(async ({ ctx, input }) => {
             const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
             // const res = await fetch(`${BASE_URL}/myTeam`, {
             //     method: "GET",
@@ -91,7 +93,7 @@ export const teamsRouter = createTRPCRouter({
             // return validated;
 
             const validated = await fetchAndValidate(
-                fetch(`${BASE_URL}/myTeam`, {
+                fetch(`${BASE_URL}/myTeam?${input.teamId ? `teamId=${input.teamId}` : ''}`, {
                     method: "GET",
                     headers: {
                         Authorization: `Bearer ${ctx.token}`,
@@ -326,7 +328,69 @@ export const teamsRouter = createTRPCRouter({
 
             return validated;
         }),
-    // 
+
+
+    // add worker to team 
+
+    addWorkerToTeam: publicProcedure
+        .input(z.object({
+            teamId: z.number(),
+            workerId: z.string(),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/addWorkerToTeam`, {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify(input),
+                }),
+                responseWithoutDataSchema
+            );
+            // console.log("validated response of add worker to team", validated);
+            return validated;
+        }),
+
+//         Route: POST /api/team/removeWorkerFromTeam
+// Auth: requireAuth, requireAdmin
+// Request Body:
+
+
+
+// JSON
+// {
+//   "teamId": "number (required)",
+//   "workerId": "string (required, user UUID)"
+// }
+
+
+
+        // remove worker from team
+        removeWorkerFromTeam: publicProcedure
+        .input(z.object({
+            teamId: z.number(),
+            workerId: z.string(),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/removeWorkerFromTeam`, {
+                    method: "DELETE",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify(input),
+                }),
+                responseWithoutDataSchema
+            );
+            // console.log("validated response of remove worker from team", validated);
+            return validated;
+        }),
+
 
 
 });

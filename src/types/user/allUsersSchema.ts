@@ -56,9 +56,9 @@ export const userSchema = z.object({
   updatedAt: z.string(),
   points: z.number().nullable(),
   teams: z.array(z.object({
-    id: z.number(),
-    name: z.string(),
-  })).optional(),
+    id: z.number().optional(),
+    name: z.string().optional(),
+  })).nullable().optional(),
 });
 
 export const getAllUsersResponseSchema = responseSchema(z.object({

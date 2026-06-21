@@ -60,6 +60,10 @@ export async function fetchAndValidate<
     validated = schema.parse(json);
   } catch (error) {
     if (error instanceof z.ZodError) {
+      console.error(
+        "❌ Schema Validation Failed! Issues:", 
+        util.inspect(error.format(), { depth: null, colors: true })
+      );
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "Invalid response from backend",
