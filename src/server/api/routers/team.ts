@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
-import { getTeamsResponseSchema, getTeamWorkersResponseSchema } from "~/types/responseTypes/teamResponses";
+import { getAllWorkersResponseSchema, getTeamsResponseSchema, getTeamWorkersResponseSchema } from "~/types/responseTypes/teamResponses";
 import { getTeamHierarchyResponseSchema } from "~/types/responseTypes/adminDashResponses/adminDashResponses";
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
 import { getManagersResponseSchema } from "~/types/responseTypes/adminDashResponses/adminDashResponses";
 import { responseWithoutDataSchema } from "~/lib/responseSchema";
 import { getCategoryDetailsResponseSchema } from "~/types/responseTypes/categories";
+import { addUserResponseSchema } from "~/types/responseTypes/userResponses/addUser";
 
 export const teamsRouter = createTRPCRouter({
     // This procedure fetches all teams
@@ -354,22 +355,9 @@ export const teamsRouter = createTRPCRouter({
             return validated;
         }),
 
-//         Route: POST /api/team/removeWorkerFromTeam
-// Auth: requireAuth, requireAdmin
-// Request Body:
 
-
-
-// JSON
-// {
-//   "teamId": "number (required)",
-//   "workerId": "string (required, user UUID)"
-// }
-
-
-
-        // remove worker from team
-        removeWorkerFromTeam: publicProcedure
+    // remove worker from team
+    removeWorkerFromTeam: publicProcedure
         .input(z.object({
             teamId: z.number(),
             workerId: z.string(),
@@ -391,6 +379,50 @@ export const teamsRouter = createTRPCRouter({
             return validated;
         }),
 
+
+    // create new worker
+    createWorker: publicProcedure
+        .input(z.object({
+            email: z.string().email(),
+            firstName: z.string().min(1),
+            lastName: z.string().min(1),
+            phone: z.string().min(1),
+            teamId: z.number().optional(),
+        }))
+        .mutation(async ({ ctx, input }) => {
+
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth`;
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/users/create-worker`, {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify(input),
+                }),
+                addUserResponseSchema
+            );
+            return validated;
+        }),
+
+
+        getAllWorkers: publicProcedure
+        .query(async ({ ctx }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/getAllWorkers`, {
+                    method: "GET",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                }),
+                getAllWorkersResponseSchema
+            );
+            // console.log("validated response of get all workers", validated);
+            return validated;
+        }),
 
 
 });

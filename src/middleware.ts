@@ -34,7 +34,7 @@ export async function middleware(request: NextRequest) {
 
   // ── No refresh token = not logged in at all ──────────────────────────────
   if (!refreshToken) {
-    if (pathname.startsWith('/dashboard') || pathname === '/MyProfile') {
+    if (pathname.startsWith('/dashboard') || pathname === '/MyProfile' || pathname === '/ticket' || pathname === '/' || pathname === '/newTicket') {
       console.log('No refresh token, routing to /signin');
       return NextResponse.redirect(new URL('/signin', request.url));
     }
@@ -147,5 +147,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/', '/signin', '/MyProfile', '/ticket'],
+  matcher: ['/dashboard/:path*', '/', '/signin', '/MyProfile', '/ticket','/newTicket'],
 };

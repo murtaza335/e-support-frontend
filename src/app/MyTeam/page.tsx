@@ -14,7 +14,7 @@ import Loader from '../_components/Loader';
 import Unauthorized from '../_components/unauthorized/unauthorized';
 import { useUserStore } from '~/store/user-metadata-store';
 import { useToast } from '../_components/ToastProvider';
-import { add } from 'date-fns';
+import AddWorkerModal from './addWorker';
 
 /* ==========================================================================
    REUSABLE SUB-COMPONENTS (Inlined for simplicity)
@@ -99,7 +99,6 @@ const EmptyUI = () => (
     </div>
     <p className="text-gray-500 font-medium">No team assignment discovered</p>
     <p className="text-gray-400 text-sm mt-1 max-w-sm mx-auto">
-      You are currently not registered under an active Team. If you believe this is an error, please contact your administrator.
     </p>
   </div>
 );
@@ -132,6 +131,9 @@ export default function MyTeamPage() {
     ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1]
     : undefined;
 
+  // Convert cookie string to number for explicit array matching and type checking
+  const cookieTeamIdNumber = selectedTeamId ? parseInt(selectedTeamId, 10) : undefined;
+
   // 1. Gated API: Only call if user metadata is fully authorized and they have teams assigned
   const { data: getTeamWorkersResponse, isLoading, isError } = api.teams.myTeam.useQuery(
     { teamId: selectedTeamId },
@@ -142,35 +144,29 @@ export default function MyTeamPage() {
 
   const currentTeamIdFromApiResponse = getTeamWorkersResponse?.data?.team?.id;
 
-  // const addWorkerToTeamMutation = api.teams.addWorkerToTeam.useMutation({
-  //   onSuccess: () => {
-  //     utils.teams.myTeam.invalidate();
-  //   }
-  // });
+  // Resolve reliable team contextual id for child layouts
+  const resolvedActiveTeamId = Number(currentTeamIdFromApiResponse ?? cookieTeamIdNumber ?? 0);
 
   const removeWorkerFromTeamMutation = api.teams.removeWorkerFromTeam.useMutation({
     onSuccess: async () => {
-      await utils.teams.myTeam.invalidate();
+
+
       addToast("Worker removed from team successfully.", "success");
+      await utils.teams.myTeam.invalidate();
+      await utils.teams.getAllWorkers.invalidate();
     },
-    onError: (error) => {
-      // here add the toast
+    onError: () => {
       addToast("Error Removing worker from team.", "error");
     },
   });
-
-
-
-  // Convert cookie string to number for explicit array matching
-  const cookieTeamIdNumber = selectedTeamId ? parseInt(selectedTeamId, 10) : undefined;
 
   // Locate matching team metadata name inside the current user's assigned teams array
   const userAssignedTeamName = user?.teams?.find(t => t.id === cookieTeamIdNumber)?.name;
 
   // Fallback priority sequence for UI consistency
   const MyTeam = userAssignedTeamName
-    || (getTeamWorkersResponse?.data?.team && 'name' in getTeamWorkersResponse.data.team ? getTeamWorkersResponse.data.team.name : undefined)
-    || "No Team Assigned";
+    ?? (getTeamWorkersResponse?.data?.team && 'name' in getTeamWorkersResponse.data.team ? getTeamWorkersResponse.data.team.name : undefined)
+    ?? "No Team Assigned";
 
   const { data: userInfo, isLoading: isUserInfoLoading } = api.users.getUserInfo.useQuery(
     { id: selectedUserId ?? '' },
@@ -197,16 +193,6 @@ export default function MyTeamPage() {
     if (status === 'active') return 'bg-green-100 text-green-800 border-green-200';
     if (status === 'busy') return 'bg-amber-100 text-amber-800 border-amber-200';
     return 'bg-red-100 text-red-800 border-red-200';
-  };
-
-  const getRoleColor = (role: string) => {
-    const colors = {
-      admin: 'bg-purple-100 text-purple-800 border-purple-200',
-      manager: 'bg-blue-100 text-blue-800 border-blue-200',
-      employee: 'bg-gray-100 text-gray-800 border-gray-200',
-      worker: 'bg-orange-100 text-orange-800 border-orange-200'
-    };
-    return colors[role as keyof typeof colors] ?? colors.employee;
   };
 
   const getPerformanceLevel = (points: number) => {
@@ -263,14 +249,15 @@ export default function MyTeamPage() {
     return formatDate(updated);
   };
 
-  // Helper handler execution block
   const handleRemoveWorker = async (workerId: string) => {
     const confirmed = window.confirm("Are you sure you want to remove this member from the team?");
     if (!confirmed) return;
-    await removeWorkerFromTeamMutation.mutateAsync({ workerId, teamId: currentTeamIdFromApiResponse! });
-
+    if (!resolvedActiveTeamId) {
+      addToast("Active Context Context Error.", "error");
+      return;
+    }
+    await removeWorkerFromTeamMutation.mutateAsync({ workerId, teamId: resolvedActiveTeamId });
   };
-
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
@@ -301,7 +288,6 @@ export default function MyTeamPage() {
     return <Unauthorized />;
   }
 
-  // 2. Team Structural Evaluation UI Gate
   if (!hasTeams) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4 text-center">
@@ -316,24 +302,13 @@ export default function MyTeamPage() {
     );
   }
 
-  // Calculate statistics safely
   const roleStats = {
     total: workers.length,
     active: workers.filter(w => w.status === 'active').length
   };
 
-  const pointsStats = workers.reduce((acc, worker) => {
-    const points = worker.Points ?? 0;
-    acc.totalPoints += points;
-    acc.averagePoints = workers.length > 0 ? Math.round(acc.totalPoints / workers.length) : 0;
-    acc.highestPoints = Math.max(acc.highestPoints, points);
-    return acc;
-  }, { totalPoints: 0, averagePoints: 0, highestPoints: 0 });
-
-  // Extract managers array safely
   const managersArray = getTeamWorkersResponse?.data?.managers ?? [];
   const hasManagers = managersArray.length > 0;
-  const teamManagersList = hasManagers ? managersArray.map(m => m?.name).join(', ') : '';
 
   return (
     <div className="min-h-screen bg-slate-50/50 pb-16">
@@ -350,11 +325,6 @@ export default function MyTeamPage() {
               <p className="text-sm font-medium text-slate-500 mt-0.5">{MyTeam}</p>
             </div>
           </div>
-          {/* {userRole === 'manager' && (
-            <p className="text-xs font-medium text-slate-400 self-end sm:self-center bg-slate-100 px-3 py-1.5 rounded-md border border-slate-200/50">
-              Manager Control Environment
-            </p>
-          )} */}
         </div>
 
         {/* ==================== ANALYTICS SUMMARY CARDS ==================== */}
@@ -365,31 +335,6 @@ export default function MyTeamPage() {
             icon={<Users className="h-5 w-5 text-blue-600" />}
             className="bg-white border border-slate-200 shadow-sm rounded-xl"
           />
-          {userRole === 'manager' && (
-            <>
-              {/* <StatCard
-                label="Active Duty"
-                value={roleStats.active}
-                icon={<UserCheck className="h-5 w-5 text-emerald-600" />}
-                color="text-emerald-700"
-                className="bg-white border border-slate-200 shadow-sm rounded-xl"
-              /> */}
-              {/* <StatCard
-                label="Accumulated Pool"
-                value={pointsStats.totalPoints}
-                icon={<Award className="h-5 w-5 text-amber-600" />}
-                color="text-amber-700"
-                className="bg-white border border-slate-200 shadow-sm rounded-xl"
-              />
-              <StatCard
-                label="Mean Multiplier"
-                value={pointsStats.averagePoints}
-                icon={<Star className="h-5 w-5 text-indigo-600" />}
-                color="text-indigo-700"
-                className="bg-white border border-slate-200 shadow-sm rounded-xl"
-              /> */}
-            </>
-          )}
         </div>
 
         {/* ==================== MAIN WORKSPACE CARD ==================== */}
@@ -397,7 +342,6 @@ export default function MyTeamPage() {
 
           {/* Workspace Card Header */}
           <div className="border-b border-slate-200 bg-slate-50/70 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            {/* Left Side: Title and Edit Button Alignment Group */}
             <div className="flex items-center gap-3">
               <h2 className="text-base font-semibold text-slate-900">Team Members</h2>
 
@@ -405,8 +349,8 @@ export default function MyTeamPage() {
                 <button
                   onClick={() => setIsEditing(!isEditing)}
                   className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${isEditing
-                      ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
-                      : 'bg-blue-100 text-blue-600 hover:bg-blue-200'
+                    ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                    : 'bg-blue-100 text-blue-600 hover:bg-blue-200'
                     }`}
                 >
                   {isEditing ? (
@@ -424,7 +368,6 @@ export default function MyTeamPage() {
               )}
             </div>
 
-            {/* Right Side: Leadership Context Ribbon */}
             {hasManagers && (
               <div className="flex flex-col gap-0.5 rounded-md border border-slate-200 bg-white p-2.5 text-xs text-slate-600 min-w-[160px]">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -442,17 +385,33 @@ export default function MyTeamPage() {
           </div>
 
           {/* Dynamic List Render Matrix */}
-
+          {/* Dynamic List Render Matrix */}
           <div className="p-6">
             {isLoading ? (
               <LoadingUI />
             ) : isError ? (
               <ErrorUI />
             ) : workers.length === 0 ? (
-              <EmptyUI />
+              /* ==================== UPDATED EMPTY STATE HANDLING ==================== */
+              userRole === 'manager' && isEditing ? (
+                <div className="space-y-3">
+                  <button
+                    onClick={() => setIsAddModalOpen(true)}
+                    className="w-full flex items-center justify-center gap-3 p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50/50 hover:bg-blue-50/30 transition-all group duration-200"
+                  >
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-slate-200 group-hover:border-blue-200 shadow-xs transition-colors">
+                      <span className="text-xl font-semibold text-slate-400 group-hover:text-blue-500">+</span>
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-semibold text-slate-600 group-hover:text-blue-600">Add Team Member</p>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <EmptyUI />
+              )
+              /* ====================================================================== */
             ) : (
-
-
               <div className="space-y-3">
 
                 {userRole === 'manager' && isEditing && (
@@ -465,12 +424,12 @@ export default function MyTeamPage() {
                     </div>
                     <div className="text-left">
                       <p className="text-sm font-semibold text-slate-600 group-hover:text-blue-600">Add Team Member</p>
-                      {/* <p className="text-xs text-slate-400 mt-0.5">Assign an available worker to this operational team environment</p> */}
                     </div>
                   </button>
                 )}
 
                 {workers.map(member => {
+                  // ... rest of your mapping code remains exactly the same
                   const points = member.Points ?? 0;
                   const performance = getPerformanceLevel(points);
                   const compactDisplay = getCompactPointsDisplay(points);
@@ -484,10 +443,8 @@ export default function MyTeamPage() {
                         : 'border-slate-200 hover:border-slate-300 hover:shadow-sm bg-white'
                         }`}
                     >
-                      {/* Member Summary Row Block */}
                       <div
                         onClick={() => {
-                          // Prevent expanding/collapsing nodes if the manager is trying to edit/delete
                           if (userRole === 'manager' && !isEditing) {
                             toggleMemberExpansion(member.workerId, member.workerUserId);
                           }
@@ -496,7 +453,6 @@ export default function MyTeamPage() {
                           }`}
                       >
                         <div className="flex items-center gap-4 min-w-0">
-                          {/* Avatar Wrapper Panel */}
                           <div className="relative shrink-0">
                             {userInfo?.data?.picUrl && isExpanded ? (
                               <Image
@@ -520,7 +476,6 @@ export default function MyTeamPage() {
                               }`} />
                           </div>
 
-                          {/* Text and Status Segment */}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                               <h3 className="text-sm font-semibold text-slate-900 truncate">{member.workerName}</h3>
@@ -532,24 +487,19 @@ export default function MyTeamPage() {
                           </div>
                         </div>
 
-                        {/* Right Hand Control Panel */}
                         <div className="flex items-center gap-3 shrink-0">
-
-                          {/* CONDITIONAL ACTION GROUP FOR REMOVAL OPERATION */}
                           {userRole === 'manager' && isEditing ? (
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation(); // Stop row clicks triggering unintended selection
-                                handleRemoveWorker(String(member.workerId));
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                await handleRemoveWorker(String(member.workerId));
                               }}
-                              // disabled={removeWorkerMutation.isPending}
                               className="flex items-center justify-center h-8 w-8 rounded-md bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 hover:text-rose-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                               title="Remove from Team"
                             >
                               <UserMinus className="h-4 w-4" />
                             </button>
                           ) : (
-                            // Default View (Show points pill when not editing)
                             (!isExpanded || userRole !== 'manager') && (
                               <div className={`${compactDisplay.className} text-xs font-medium px-2.5 py-1`}>
                                 {compactDisplay.content}
@@ -569,7 +519,7 @@ export default function MyTeamPage() {
                         </div>
                       </div>
 
-                      {/* ==================== REFINE DETAILS VIEW ==================== */}
+                      {/* Details Expanded Area */}
                       {isExpanded && userRole === 'manager' && !isEditing && (
                         <div className="border-t border-slate-200 bg-white p-5 rounded-b-xl">
                           {isUserInfoLoading ? (
@@ -579,8 +529,6 @@ export default function MyTeamPage() {
                             </div>
                           ) : userInfo?.data ? (
                             <div className="grid gap-6 lg:grid-cols-12 items-start">
-
-                              {/* Performance Graphics Segment */}
                               <div className="lg:col-span-5 space-y-5">
                                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                                   <div className="flex items-center gap-2">
@@ -613,49 +561,34 @@ export default function MyTeamPage() {
                                         style={{ width: `${Math.min((points / 100) * 100, 100)}%` }}
                                       ></div>
                                     </div>
-                                    <div className="flex justify-between text-xs text-slate-400 font-medium">
-                                      <span>Base Threshold</span>
-                                      <span>Progress Limit (100 Max)</span>
-                                    </div>
                                   </div>
                                 </div>
                               </div>
 
-                              {/* FLAT CORE METADATA GRID PANEL */}
                               <div className="lg:col-span-7 space-y-4">
                                 <div className="divide-y divide-slate-100 border-b border-slate-100 pb-2">
                                   <div className="flex py-3 text-sm">
                                     <span className="w-1/3 font-medium text-slate-400">Full Name</span>
                                     <span className="w-2/3 font-semibold text-slate-800">{userInfo.data.firstName} {userInfo.data.lastName}</span>
                                   </div>
-
                                   <div className="flex py-3 text-sm">
                                     <span className="w-1/3 font-medium text-slate-400">Email Address</span>
                                     <span className="w-2/3 font-medium text-slate-700 truncate">{userInfo.data.email}</span>
                                   </div>
-
                                   <div className="flex py-3 text-sm">
                                     <span className="w-1/3 font-medium text-slate-400">Contact</span>
                                     <span className="w-2/3 font-medium text-slate-700">{userInfo.data.phone ?? 'Unspecified'}</span>
                                   </div>
-
                                   <div className="flex py-3 text-sm">
                                     <span className="w-1/3 font-medium text-slate-400">Onboarding</span>
                                     <span className="w-2/3 font-medium text-slate-700">{formatDate(new Date(userInfo.data.createdAt))}</span>
                                   </div>
-
                                   <div className="flex py-3 text-sm">
                                     <span className="w-1/3 font-medium text-slate-400">Last Updated</span>
                                     <span className="w-2/3 font-medium text-slate-700">{formatLastUpdated(new Date(userInfo.data.updatedAt))}</span>
                                   </div>
-
-                                  <div className="flex py-3 text-sm">
-                                    <span className="w-1/3 font-medium text-slate-400">Performance</span>
-                                    <span className={`w-2/3 font-semibold ${performance.color}`}>{performance.level}</span>
-                                  </div>
                                 </div>
                               </div>
-
                             </div>
                           ) : (
                             <p className="p-2 text-xs font-medium text-slate-400 italic">
@@ -667,13 +600,18 @@ export default function MyTeamPage() {
                     </div>
                   );
                 })}
-
               </div>
             )}
           </div>
-
-
         </div>
+
+        {/* Modal Layer Trigger Injection */}
+        {isAddModalOpen && (
+          <AddWorkerModal
+            teamId={resolvedActiveTeamId}
+            onClose={() => setIsAddModalOpen(false)}
+          />
+        )}
       </div>
     </div>
   );

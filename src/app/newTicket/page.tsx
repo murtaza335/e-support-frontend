@@ -8,9 +8,7 @@ import { uploadAttachment } from '~/utils/complaintAttachmentsUpload';
 import { useToast } from '../_components/ToastProvider';
 import type { IssueOption } from '~/types/categories/issueOptions';
 import type { SubCategory } from '~/types/categories/subCategory';
-import { useUser } from '@clerk/nextjs';
 import Loader from '~/app/_components/Loader';
-import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
 import { useUserMetadata, useUserStore } from '~/store/user-metadata-store';
 
 
@@ -109,9 +107,6 @@ export default function ComplaintForm() {
       <Loader />
       <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
     </div>;
-  }
-  if (isLoaded && !isSignedIn) {
-    return <LoginRequired />;
   }
 
   const handleBack = () => {

@@ -1,34 +1,33 @@
 import { getComplainsWorkerResponseSchema } from "~/types/responseTypes/dashReponseTypes";
 import { createTRPCRouter, publicProcedure } from "../trpc";
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
+import { z } from "zod";
 
 export const workerDashRouter = createTRPCRouter({
   // Define your procedures here
 
-  getWorkerTickets: publicProcedure.query(async ({ ctx }) => {
+  getWorkerTickets: publicProcedure
+  .input(z.object({ teamId: z.string().optional().nullable() }))
+  .query(async ({ ctx, input }) => {
     const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/dash`;
-    // const res = await fetch(`${BASE_URL}/getComplainsWorker`, { 
-    //     headers: {
-    //         Authorization: `Bearer ${ctx.token}`,
-    //     },
-    // });
 
-    // const data = await res.json() as unknown;
-    // console.log("raw response", data);
-    // const validated = getComplainsWorkerResponseSchema.parse(data);
-    // return validated;
+    // Append the teamId to the query params if it exists
+    const url = input.teamId 
+      ? `${BASE_URL}/getComplainsWorker?teamId=${input.teamId}`
+      : `${BASE_URL}/getComplainsWorker`;
 
     const validated = await fetchAndValidate(
-        fetch(`${BASE_URL}/getComplainsWorker`, {
-            headers: {
-                Authorization: `Bearer ${ctx.token}`,
-            },
-        }),
-        getComplainsWorkerResponseSchema
+      fetch(url, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${ctx.token}`,
+        },
+      }),
+      getComplainsWorkerResponseSchema
     );
-    // console.log("validated response", validated);
+
     return validated;
-    }),
+  }),
 });
 
 

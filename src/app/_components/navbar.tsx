@@ -11,7 +11,7 @@ const getCookie = (name: string) => {
   if (typeof document === 'undefined') return null;
   const value = `; ${document.cookie}`;
   const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
+  if (parts.length === 2) return parts.pop()?.split(';').shift() ?? null;
   return null;
 };
 
@@ -31,7 +31,7 @@ const Navbar = () => {
 
   // Extract user details safely
   const user = metadata?.user;
-  const teams = user?.teams || [];
+  const teams = user?.teams ?? [];
   const showTeamSwitcher = user && (user.role === 'worker' || user.role === 'manager') && teams.length > 0;
 
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
@@ -65,7 +65,7 @@ const Navbar = () => {
   }, [showTeamSwitcher, teams]);
 
   // Find the currently active team object safely
-  const currentTeam = teams.find(t => String(t.id) === selectedTeamId) || teams[0];
+  const currentTeam = teams.find(t => String(t.id) === selectedTeamId) ?? teams[0];
 
   const handleTeamSelect = (teamId: string) => {
     if (teamId === selectedTeamId) {

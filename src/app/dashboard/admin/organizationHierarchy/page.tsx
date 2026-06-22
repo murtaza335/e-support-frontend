@@ -20,6 +20,7 @@ import { useRouter } from 'next/navigation';
 import { useUserStore } from '~/store/user-metadata-store';
 import { useToast } from '~/app/_components/ToastProvider';
 import { TeamFormModal } from './createTeamModal';
+import type { SubCategory } from '~/types/categories/subCategory';
 
 export interface AvailableManager {
   id: number;
@@ -120,8 +121,10 @@ const TeamManagementDashboard: React.FC = () => {
 
   const massUpsertMutation = api.teams.massUpsertSubCategories.useMutation({
     onSuccess: async () => {
-      await utils.teams.getTeamHierarchy.invalidate();
+
       addToast('Team configuration saved successfully.', 'success');
+      await utils.teams.getTeamHierarchy.invalidate();
+      await utils.teams.getCategoryDetails.invalidate({ categoryId: scopedTeam?.id ?? 0 });
       closeScopeDrawer();
     },
     onError: () => {
@@ -159,10 +162,10 @@ const TeamManagementDashboard: React.FC = () => {
     if (!categoryDetailsQuery.data) return;
 
     const raw = categoryDetailsQuery.data?.data?.subCategories ?? [];
-    const draft: DraftSubCategory[] = raw.map((sub: any) => ({
+    const draft: DraftSubCategory[] = raw.map((sub: { id: number; name: string; issueOptions: { id: number; name: string }[] }) => ({
       id: sub.id,
       name: sub.name,
-      issueOptions: (sub.issueOptions ?? []).map((opt: any) => ({
+      issueOptions: (sub.issueOptions ?? []).map((opt: { id: number; name: string }) => ({
         id: opt.id,
         name: opt.name,
       })),
@@ -198,7 +201,11 @@ const TeamManagementDashboard: React.FC = () => {
   const toggleTeamExpansion = (teamId: number) => {
     setExpandedTeams((prev) => {
       const next = new Set(prev);
-      next.has(teamId) ? next.delete(teamId) : next.add(teamId);
+      if (next.has(teamId)) {
+        next.delete(teamId);
+      } else {
+        next.add(teamId);
+      }
       return next;
     });
   };
@@ -246,11 +253,11 @@ const TeamManagementDashboard: React.FC = () => {
         i !== subIdx
           ? sub
           : {
-              ...sub,
-              issueOptions: sub.issueOptions.map((opt, j) =>
-                j === issIdx ? { ...opt, name: value } : opt
-              ),
-            }
+            ...sub,
+            issueOptions: sub.issueOptions.map((opt, j) =>
+              j === issIdx ? { ...opt, name: value } : opt
+            ),
+          }
       )
     );
   };
@@ -362,17 +369,15 @@ const TeamManagementDashboard: React.FC = () => {
             return (
               <div
                 key={team.id}
-                className={`bg-white border rounded transition-all duration-150 overflow-hidden ${
-                  isExpanded
+                className={`bg-white border rounded transition-all duration-150 overflow-hidden ${isExpanded
                     ? 'border-slate-300 shadow-md'
                     : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
-                }`}
+                  }`}
               >
                 {/* Row */}
                 <div
-                  className={`flex flex-col md:flex-row md:items-center px-4 py-3.5 cursor-pointer gap-4 select-none transition-colors ${
-                    isExpanded ? 'bg-slate-50/50' : 'hover:bg-slate-50/30'
-                  }`}
+                  className={`flex flex-col md:flex-row md:items-center px-4 py-3.5 cursor-pointer gap-4 select-none transition-colors ${isExpanded ? 'bg-slate-50/50' : 'hover:bg-slate-50/30'
+                    }`}
                   onClick={() => toggleTeamExpansion(team.id)}
                 >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -412,11 +417,10 @@ const TeamManagementDashboard: React.FC = () => {
 
                     <div className="flex items-center gap-2">
                       <button
-                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition-all ${
-                          isEditingManagers
+                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition-all ${isEditingManagers
                             ? 'bg-[#0052cc] text-white border-[#0052cc] hover:bg-[#0747a6]'
                             : 'bg-white text-[#42526e] border-slate-200 hover:bg-slate-50 hover:border-slate-300'
-                        }`}
+                          }`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setEditingManagersTeamId(isEditingManagers ? null : team.id);
@@ -642,9 +646,8 @@ const TeamManagementDashboard: React.FC = () => {
 
       {/* Drawer panel */}
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:max-w-md md:max-w-lg bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out flex flex-col border-l border-slate-200 ${
-          isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
+        className={`fixed top-0 right-0 h-full w-full sm:max-w-md md:max-w-lg bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out flex flex-col border-l border-slate-200 ${isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
       >
         {/* Drawer header */}
         <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
