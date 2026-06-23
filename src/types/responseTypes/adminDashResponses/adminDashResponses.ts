@@ -55,6 +55,7 @@ export const teamSchema = z.object({
   id: z.number(),
   name: z.string(),
   description: z.string(),
+  categoryId: z.number(),
   createdDate: z.string().date(),
   managers: z.array(managerSchema).nullable(),
   members: z.array(memberSchema),

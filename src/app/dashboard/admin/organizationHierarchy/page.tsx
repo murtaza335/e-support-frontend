@@ -111,7 +111,7 @@ const TeamManagementDashboard: React.FC = () => {
   const managers: Manager[] = teamsData.flatMap((team) => team.managers ?? []);
 
   const categoryDetailsQuery = api.teams.getCategoryDetails.useQuery(
-    { categoryId: scopedTeam?.id ?? 0 },
+    { categoryId: scopedTeam?.categoryId ?? 0 },
     {
       enabled: isDrawerOpen && !!scopedTeam,
       // Don't cache stale data across different teams
@@ -124,7 +124,7 @@ const TeamManagementDashboard: React.FC = () => {
 
       addToast('Team configuration saved successfully.', 'success');
       await utils.teams.getTeamHierarchy.invalidate();
-      await utils.teams.getCategoryDetails.invalidate({ categoryId: scopedTeam?.id ?? 0 });
+      await utils.teams.getCategoryDetails.invalidate({ categoryId: scopedTeam?.categoryId ?? 0 });
       closeScopeDrawer();
     },
     onError: () => {
