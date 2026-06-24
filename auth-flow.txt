@@ -1,0 +1,83 @@
+========================================================================
+           NUST ICT SUPPORT SYSTEM - SECURE AUTHENTICATION FLOW
+========================================================================
+Architectural Pattern: Hybrid SSR / Edge Middleware Auth Session Persistence
+Stack Frameworks: Next.js App Router (v14/v15), tRPC, Drizzle ORM, Zustand
+Primary Token Mechanism: HttpOnly Refresh Token + Short-Lived In-Memory Access Token
+
+------------------------------------------------------------------------
+1. HIGH-LEVEL ARCHITECTURAL FLOW OVERVIEW
+------------------------------------------------------------------------
+When a user refreshes or initialises the web platform, the application follows 
+a strict 4-stage processing timeline before anything renders on screen:
+
+  [STAGE 1: Edge Router] Browser issues request -> Next.js Middleware runs
+  [STAGE 2: Token Swap] Middleware extracts HttpOnly Cookie -> Backend Refreshes Session
+  [STAGE 3: Context Setup] Layout reads Middleware Headers -> Builds tRPC Context
+  [STAGE 4: Paint Tree] Zustand Store sets metadata synchronously -> UI renders with Auth
+
+This architecture ensures a single network hop, absolute security against 
+Cross-Site Scripting (XSS) session theft, and completely eliminates client-side 
+loading flashes or layout shifts (CLS).
+
+------------------------------------------------------------------------
+2. DETAILED STEP-BY-STEP TECHNICAL BREAKDOWN
+------------------------------------------------------------------------
+
+STEP 1: EDGE MIDDLEWARE INTERCEPTION (middleware.ts)
+----------------------------------------------------
+- The user requests an app route (e.g. `/dashboard`).
+- Middleware reads the native HttpOnly cookie named `refreshToken`.
+- SECURITY GATE: If the token is missing and the user tries to load a path matching 
+  `/dashboard/*`, middleware issues an instant HTTP 307 Redirect to `/login`.
+- If the token exists, middleware performs a server-to-server `fetch` call 
+  to the Express Backend endpoint (`/api/auth/refresh`).
+- PERFORMANCE FIX: The fetch utilizes `cache: 'no-store'` to explicitly bypass Next.js 
+  shared server caching mechanics, neutralizing multi-user token leaks.
+- Backend responds with updated User profile info and a fresh client `accessToken`.
+- Middleware maps these items directly onto the incoming Request Headers as 
+  `x-user-data` and `x-access-token`.
+
+STEP 2: SERVER-SIDE TRPC CONTEXT POPULATION (src/server/api/trpc.ts)
+--------------------------------------------------------------------
+- `RootLayout` invokes `createTRPCContext()`.
+- Instead of hitting the database or hitting the external backend a second time, 
+  the context uses `headers()` from `next/headers` to read `x-user-data` and `x-access-token`.
+- The stringified JSON is parsed and safely returned down the execution pipeline 
+  as `ctx.user` and `ctx.token`.
+
+STEP 3: THE COMPONENT CALLER (app/layout.tsx)
+---------------------------------------------
+- Inside the layout, an isolated Server-Side Caller is generated using 
+  `appRouter.createCaller(ctx)`.
+- It executes `caller.users.getUserMetadata()`.
+- The router checks the tRPC context variables and outputs a cleanly structured 
+  `userMetadata` object matching the frontend TypeScript typing expectations.
+
+STEP 4: SYNCHRONOUS ZUSTAND HYDRATION (UserStoreHydrator.tsx)
+-------------------------------------------------------------
+- The layout passes the parsed payload down to the `<UserStoreHydrator>` component wrapper.
+- The hydrator marks its initialization phase using a local React `useRef(false)` checkpoint.
+- CRITICAL TIMING FIX: Instead of placing state mutations inside a deferred client-side 
+  `useEffect` lifecycle hook, the hydrator invokes `useUserStore.setState()` 
+  synchronously on its very first execution pass.
+- Zustand is fully hydrated before Next.js compiles the HTML tree, providing 
+  uninterrupted access to custom hooks such as `useIsAdmin()` or `useIsSignedIn()` 
+  from the millisecond the application mounts.
+
+------------------------------------------------------------------------
+3. PRODUCTION CHECKLIST FOR CORRESPONDING TEAMS
+------------------------------------------------------------------------
+[ ] COOKIE NAMING CONVENTION: Ensure the Express backend `res.cookie()` 
+    configuration key explicitly matches the target string `'refreshToken'`.
+[ ] REFRESH TOKEN LIFETIME: Ensure the backend token payload expires on 
+    a longer cycle (e.g. 7 Days) than the ephemeral client access token (15 Mins).
+[ ] CORS POLICIES: Verify that your backend explicitly authorises your Next.js 
+    domain origin and sets `Access-Control-Allow-Credentials: true`.
+[ ] CLIENT SIDE DRIFT: Implement an Axios or Fetch network link interceptor 
+    to seamlessly handle background `401 Unauthorized` token renewals 
+    if a session surpasses 15 minutes without an explicit hard-page reload.
+
+========================================================================
+[END DOCUMENTATION FILE]
+========================================================================

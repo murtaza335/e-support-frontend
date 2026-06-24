@@ -12,6 +12,7 @@ import Image from 'next/image';
 import Loader from '../_components/Loader';
 import LoginRequired from '../_components/unauthorized/loginToContinue';
 import Unauthorized from '../_components/unauthorized/unauthorized';
+import { useUserStore } from '~/store/user-metadata-store';
 
 // profile loading skeleton
 // Add this component before the return statement in MyProfilePage
@@ -83,8 +84,13 @@ const ProfileSkeleton = () => (
 
 export default function MyProfilePage() {
   const router = useRouter();
-  const { isLoaded, isSignedIn, user } = useUser();
-  const userRole = user?.publicMetadata.role ?? 'user'; // Default to 'user' if role is not set
+  // const { isLoaded, isSignedIn, user } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
+  
+  const userRole = user?.role ?? 'user'; // Default to 'user' if role is not set
 
   // fetching the user info for the profile page
   const { data: userInfo, isLoading, isError, refetch } = api.users.getMyInfo.useQuery(undefined, {
@@ -120,7 +126,7 @@ export default function MyProfilePage() {
     )
   }
 
-  if (user.publicMetadata?.role !== 'manager' && user.publicMetadata?.role !== 'employee' && user.publicMetadata?.role !== 'worker' && user.publicMetadata?.role !== 'admin') {
+  if (user.role !== 'manager' && user.role !== 'employee' && user.role !== 'worker' && user.role !== 'admin') {
     return <Unauthorized />
   }
 

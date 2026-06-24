@@ -2,14 +2,15 @@
 
 import React, { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Calendar, FileText, CheckCircle, XCircle, RotateCcw, User, Clock, type LucideIcon } from 'lucide-react';
+import { FileText, CheckCircle, XCircle, RotateCcw, User, Clock, type LucideIcon } from 'lucide-react';
 import { api } from '~/trpc/react';
 import Loader from '~/app/_components/Loader';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
-import LoginRequired from '~/app/_components/unauthorized/loginToContinue';
-import { useUser } from "@clerk/nextjs";
+import { useUserStore } from '~/store/user-metadata-store';
 import { DateRangeFilter } from '~/app/_components/dateRangeFilter';
 import StatusHeader from '~/app/_components/statusHeader';
+import { useRouter } from 'next/navigation';
+
 
 // Types
 interface StatCardProps {
@@ -76,16 +77,32 @@ const ChartSkeleton: React.FC = () => (
   </div>
 );
 
+const getDefaultDateRange = () => {
+  const today = new Date();
+  const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+  return {
+    startDate: thirtyDaysAgo.toISOString().split('T')[0] ?? '',
+    endDate: today.toISOString().split('T')[0] ?? '',
+  };
+};
+
 // main admin dashboard component
 const AdminDashboard: React.FC = () => {
 
 
   //   this verifies if the user has the right permissions to access this page
-  const { user, isLoaded, isSignedIn } = useUser();
+  // const { user, isLoaded, isSignedIn } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isAdmin = useUserStore((state) => state.isAdmin());
 
+  const user = metadata?.user;
+  console.log("user metadata in admin dashboard: ", user);
+
+  const router = useRouter();
   // state for date range filter
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState(() => getDefaultDateRange().startDate);
+  const [endDate, setEndDate] = useState(() => getDefaultDateRange().endDate);
   const [dateError, setDateError] = useState<string | null>(null);
   const [selectedQuickFilter, setSelectedQuickFilter] = useState<string>('30days');
 
@@ -104,6 +121,11 @@ const AdminDashboard: React.FC = () => {
     initializeDates();
   }, []);
 
+  useEffect(() => {
+    if (isLoaded && !metadata) {
+      router.push('/signin');
+    }
+  }, [isLoaded, metadata]);
 
   // api for the overall stats : this api is feching all the data to display on the admin dashboard
   const {
@@ -188,31 +210,30 @@ const AdminDashboard: React.FC = () => {
       value: stat.value
     }));
 
-  // below 3 if's are used to handle the loading state, unauthorized access, and user role verification
-  // and the same is being used in all the dashboard pages
+
+
+  // 1. Still hydrating — show spinner
   if (!isLoaded) {
-    return <div className="flex min-h-screen items-center justify-center">
-      <Loader />
-      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
-    </div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+        <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+      </div>
+    );
   }
-  if (isLoaded && !isSignedIn) {
-    return <LoginRequired />;
-  }
-  if (user.publicMetadata.role !== 'admin') {
+
+  // 3. Loaded, has user, wrong role
+  if (isLoaded && metadata && !isAdmin) {
     return <Unauthorized />;
   }
 
-  // in case of error while fetching the data
+  // 4. Error fetching page data
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <p className="text-red-500 font-semibold">Error: {error.message}</p>
-          <button
-            onClick={() => refetch()}
-            className="mt-2 px-4 py-2 bg-blue-600 text-white rounded"
-          >
+          <button onClick={() => refetch()} className="mt-2 px-4 py-2 bg-blue-600 text-white rounded">
             Retry
           </button>
         </div>

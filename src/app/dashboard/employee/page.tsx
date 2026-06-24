@@ -9,10 +9,9 @@ import Loader from '~/app/_components/Loader';
 import { api } from '~/trpc/react';
 import SecurityCodeHandler from "~/app/_components/securityCodes/SecurityCodesPopupHandler";
 import TicketsOnDash from "~/app/_components/tickets/TicketsOnDash";
-import { useUser } from "@clerk/nextjs";
-import LoginRequired from "~/app/_components/unauthorized/loginToContinue";
 import Unauthorized from "~/app/_components/unauthorized/unauthorized";
 import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
+import { useUserStore } from "~/store/user-metadata-store";
 
 export default function EmployeePage() {
   const { showModal, setShowModal, isError, codes, retry,
@@ -23,8 +22,12 @@ export default function EmployeePage() {
   // here we will make an api call to get the complaints created by the employee
   const { data: tickets, isLoading: ticketsLoading, error: ticketsError } = api.dash.getComplainsEmp.useQuery();
 
-  //   this verifies if the user has the right permissions to access this page
-  const { user, isLoaded, isSignedIn } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
+  const isEmployee = useUserStore((state) => state.isEmployee());
+  
 
 
   // useeffect to redirect if not signed in: will run once the clerk is loaded completely
@@ -57,7 +60,7 @@ export default function EmployeePage() {
     )
   }
 
-  if (user.publicMetadata?.role !== 'employee') {
+  if (isEmployee === false) {
     return <Unauthorized />
   }
 

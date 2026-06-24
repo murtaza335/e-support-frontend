@@ -2,6 +2,43 @@ import { z } from 'zod';
 import { userRolesEnum } from '../enums';
 import { responseSchema } from '~/lib/responseSchema';
 
+// {
+//   "message": "Users fetched successfully",
+//   "success": true,
+//   "data": {
+//     "users": [
+//       {
+//         "id": "string",
+//         "firstName": "string",
+//         "lastName": "string",
+//         "email": "string",
+//         "picUrl": "string",
+//         "officeNumber": "string",
+//         "department": "string",
+//         "designation": "string",
+//         "phone": "string",
+//         "locationName": "string",
+//         "role": "string",
+//         "codesGenerated": 0,
+//         "createdAt": "string (ISO)",
+//         "updatedAt": "string (ISO)",
+//         "teams": [
+//           {
+//             "id": 1,
+//             "name": "ICT Support"
+//           },
+//           {
+//             "id": 3,
+//             "name": "Hardware Maintenance"
+//           }
+//         ],
+//         "points": 15
+//       }
+//     ]
+//   }
+// }
+
+
 export const userSchema = z.object({
   id: z.string(),
   firstName: z.string(),
@@ -14,12 +51,14 @@ export const userSchema = z.object({
   phone: z.string(),
   locationName: z.string().optional(),
   role: userRolesEnum,
-  is_approved: z.number().transform((val) => val === 1), // Convert 1/0 to boolean
   codesGenerated: z.number().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  teamName: z.string().optional().nullable(),
-  points: z.number().optional().default(0).nullable(),
+  points: z.number().nullable(),
+  teams: z.array(z.object({
+    id: z.number().optional(),
+    name: z.string().optional(),
+  })).nullable().optional(),
 });
 
 export const getAllUsersResponseSchema = responseSchema(z.object({

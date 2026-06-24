@@ -5,41 +5,181 @@ import { useRouter } from 'next/navigation';
 import { api } from '~/trpc/react';
 import Image from 'next/image';
 import {
-  Users, UserCheck, Mail, Phone, Calendar, Badge,
-  ChevronDown, ChevronUp, Clock, User, Award, Star,
-  TrendingUp, Target, BarChart3
+  Users,
+  ChevronDown, ChevronUp, UserMinus, User, Award, Star, Check,
+  TrendingUp, Target, BarChart3, Edit
 } from 'lucide-react';
 import type { TeamWorker } from '~/types/teams/teamWorker';
-import { StatCard, InfoBlock, LoadingUI, ErrorUI, EmptyUI } from './reusableCompos';
-import { useUser } from '@clerk/nextjs';
 import Loader from '../_components/Loader';
-import LoginRequired from '../_components/unauthorized/loginToContinue';
 import Unauthorized from '../_components/unauthorized/unauthorized';
+import { useUserStore } from '~/store/user-metadata-store';
+import { useToast } from '../_components/ToastProvider';
+import AddWorkerModal from './addWorker';
+
+/* ==========================================================================
+   REUSABLE SUB-COMPONENTS (Inlined for simplicity)
+   ========================================================================== */
+
+interface StatCardProps {
+  label: string;
+  value: string | number;
+  icon: React.ReactNode;
+  color?: string;
+  className?: string;
+}
+
+const StatCard = ({
+  label,
+  value,
+  icon,
+  color = 'text-gray-900',
+  className = ''
+}: StatCardProps) => (
+  <div className={`bg-white p-4 rounded-lg shadow-sm border border-gray-200 ${className}`}>
+    <div className="flex items-center justify-between">
+      <div className="min-w-0">
+        <p className="text-sm text-gray-500 truncate">{label}</p>
+        <p className={`text-2xl font-bold ${color}`}>{value}</p>
+      </div>
+      <div className="shrink-0 ml-2">
+        {icon}
+      </div>
+    </div>
+  </div>
+);
+
+interface InfoBlockProps {
+  icon: React.ElementType;
+  label: string;
+  value?: string | number | null;
+  className?: string;
+}
+
+const InfoBlock = ({
+  icon: Icon,
+  label,
+  value,
+  className = ''
+}: InfoBlockProps) => (
+  value ? (
+    <div className={`flex items-start gap-3 p-3 bg-white rounded-md border border-gray-200 shadow-sm ${className}`}>
+      <Icon className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{label}</p>
+        <p className="text-sm font-medium text-gray-900 truncate mt-0.5">{value}</p>
+      </div>
+    </div>
+  ) : null
+);
+
+const LoadingUI = () => (
+  <div className="flex flex-col items-center justify-center py-12">
+    <div className="relative">
+      <div className="animate-spin rounded-full h-8 w-8 border-2 border-gray-200"></div>
+      <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-500 border-t-transparent absolute top-0 left-0"></div>
+    </div>
+    <p className="text-gray-600 mt-4 animate-pulse text-sm">Loading team information...</p>
+  </div>
+);
+
+const ErrorUI = () => (
+  <div className="text-center py-12">
+    <div className="p-4 bg-red-100 rounded-lg w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+      <Users className="w-8 h-8 text-red-500" />
+    </div>
+    <p className="text-gray-600 font-medium">Error loading team data</p>
+    <p className="text-gray-400 text-sm mt-1">Please refresh or try again later</p>
+  </div>
+);
+
+const EmptyUI = () => (
+  <div className="text-center py-12 px-4">
+    <div className="p-4 bg-gray-100 rounded-lg w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+      <Users className="w-8 h-8 text-gray-400" />
+    </div>
+    <p className="text-gray-500 font-medium">No team assignment discovered</p>
+    <p className="text-gray-400 text-sm mt-1 max-w-sm mx-auto">
+    </p>
+  </div>
+);
+
+/* ==========================================================================
+   MAIN PAGE COMPONENT
+   ========================================================================== */
 
 export default function MyTeamPage() {
-
   const router = useRouter();
-  const { isLoaded, isSignedIn, user } = useUser();
-  const userRole = user?.publicMetadata?.role ?? 'user';
-  const MyTeam: string = typeof user?.publicMetadata?.teamName === 'string'
-    ? user.publicMetadata.teamName
-    : 'My Team';
+  const metadata = useUserStore((state) => state.metadata);
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
+  const user = metadata?.user;
+  const utils = api.useUtils();
+  const { addToast } = useToast();
+
+  const userRole = user?.role ?? 'user';
+
   const [expandedMember, setExpandedMember] = useState<number | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [workers, setWorkers] = useState<TeamWorker[]>([]);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  // Check if user has at least 1 team in their assigned metadata array
+  const hasTeams = user?.teams && user.teams.length > 0;
 
-  const { data: getTeamWorkersResponse, isLoading, isError } = api.teams.myTeam.useQuery();
+  // Get the team id from the cookie selected_team_id
+  const selectedTeamId = typeof document !== 'undefined'
+    ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1]
+    : undefined;
+
+  // Convert cookie string to number for explicit array matching and type checking
+  const cookieTeamIdNumber = selectedTeamId ? parseInt(selectedTeamId, 10) : undefined;
+
+  // 1. Gated API: Only call if user metadata is fully authorized and they have teams assigned
+  const { data: getTeamWorkersResponse, isLoading, isError } = api.teams.myTeam.useQuery(
+    { teamId: selectedTeamId },
+    {
+      enabled: isLoaded && isSignedIn && !!hasTeams,
+    }
+  );
+
+  const currentTeamIdFromApiResponse = getTeamWorkersResponse?.data?.team?.id;
+
+  // Resolve reliable team contextual id for child layouts
+  const resolvedActiveTeamId = Number(currentTeamIdFromApiResponse ?? cookieTeamIdNumber ?? 0);
+
+  const removeWorkerFromTeamMutation = api.teams.removeWorkerFromTeam.useMutation({
+    onSuccess: async () => {
+
+
+      addToast("Worker removed from team successfully.", "success");
+      await utils.teams.myTeam.invalidate();
+      await utils.teams.getAllWorkers.invalidate();
+    },
+    onError: () => {
+      addToast("Error Removing worker from team.", "error");
+    },
+  });
+
+  // Locate matching team metadata name inside the current user's assigned teams array
+  const userAssignedTeamName = user?.teams?.find(t => t.id === cookieTeamIdNumber)?.name;
+
+  // Fallback priority sequence for UI consistency
+  const MyTeam = userAssignedTeamName
+    ?? (getTeamWorkersResponse?.data?.team && 'name' in getTeamWorkersResponse.data.team ? getTeamWorkersResponse.data.team.name : undefined)
+    ?? "No Team Assigned";
 
   const { data: userInfo, isLoading: isUserInfoLoading } = api.users.getUserInfo.useQuery(
     { id: selectedUserId ?? '' },
     {
-      enabled: !!selectedUserId,
+      enabled: !!selectedUserId && isLoaded && isSignedIn && !!hasTeams,
     }
   );
 
   useEffect(() => {
-    if (getTeamWorkersResponse) {
-      setWorkers((getTeamWorkersResponse?.data?.workers ?? []).filter((w): w is TeamWorker => w !== undefined));
+    if (getTeamWorkersResponse?.data?.workers) {
+      setWorkers(getTeamWorkersResponse.data.workers.filter((w): w is TeamWorker => w !== undefined));
+    } else {
+      setWorkers([]);
     }
   }, [getTeamWorkersResponse]);
 
@@ -50,67 +190,31 @@ export default function MyTeamPage() {
   };
 
   const getStatusColor = (status: string) => {
-    return status === 'active'
-      ? 'bg-green-100 text-green-800 border-green-200'
-      : 'bg-red-100 text-red-800 border-red-200';
+    if (status === 'active') return 'bg-green-100 text-green-800 border-green-200';
+    if (status === 'busy') return 'bg-amber-100 text-amber-800 border-amber-200';
+    return 'bg-red-100 text-red-800 border-red-200';
   };
 
-  const getRoleColor = (role: string) => {
-    const colors = {
-      admin: 'bg-purple-100 text-purple-800 border-purple-200',
-      manager: 'bg-blue-100 text-blue-800 border-blue-200',
-      employee: 'bg-gray-100 text-gray-800 border-gray-200',
-      worker: 'bg-orange-100 text-orange-800 border-orange-200'
-    };
-    return colors[role as keyof typeof colors] ?? colors.employee;
-  };
-
-  // Professional points styling
   const getPerformanceLevel = (points: number) => {
     if (points >= 100) return {
-      level: 'Exceptional',
-      color: 'text-amber-700',
-      bgColor: 'bg-amber-50',
-      borderColor: 'border-amber-200',
-      barColor: 'bg-gradient-to-r from-amber-500 to-amber-600',
-      icon: TrendingUp,
-      description: 'Outstanding Performance'
+      level: 'Exceptional', color: 'text-amber-700', bgColor: 'bg-amber-50', borderColor: 'border-amber-200',
+      barColor: 'bg-gradient-to-r from-amber-500 to-amber-600', icon: TrendingUp, description: 'Outstanding Performance'
     };
     if (points >= 75) return {
-      level: 'Excellent',
-      color: 'text-emerald-700',
-      bgColor: 'bg-emerald-50',
-      borderColor: 'border-emerald-200',
-      barColor: 'bg-gradient-to-r from-emerald-500 to-emerald-600',
-      icon: Target,
-      description: 'Above Average Performance'
+      level: 'Excellent', color: 'text-emerald-700', bgColor: 'bg-emerald-50', borderColor: 'border-emerald-200',
+      barColor: 'bg-gradient-to-r from-emerald-500 to-emerald-600', icon: Target, description: 'Above Average Performance'
     };
     if (points >= 50) return {
-      level: 'Good',
-      color: 'text-blue-700',
-      bgColor: 'bg-blue-50',
-      borderColor: 'border-blue-200',
-      barColor: 'bg-gradient-to-r from-blue-500 to-blue-600',
-      icon: BarChart3,
-      description: 'Meeting Expectations'
+      level: 'Good', color: 'text-blue-700', bgColor: 'bg-blue-50', borderColor: 'border-blue-200',
+      barColor: 'bg-gradient-to-r from-blue-500 to-blue-600', icon: BarChart3, description: 'Meeting Expectations'
     };
     if (points >= 25) return {
-      level: 'Developing',
-      color: 'text-slate-700',
-      bgColor: 'bg-slate-50',
-      borderColor: 'border-slate-200',
-      barColor: 'bg-gradient-to-r from-slate-500 to-slate-600',
-      icon: Award,
-      description: 'Growing Performance'
+      level: 'Developing', color: 'text-slate-700', bgColor: 'bg-slate-50', borderColor: 'border-slate-200',
+      barColor: 'bg-gradient-to-r from-slate-500 to-slate-600', icon: Award, description: 'Growing Performance'
     };
     return {
-      level: 'Starting',
-      color: 'text-gray-700',
-      bgColor: 'bg-gray-50',
-      borderColor: 'border-gray-200',
-      barColor: 'bg-gradient-to-r from-gray-400 to-gray-500',
-      icon: User,
-      description: 'Beginning Journey'
+      level: 'Starting', color: 'text-gray-700', bgColor: 'bg-gray-50', borderColor: 'border-gray-200',
+      barColor: 'bg-gradient-to-r from-gray-400 to-gray-500', icon: User, description: 'Beginning Journey'
     };
   };
 
@@ -123,16 +227,14 @@ export default function MyTeamPage() {
   };
 
   const getInitials = (firstName: string, lastName: string) => {
-    const firstInitial = firstName && firstName.length > 0 ? firstName[0] : '';
-    const lastInitial = lastName && lastName.length > 0 ? lastName[0] : '';
-    return ((firstInitial ?? '') + (lastInitial ?? '')).toUpperCase();
+    const firstInitial = firstName?.[0] ?? '';
+    const lastInitial = lastName?.[0] ?? '';
+    return (firstInitial + lastInitial).toUpperCase();
   };
 
-  const formatDate = (date: (Date)) => {
+  const formatDate = (date: Date) => {
     return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
+      year: 'numeric', month: 'short', day: 'numeric'
     });
   };
 
@@ -147,327 +249,351 @@ export default function MyTeamPage() {
     return formatDate(updated);
   };
 
-    // useeffect to redirect if not signed in: will run once the clerk is loaded completely
-    useEffect(() => {
-      if (isLoaded && !isSignedIn) {
-        router.push('/')
-      }
-    }, [isLoaded, isSignedIn, router])
+  const handleRemoveWorker = async (workerId: string) => {
+    const confirmed = window.confirm("Are you sure you want to remove this member from the team?");
+    if (!confirmed) return;
+    if (!resolvedActiveTeamId) {
+      addToast("Active Context Context Error.", "error");
+      return;
+    }
+    await removeWorkerFromTeamMutation.mutateAsync({ workerId, teamId: resolvedActiveTeamId });
+  };
 
-    // add the check for the user loading from clerk
-    // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
-    // and the same is being used in all the dashboard pages
-    if (!isLoaded) {
-      return <div className="flex min-h-screen items-center justify-center">
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push('/');
+    }
+  }, [isLoaded, isSignedIn, router]);
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
         <Loader />
         <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
-      </div>;
-    }
-    if (!isSignedIn) {
-      // Redirect handled in useEffect
-      return null
-    }
+      </div>
+    );
+  }
 
-    if (!user) {
-      // Clerk user still hydrating
-      return (
-        <div className="flex min-h-screen items-center justify-center">
-          <Loader />
+  if (!isSignedIn) return null;
+
+  if (!user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    );
+  }
+
+  if (user?.role !== 'manager' && user?.role !== 'worker') {
+    return <Unauthorized />;
+  }
+
+  if (!hasTeams) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4 text-center">
+        <div className="max-w-md rounded-lg bg-white p-6 shadow-md">
+          <svg className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">No Teams Assigned</h2>
+          <p className="text-gray-600">You do not have any operational teams assigned to your account yet. Please contact administration.</p>
         </div>
-      )
-    }
-  
-    if (user.publicMetadata?.role !== 'manager' && user.publicMetadata?.role !== 'worker') {
-      return <Unauthorized />
-    }
+      </div>
+    );
+  }
 
-  // Get role statistics
-  const roleStats = workers.reduce((acc) => {
-    acc.total = workers.length;
-    acc.active = workers.filter(w => w.status === 'active').length;
-    return acc;
-  }, { total: 0, active: 0 });
+  const roleStats = {
+    total: workers.length,
+    active: workers.filter(w => w.status === 'active').length
+  };
 
-  // Calculate points statistics
-  const pointsStats = workers.reduce((acc, worker) => {
-    const points = worker.Points ?? 0;
-    acc.totalPoints += points;
-    acc.averagePoints = workers.length > 0 ? Math.round(acc.totalPoints / workers.length) : 0;
-    acc.highestPoints = Math.max(acc.highestPoints, points);
-    return acc;
-  }, { totalPoints: 0, averagePoints: 0, highestPoints: 0 });
+  const managersArray = getTeamWorkersResponse?.data?.managers ?? [];
+  const hasManagers = managersArray.length > 0;
 
   return (
-    <div className="pb-20 flex-1 bg-white">
-      <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center space-x-3 mb-4">
-            <div className="p-3 bg-gray-50 rounded-xl shadow-sm border border-gray-200">
-              <Users className="w-6 h-6 text-gray-600" />
+    <div className="min-h-screen bg-slate-50/50 pb-16">
+      <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+
+        {/* ==================== DASHBOARD HEADER ==================== */}
+        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-slate-200/60 pb-6 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm">
+              <Users className="h-5 w-5 text-slate-600" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">My Team</h1>
-              <h2 className="text-1xl sm:text-2xl text-gray-500">{MyTeam}</h2>
-              {userRole === 'manager' && <p className="text-gray-500 mt-1">Manage and view your team members</p>}
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">My Team</h1>
+              <p className="text-sm font-medium text-slate-500 mt-0.5">{MyTeam}</p>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-            <StatCard
-              label="Total Members"
-              value={roleStats.total}
-              icon={<Users className="w-8 h-8 text-blue-500" />}
-            />
-            {userRole === 'manager' && (
-              <>
-                <StatCard
-                  label="Active Members"
-                  value={roleStats.active}
-                  icon={<UserCheck className="w-8 h-8 text-green-500" />}
-                  color="text-green-600"
-                />
-                <StatCard
-                  label="Total Points"
-                  value={pointsStats.totalPoints}
-                  icon={<Award className="w-8 h-8 text-yellow-500" />}
-                  color="text-yellow-600"
-                />
-                <StatCard
-                  label="Avg Points"
-                  value={pointsStats.averagePoints}
-                  icon={<Star className="w-8 h-8 text-purple-500" />}
-                  color="text-purple-600"
-                />
-              </>
-            )}
           </div>
         </div>
 
-        {/* Team Members */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200">
-          <div className="p-6 border-b border-gray-200 bg-gray-100 rounded-t-2xl">
-            <h2 className="text-lg font-semibold text-gray-900">Team Members</h2>
-            {userRole === 'manager' && <p className="text-sm text-gray-500 mt-1">Click on any member to view detailed information</p>}
-          </div>
+        {/* ==================== ANALYTICS SUMMARY CARDS ==================== */}
+        <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Total Members"
+            value={roleStats.total}
+            icon={<Users className="h-5 w-5 text-blue-600" />}
+            className="bg-white border border-slate-200 shadow-sm rounded-xl"
+          />
+        </div>
 
-          <div className="p-6">
-            {userRole === 'worker' && (
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1 bg-yellow-100 p-3 rounded-lg border border-yellow-300">
-                  <h3 className="font-medium text-yellow-800">Manager - </h3>
-                  <h3 className="font-medium text-gray-900 truncate">{getTeamWorkersResponse?.data?.manager?.managerName ?? 'N/A'}</h3>
+        {/* ==================== MAIN WORKSPACE CARD ==================== */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+          {/* Workspace Card Header */}
+          <div className="border-b border-slate-200 bg-slate-50/70 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="text-base font-semibold text-slate-900">Team Members</h2>
+
+              {userRole === 'manager' && (
+                <button
+                  onClick={() => setIsEditing(!isEditing)}
+                  className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${isEditing
+                    ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                    : 'bg-blue-100 text-blue-600 hover:bg-blue-200'
+                    }`}
+                >
+                  {isEditing ? (
+                    <>
+                      <Check className="h-4 w-4" />
+                      <span>Done</span>
+                    </>
+                  ) : (
+                    <>
+                      <Edit className="h-4 w-4" />
+                      <span>Edit</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {hasManagers && (
+              <div className="flex flex-col gap-0.5 rounded-md border border-slate-200 bg-white p-2.5 text-xs text-slate-600 min-w-[160px]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {managersArray.length > 1 ? 'Co-Management Pool' : 'Lead Overseer'}
+                </span>
+                <div className="flex flex-col font-medium text-slate-700">
+                  {managersArray.map((manager, index) => (
+                    <span key={index} className="truncate">
+                      {manager?.name} {manager?.id === user?.id && <span className="text-slate-400 font-normal text-[10px]">(You)</span>}
+                    </span>
+                  ))}
                 </div>
               </div>
             )}
           </div>
 
+          {/* Dynamic List Render Matrix */}
+          {/* Dynamic List Render Matrix */}
           <div className="p-6">
             {isLoading ? (
               <LoadingUI />
             ) : isError ? (
               <ErrorUI />
             ) : workers.length === 0 ? (
-              <EmptyUI />
+              /* ==================== UPDATED EMPTY STATE HANDLING ==================== */
+              userRole === 'manager' && isEditing ? (
+                <div className="space-y-3">
+                  <button
+                    onClick={() => setIsAddModalOpen(true)}
+                    className="w-full flex items-center justify-center gap-3 p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50/50 hover:bg-blue-50/30 transition-all group duration-200"
+                  >
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-slate-200 group-hover:border-blue-200 shadow-xs transition-colors">
+                      <span className="text-xl font-semibold text-slate-400 group-hover:text-blue-500">+</span>
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-semibold text-slate-600 group-hover:text-blue-600">Add Team Member</p>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <EmptyUI />
+              )
+              /* ====================================================================== */
             ) : (
               <div className="space-y-3">
+
+                {userRole === 'manager' && isEditing && (
+                  <button
+                    onClick={() => setIsAddModalOpen(true)}
+                    className="w-full flex items-center justify-center gap-3 p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50/50 hover:bg-blue-50/30 transition-all group duration-200"
+                  >
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-slate-200 group-hover:border-blue-200 shadow-xs transition-colors">
+                      <span className="text-xl font-semibold text-slate-400 group-hover:text-blue-500">+</span>
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-semibold text-slate-600 group-hover:text-blue-600">Add Team Member</p>
+                    </div>
+                  </button>
+                )}
+
                 {workers.map(member => {
+                  // ... rest of your mapping code remains exactly the same
                   const points = member.Points ?? 0;
                   const performance = getPerformanceLevel(points);
                   const compactDisplay = getCompactPointsDisplay(points);
-                  
+                  const isExpanded = expandedMember === member.workerId;
+
                   return (
                     <div
                       key={member.workerId}
-                      className="group border border-gray-200 rounded-xl transition-all duration-300 hover:shadow-md hover:border-blue-300 overflow-hidden"
+                      className={`group rounded-xl border transition-all duration-200 ${isExpanded
+                        ? 'border-slate-300 bg-slate-50/40 shadow-sm'
+                        : 'border-slate-200 hover:border-slate-300 hover:shadow-sm bg-white'
+                        }`}
                     >
-                      {/* Header */}
                       <div
                         onClick={() => {
-                          if (userRole === 'manager') {
+                          if (userRole === 'manager' && !isEditing) {
                             toggleMemberExpansion(member.workerId, member.workerUserId);
                           }
                         }}
-                        className="flex items-center gap-4 p-4 cursor-pointer hover:bg-gray-50 transition-all"
+                        className={`flex items-center justify-between gap-4 p-4 ${userRole === 'manager' && !isEditing ? 'cursor-pointer select-none' : ''
+                          }`}
                       >
-                        <div className="relative shrink-0">
-                          {userInfo?.data?.picUrl && expandedMember === member.workerId ? (
-                            <Image
-                              src={userInfo.data.picUrl}
-                              alt={member.workerName}
-                              width={48}
-                              height={48}
-                              className="w-12 h-12 rounded-xl object-cover"
-                              onError={(e) => {
-                                const target = e.target as HTMLImageElement;
-                                target.style.display = 'none';
-                              }}
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center">
-                              <span className="text-blue-600 font-semibold text-sm">
-                                {getInitials(member.workerName.split(' ')[0] ?? '', member.workerName.split(' ')[1] ?? '')}
+                        <div className="flex items-center gap-4 min-w-0">
+                          <div className="relative shrink-0">
+                            {userInfo?.data?.picUrl && isExpanded ? (
+                              <Image
+                                src={userInfo.data.picUrl}
+                                alt={member.workerName}
+                                width={44}
+                                height={44}
+                                className="h-11 w-11 rounded-xl object-cover ring-1 ring-slate-200"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 border border-slate-200/60">
+                                <span className="text-xs font-semibold text-slate-600">
+                                  {getInitials(member.workerName.split(' ')[0] ?? '', member.workerName.split(' ')[1] ?? '')}
+                                </span>
+                              </div>
+                            )}
+                            <div className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white ${member.status === 'active' ? 'bg-emerald-500' : member.status === 'busy' ? 'bg-amber-500' : 'bg-rose-500'
+                              }`} />
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <h3 className="text-sm font-semibold text-slate-900 truncate">{member.workerName}</h3>
+                              <span className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded border tracking-wider uppercase ${getStatusColor(member.status)}`}>
+                                {member.status}
                               </span>
                             </div>
-                          )}
-                          {userRole === 'manager' && (
-                            <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${member.status === 'active' ? 'bg-green-500' : 'bg-red-500'}`} />
-                          )}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-medium text-gray-900 truncate">{member.workerName}</h3>
-                            {userRole === 'manager' && (
-                              <>
-                                <span className={`px-2 py-1 text-xs font-medium rounded-full border ${getStatusColor(member.status)}`}>
-                                  {member.status}
-                                </span>
-                                {/* Professional Points Badge */}
-                                <div className={compactDisplay.className}>
-                                  {compactDisplay.content}
-                                </div>
-                              </>
-                            )}
-                          </div>
-                          <div className="flex gap-4 text-sm text-gray-500">
-                            {expandedMember === member.workerId && userInfo?.data && (
-                              <>
-                                <div className="flex items-center gap-1">
-                                  <Mail className="w-4 h-4" />
-                                  <span className="truncate">{userInfo.data.email}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <span className={`px-2 py-0.5 text-xs font-medium rounded-full border ${getRoleColor(userInfo.data.role)}`}>
-                                    {userInfo.data.role}
-                                  </span>
-                                </div>
-                              </>
-                            )}
+                            <p className="text-xs text-slate-400 mt-0.5">ID: #{member.workerId}</p>
                           </div>
                         </div>
 
-                        <div className="shrink-0 flex items-center gap-2">
-                          {/* Worker Points Display - Always Visible */}
-                          {userRole !== 'manager' && (
-                            <div className={compactDisplay.className}>
-                              {compactDisplay.content}
-                            </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          {userRole === 'manager' && isEditing ? (
+                            <button
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                await handleRemoveWorker(String(member.workerId));
+                              }}
+                              className="flex items-center justify-center h-8 w-8 rounded-md bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 hover:text-rose-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                              title="Remove from Team"
+                            >
+                              <UserMinus className="h-4 w-4" />
+                            </button>
+                          ) : (
+                            (!isExpanded || userRole !== 'manager') && (
+                              <div className={`${compactDisplay.className} text-xs font-medium px-2.5 py-1`}>
+                                {compactDisplay.content}
+                              </div>
+                            )
                           )}
-                          
-                          {userRole === 'manager' && (
-                            <>
-                              {expandedMember === member.workerId ? (
-                                <ChevronUp className="w-5 h-5 text-gray-400" />
+
+                          {userRole === 'manager' && !isEditing && (
+                            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white shadow-2xs group-hover:bg-slate-50 transition-colors">
+                              {isExpanded ? (
+                                <ChevronUp className="h-4 w-4 text-slate-500" />
                               ) : (
-                                <ChevronDown className="w-5 h-5 text-gray-400" />
+                                <ChevronDown className="h-4 w-4 text-slate-500" />
                               )}
-                            </>
+                            </div>
                           )}
                         </div>
                       </div>
 
-                      {/* Expanded Info */}
-                      {expandedMember === member.workerId && userRole === 'manager' && (
-                        <div className="border-t border-gray-100 bg-gray-50">
+                      {/* Details Expanded Area */}
+                      {isExpanded && userRole === 'manager' && !isEditing && (
+                        <div className="border-t border-slate-200 bg-white p-5 rounded-b-xl">
                           {isUserInfoLoading ? (
-                            <div className="p-4 text-sm text-gray-500 italic flex items-center gap-2">
-                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
-                              Loading user information...
+                            <div className="flex items-center gap-3 py-4 text-xs font-medium text-slate-400 italic">
+                              <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-b-indigo-600"></div>
+                              Loading Information...
                             </div>
                           ) : userInfo?.data ? (
-                            <div className="p-4">
-                              {/* Professional Performance Section */}
-                              <div className={`mb-4 p-6 bg-white rounded-xl border-2 ${performance.borderColor} shadow-sm`}>
-                                <div className="flex items-center justify-between mb-4">
-                                  <div className="flex items-center gap-3">
-                                    <div className={`p-2 rounded-lg ${performance.bgColor}`}>
-                                      <performance.icon className={`w-5 h-5 ${performance.color}`} />
-                                    </div>
+                            <div className="grid gap-6 lg:grid-cols-12 items-start">
+                              <div className="lg:col-span-5 space-y-5">
+                                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                                  <div className="flex items-center gap-2">
+                                    <performance.icon className={`h-4 w-4 ${performance.color}`} />
                                     <div>
-                                      <h3 className="text-lg font-semibold text-gray-900">Performance Score</h3>
-                                      <p className="text-sm text-gray-600">{performance.description}</p>
+                                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Target Analytics</h4>
+                                      <p className="text-sm text-slate-500 italic mt-0.5">{performance.description}</p>
                                     </div>
                                   </div>
                                   <div className="text-right">
-                                    <div className="text-3xl font-bold text-gray-900">{points}</div>
-                                    <div className="text-sm text-gray-500">Points</div>
+                                    <span className="text-2xl font-black tracking-tight text-slate-900">{points}</span>
+                                    <span className="text-xs font-bold uppercase text-slate-400 block -mt-0.5">Points</span>
                                   </div>
                                 </div>
 
-                                {/* Performance Level Badge */}
-                                <div className="flex items-center justify-between mb-4">
-                                  <div className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold ${performance.bgColor} ${performance.color} ${performance.borderColor} border`}>
-                                    {performance.level} Performance
+                                <div className="space-y-3">
+                                  <div className="flex items-center justify-between text-sm">
+                                    <span className={`font-semibold ${performance.color}`}>
+                                      {performance.level} Rating
+                                    </span>
+                                    <span className="font-semibold text-slate-600">
+                                      {Math.round((points / 100) * 100)}% Cap
+                                    </span>
                                   </div>
-                                  <div className="text-sm text-gray-500">
-                                    {Math.round((points / 100) * 100)}% of target
-                                  </div>
-                                </div>
 
-                                {/* Progress Bar */}
-                                <div className="space-y-2">
-                                  <div className="flex justify-between text-sm text-gray-600">
-                                    <span>Progress to Next Level</span>
-                                    <span>{points}/100 Points</span>
-                                  </div>
-                                  <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-                                    <div 
-                                      className={`h-full transition-all duration-700 ease-out ${performance.barColor} shadow-sm`}
-                                      style={{ width: `${Math.min((points / 100) * 100, 100)}%` }}
-                                    ></div>
+                                  <div className="space-y-1.5">
+                                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                      <div
+                                        className={`h-full transition-all duration-500 ease-out ${performance.barColor}`}
+                                        style={{ width: `${Math.min((points / 100) * 100, 100)}%` }}
+                                      ></div>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
 
-                              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-gray-600 mb-4">
-                                <InfoBlock
-                                  icon={Mail}
-                                  label="Email"
-                                  value={userInfo.data.email}
-                                />
-                                <InfoBlock
-                                  icon={Phone}
-                                  label="Phone"
-                                  value={userInfo.data.phone ?? 'Not provided'}
-                                />
-                                <InfoBlock
-                                  icon={Badge}
-                                  label="Role"
-                                  value={userInfo.data.role.charAt(0).toUpperCase() + userInfo.data.role.slice(1)}
-                                />
-                                <InfoBlock
-                                  icon={Calendar}
-                                  label="Joined"
-                                  value={formatDate(new Date(userInfo.data.createdAt))}
-                                />
-                                <InfoBlock
-                                  icon={Clock}
-                                  label="Last Updated"
-                                  value={formatLastUpdated(new Date(userInfo.data.updatedAt))}
-                                />
-                                <InfoBlock
-                                  icon={TrendingUp}
-                                  label="Performance Level"
-                                  value={performance.level}
-                                />
-                              </div>
-
-                              {/* Full Name Display */}
-                              <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
-                                <div className="flex items-center gap-2">
-                                  <User className="w-4 h-4 text-gray-500" />
-                                  <span className="text-sm font-medium text-gray-700">Full Name:</span>
+                              <div className="lg:col-span-7 space-y-4">
+                                <div className="divide-y divide-slate-100 border-b border-slate-100 pb-2">
+                                  <div className="flex py-3 text-sm">
+                                    <span className="w-1/3 font-medium text-slate-400">Full Name</span>
+                                    <span className="w-2/3 font-semibold text-slate-800">{userInfo.data.firstName} {userInfo.data.lastName}</span>
+                                  </div>
+                                  <div className="flex py-3 text-sm">
+                                    <span className="w-1/3 font-medium text-slate-400">Email Address</span>
+                                    <span className="w-2/3 font-medium text-slate-700 truncate">{userInfo.data.email}</span>
+                                  </div>
+                                  <div className="flex py-3 text-sm">
+                                    <span className="w-1/3 font-medium text-slate-400">Contact</span>
+                                    <span className="w-2/3 font-medium text-slate-700">{userInfo.data.phone ?? 'Unspecified'}</span>
+                                  </div>
+                                  <div className="flex py-3 text-sm">
+                                    <span className="w-1/3 font-medium text-slate-400">Onboarding</span>
+                                    <span className="w-2/3 font-medium text-slate-700">{formatDate(new Date(userInfo.data.createdAt))}</span>
+                                  </div>
+                                  <div className="flex py-3 text-sm">
+                                    <span className="w-1/3 font-medium text-slate-400">Last Updated</span>
+                                    <span className="w-2/3 font-medium text-slate-700">{formatLastUpdated(new Date(userInfo.data.updatedAt))}</span>
+                                  </div>
                                 </div>
-                                <span className="text-sm text-gray-900 font-medium">
-                                  {userInfo.data.firstName} {userInfo.data.lastName}
-                                </span>
                               </div>
                             </div>
                           ) : (
-                            <div className="p-4 text-sm text-gray-500 italic">
-                              No additional user information found.
-                            </div>
+                            <p className="p-2 text-xs font-medium text-slate-400 italic">
+                              No secondary extended operational records assigned to this entity index.
+                            </p>
                           )}
                         </div>
                       )}
@@ -478,6 +604,14 @@ export default function MyTeamPage() {
             )}
           </div>
         </div>
+
+        {/* Modal Layer Trigger Injection */}
+        {isAddModalOpen && (
+          <AddWorkerModal
+            teamId={resolvedActiveTeamId}
+            onClose={() => setIsAddModalOpen(false)}
+          />
+        )}
       </div>
     </div>
   );

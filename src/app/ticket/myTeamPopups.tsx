@@ -35,15 +35,17 @@ export default function EditAssignmentPopup({ open, setOpen, complaintId, assign
   const [isReplacing, setIsReplacing] = useState(false);
   const [showReplaceSection, setShowReplaceSection] = useState(false);
 
+  // obtain the teamId of the user from the cookie named "selected_team_id"
+  const selectedTeamId = typeof document !== 'undefined' ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] : undefined;
   // fetching the team workers
-  const { data: getTeamWorkersResponse, isLoading } = api.teams.getWorkersWhileAssignment.useQuery({ complaintId }, { enabled: open });
+  const { data: getTeamWorkersResponse, isLoading } = api.teams.getWorkersWhileAssignment.useQuery({ complaintId, teamId: selectedTeamId ? parseInt(selectedTeamId) : undefined }, { enabled: open });
   
   // API mutation calls
   const assignTicketToWorkers = api.complaints.assignComplainToWorkers.useMutation();
   // call to add worker to assignment
     // api call to add a worker to the existing assignment of ticket
   const addWorkerToAssignment = api.complaints.addWorkerToAssignment.useMutation();
-  
+
   // replace assignment
   const replaceAssignment = api.complaints.replaceAssignment.useMutation();
   

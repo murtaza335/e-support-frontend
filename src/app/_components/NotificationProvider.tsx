@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { useUser } from '@clerk/nextjs';
+import { useUserStore } from '~/store/user-metadata-store';
 import { api } from '~/trpc/react'; // 👈 for invalidation
 import { useToast } from './ToastProvider';
 
@@ -26,7 +26,9 @@ export const useSocket = () => useContext(SocketContext);
 
 export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const { addToast } = useToast();
-  const { user, isSignedIn } = useUser();
+  // const { user, isSignedIn } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
   const [socket, setSocket] = useState<Socket | null>(null);
   const [notifications, setNotifications] = useState<BackendNotification[]>([]);
   const utils = api.useUtils();
@@ -36,20 +38,27 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const playNotificationSound = () => {
     const audio = new Audio('/notification.mp3');
     audio.play().catch((err) => {
-  // Ignore playback errors (e.g., user gesture required)
-});
+      // Ignore playback errors (e.g., user gesture required)
+    });
   };
 
   useEffect(() => {
-    if (!isSignedIn || !user) return;
+    if (!metadata) return;
 
     const s = io(SOCKET_URL, { transports: ['websocket'] });
 
     s.on('connect', () => {
       console.log('✅ Socket connected:', s.id);
-      s.emit('registerUser', user.id);
-      console.log('📡 Registered user:', user.id);
+      if (user?.id) {  // ← guard here
+        s.emit('registerUser', user.id);
+        console.log('📡 Registered user:', user.id);
+      }
     });
+
+    // If already connected when user becomes available
+    if (s.connected && user?.id) {
+      s.emit('registerUser', user.id);
+    }
 
     s.on('notification', async (notif: BackendNotification) => {
       console.log('🔔 Incoming notification:', notif);
@@ -63,7 +72,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
           playNotificationSound();
           await utils.dash.getComplainsEmp.invalidate();
           await utils.managerDash.getTeamComplaints.invalidate();
-          
+
           break;
 
         case 'COMPLAINT_ASSIGNED':
@@ -91,7 +100,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
           addToast(notif.message, 'info', 'Complaint Closed');
           await utils.managerDash.getTeamComplaints.invalidate();
           await utils.workerDash.getWorkerTickets.invalidate();
-          
+
           if (complaintId) {
             await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
             await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
@@ -136,48 +145,48 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
           break;
 
         case 'WORKER_CHANGED':
-            addToast(notif.message, 'info', 'Worker Changed');
-            await utils.managerDash.getTeamComplaints.invalidate();
-            await utils.workerDash.getWorkerTickets.invalidate();
-            await utils.dash.getComplainsEmp.invalidate();
-            if (complaintId) {
-              await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
-              await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
-            }
-            break;
+          addToast(notif.message, 'info', 'Worker Changed');
+          await utils.managerDash.getTeamComplaints.invalidate();
+          await utils.workerDash.getWorkerTickets.invalidate();
+          await utils.dash.getComplainsEmp.invalidate();
+          if (complaintId) {
+            await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
+            await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
+          }
+          break;
         case 'COMPLAINT_FORWARDED':
-            addToast(notif.message, 'info', 'Complaint Forwarded');
-            await utils.managerDash.getTeamComplaints.invalidate();
-            if (complaintId) {
-              await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
-              await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
-            }
-            break;
+          addToast(notif.message, 'info', 'Complaint Forwarded');
+          await utils.managerDash.getTeamComplaints.invalidate();
+          if (complaintId) {
+            await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
+            await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
+          }
+          break;
         case 'COMPLAINT_DELETED':
-            addToast(notif.message, 'info', 'Complaint Deleted');
-            await utils.managerDash.getTeamComplaints.invalidate();
-            await utils.dash.getComplainsEmp.invalidate();
-            if (complaintId) {
-              await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
-              await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
-            }
-            break;
+          addToast(notif.message, 'info', 'Complaint Deleted');
+          await utils.managerDash.getTeamComplaints.invalidate();
+          await utils.dash.getComplainsEmp.invalidate();
+          if (complaintId) {
+            await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
+            await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
+          }
+          break;
 
         case 'COMPLAINT_ACTIVATED':
-            addToast(notif.message, 'info', 'Complaint Activated');
-            await utils.managerDash.getTeamComplaints.invalidate();
-            await utils.dash.getComplainsEmp.invalidate();
-            await utils.dash.getComplainsWorker.invalidate();
-            if (complaintId) {
-              await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
-              await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
-            }
-            break;
+          addToast(notif.message, 'info', 'Complaint Activated');
+          await utils.managerDash.getTeamComplaints.invalidate();
+          await utils.dash.getComplainsEmp.invalidate();
+          await utils.dash.getComplainsWorker.invalidate();
+          if (complaintId) {
+            await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
+            await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
+          }
+          break;
 
         default:
           console.warn('⚠️ Unhandled notification type:', notif.type, notif);
       }
-      
+
 
       // Save for UI
       setNotifications(prev => [notif, ...prev]);
@@ -188,7 +197,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
     return () => {
       s.disconnect();
     };
-  }, [isSignedIn, user, SOCKET_URL]);
+  }, [metadata, SOCKET_URL]);
 
   return (
     <SocketContext.Provider value={{ socket, notifications }}>

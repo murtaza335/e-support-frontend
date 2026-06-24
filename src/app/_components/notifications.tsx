@@ -10,10 +10,11 @@ import {
 import { api } from '~/trpc/react';
 import { formatDistanceToNow } from 'date-fns';
 import type { Notification } from '~/types/notifications/Notification';
-import { useUser } from '@clerk/nextjs';
+import { useUserStore } from '~/store/user-metadata-store';
 
 const NotificationsComponent = () => {
-  const { user } = useUser();
+  // get metadata from the state
+  const user = useUserStore((state) => state.metadata?.user);
   const [shouldFetchNotifications, setShouldFetchNotifications] = useState(false);
   const [totalUnread, setTotalUnread] = useState(0);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -117,7 +118,7 @@ const NotificationsComponent = () => {
 
   // Handle notifications data
   useEffect(() => {
-    const rawData = getNotificationsResponse;
+    const rawData = getNotificationsResponse?.data;
     if (!rawData) return;
 
     const rawNotifications = rawData.notifications || [];
@@ -184,9 +185,9 @@ const NotificationsComponent = () => {
   };
 
   // Don't render if user doesn't have permission
-  if (!user || !['manager', 'employee', 'worker', 'admin'].includes(user.publicMetadata.role as string)) {
-    return null;
-  }
+    if (!user || !['manager', 'employee', 'worker', 'admin'].includes(String(user.role))) {
+      return null;
+    }
 
   return (
     <div className="relative" ref={notificationRef}>

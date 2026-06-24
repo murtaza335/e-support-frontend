@@ -1,9 +1,10 @@
 "use client";
 
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { httpBatchStreamLink, loggerLink } from "@trpc/client";
+import { httpBatchStreamLink, loggerLink, type TRPCLink } from "@trpc/client";
 import { createTRPCReact } from "@trpc/react-query";
 import { type inferRouterInputs, type inferRouterOutputs } from "@trpc/server";
+import { observable } from "@trpc/server/observable";  // added this
 import { useState } from "react";
 import SuperJSON from "superjson";
 
@@ -22,6 +23,9 @@ const getQueryClient = () => {
   return clientQueryClientSingleton;
 };
 
+// shared module-level state for the refresh link
+let refreshPromise: Promise<boolean> | null = null;
+
 export const api = createTRPCReact<AppRouter>();
 
 /**
@@ -38,6 +42,102 @@ export type RouterInputs = inferRouterInputs<AppRouter>;
  */
 export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
+async function performRefresh(): Promise<boolean> {
+  // if a refresh is already in flight, wait for it instead of starting a new one
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${getBaseUrl()}/api/trpc/auth.refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ "0": { json: null } }),
+      });
+      return res.ok;
+    } catch (err) {
+      console.error("[tRPC] Refresh request failed", err);
+      return false;
+    } finally {
+      // clear after a short delay so other ops queued right around the same
+      // time can still piggyback on the result before a fresh attempt starts
+      setTimeout(() => {
+        refreshPromise = null;
+      }, 0);
+    }
+  })();
+
+  return refreshPromise;
+}
+
+async function logoutAndRedirect() {
+  try {
+    await fetch(`${getBaseUrl()}/api/auth.logout`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ "0": { json: null } }),
+    });
+  } catch {
+    // ignore — we're redirecting regardless
+  } finally {
+    window.location.href = "/signin";
+  }
+}
+
+// i am adding this function, nothing else changed in this file
+const refreshLink: TRPCLink<AppRouter> = () => {
+  return ({ next, op }) => {
+    return observable((observer) => {
+      console.log(`[tRPC] ▶ ${op.type} "${op.path}" started`);
+
+      return next(op).subscribe({
+        next: (value) => {
+          console.log(`[tRPC] ✅ ${op.type} "${op.path}" succeeded`);
+          observer.next(value);
+        },
+        complete: observer.complete.bind(observer),
+        error: (err) => {
+          if (err?.data?.httpStatus === 401) {
+            console.warn(`[tRPC] 🔒 "${op.path}" got 401 — attempting token refresh`);
+
+            void (async () => {
+              const refreshed = await performRefresh();
+
+              if (!refreshed) {
+                console.error(`[tRPC] ❌ Refresh failed — logging out`);
+                await logoutAndRedirect();
+                return;
+              }
+
+              // retry the original request once
+              next(op).subscribe({
+                next: (value) => observer.next(value),
+                complete: observer.complete.bind(observer),
+                error: (retryErr) => {
+                  if (retryErr?.data?.httpStatus === 401) {
+                    void (async () => {
+                      console.error(`[tRPC] ❌ Still 401 after refresh — logging out`);
+                      await logoutAndRedirect();
+                    })();
+                  } else {
+                    observer.error(retryErr);
+                  }
+                },
+              });
+            })();
+          } else {
+            console.error(`[tRPC] ❌ "${op.path}" failed with status ${err?.data?.httpStatus}`, err);
+            observer.error(err);
+          }
+        },
+      });
+    });
+  };
+};
+
 export function TRPCReactProvider(props: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
 
@@ -49,6 +149,7 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
             process.env.NODE_ENV === "development" ||
             (op.direction === "down" && op.result instanceof Error),
         }),
+        refreshLink, // added this link to handle 401 errors and refresh the token
         httpBatchStreamLink({
           transformer: SuperJSON,
           url: getBaseUrl() + "/api/trpc",

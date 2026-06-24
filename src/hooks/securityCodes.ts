@@ -1,16 +1,19 @@
 'use client';
 
-import { useUser } from '@clerk/nextjs';
 import { useEffect, useRef, useState } from 'react';
+import { useUserStore } from '~/store/user-metadata-store';
 import { api } from '~/trpc/react';
 
 export function useSecurityCodes() {
-  const { user, isLoaded: userLoaded } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
+  const userLoaded = useUserStore((state) => state.isLoaded);
+  
   const [codes, setCodes] = useState<string[]>([]);
   const [showModal, setShowModal] = useState(false);
   const hasFetchedRef = useRef(false);
 
-  const codesMetadata = Number(user?.publicMetadata?.codes ?? -1);
+  const codesMetadata = Number(user?.isCodeGenerated ?? -1);
   const shouldTrigger = userLoaded && !!user && codesMetadata === 0;
 
   const {

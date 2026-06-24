@@ -19,31 +19,43 @@ export const getTeamResponseSchema = z.object({
 });
 
 export const getTeamWorkersDataSchema = z.object({
-    workers : z.array(z.object({
+    workers: z.array(
+      z.object({
         workerId: z.number(),
         workerUserId: z.string(),
-        workerPic: z.string().nullable().optional(),
+        workerPic: z.string().nullable().optional(), // string | null | undefined (Good)
         teamId: z.number(),
         workerName: z.string(),
-        status: teamWorkerStatusEnum,
-        near: boolean().optional(),
+        status: z.enum(["active", "busy"]),
+        near: z.boolean().optional(),
         queueCount: z.string().optional(),
-        isAssignedToThisComplaint: boolean().optional(),
+        isAssignedToThisComplaint: z.boolean().optional(),
         Points: z.number().optional(),
-    }).optional()).optional(),
+      })
+    ).nullable().optional(),
 
-    manager: z.object({
-        managerId: z.string(),
-        managerName: z.string(),
-    }).optional(),
+    managers: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+      })
+    ).nullable().optional(),
+
+    team: z.object({
+      id: z.number().optional(),
+      name: z.string().optional(),
+    }).nullable().optional(),
+
 });
 
 export const getTeamsDataSchema = z.object({
  teams: z.array(z.object({
     id: z.number(),
     name: z.string(),
-    managerId: z.string().nullable(),
-    managerName: z.string().nullable(),
+    managers : z.array(z.object({
+        id: z.string(),
+        name: z.string(),
+    }).optional()).optional(),
 })) });
 
 
@@ -56,3 +68,68 @@ export type GetTeamWorkersResponse = z.infer<typeof getTeamWorkersResponseSchema
 export type GetTeamWorkersData = z.infer<typeof getTeamWorkersDataSchema>;
 export type GetTeamsResponse = z.infer<typeof getTeamsResponseSchema>;
 export type GetTeamsData = z.infer<typeof getTeamsDataSchema>;
+
+// get all workers
+
+
+// {
+//   "status": 200,
+//   "success": true,
+//   "message": "Workers fetched successfully",
+//   "data": {
+//     "workers": [
+//       {
+//         "id": "uuid-worker-1234-5678",
+//         "workerName": "Alex Mercer",
+//         "picUrl": "https://example.com/images/alex.png",
+//         "status": "active",
+//         "teams": [
+//           {
+//             "teamId": 5,
+//             "teamName": "Hardware Maintenance",
+//             "status": "active"
+//           },
+//           {
+//             "teamId": 8,
+//             "teamName": "Network Support",
+//             "status": "busy"
+//           }
+//         ]
+//       },
+//       {
+//         "id": "uuid-worker-9012-3456",
+//         "workerName": "Sarah Connor",
+//         "picUrl": null,
+//         "status": "inactive",
+//         "teams": [
+//           {
+//             "teamId": 5,
+//             "teamName": "Hardware Maintenance",
+//             "status": "inactive"
+//           }
+//         ]
+//       }
+//     ]
+//   }
+// }
+
+export const getAllWorkersDataSchema = z.object({
+    workers: z.array(
+      z.object({
+        id: z.string(),
+        workerName: z.string(),
+        picUrl: z.string().nullable(),
+        status: z.enum(["active", "inactive"]),
+        teams: z.array(
+          z.object({
+            teamId: z.number(),
+            teamName: z.string(),
+            status: z.enum(["active", "busy", "inactive"]),
+          })
+        ).optional(),
+      })
+    ),
+});
+
+export const getAllWorkersResponseSchema = responseSchema(getAllWorkersDataSchema);
+

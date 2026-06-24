@@ -4,6 +4,10 @@ import { workerMetricsResponseSchema } from "~/types/responseTypes/performanceMe
 import { getTeamPerformanceSchema } from "~/types/responseTypes/performanceMetrics/teamMetrics";
 import { singleTeamPerformanceSchema } from "~/types/responseTypes/performanceMetrics/singleTeamPerformance";
 import { overallComplaintsStatsSchema } from "~/types/responseTypes/performanceMetrics/overallStats";
+// import { httpStatusToTRPCCode } from "../helpers/trpcStatusCodeMapping";
+import { TRPCError } from '@trpc/server';
+import { fetchAndValidate } from "../helpers/fetchAndValidate";
+
 
 export const performanceMetricsRouter = createTRPCRouter({
     // Define your API routes here
@@ -25,21 +29,34 @@ export const performanceMetricsRouter = createTRPCRouter({
                 queryParams.append('endDate', input.endDate);
             }
             const url = `${BASE_URL}/worker/${input.workerId}?${queryParams.toString()}`;
-            const res = await fetch(url, {
-                method: "GET",
-                headers: {
-                    Authorization: `Bearer ${ctx.token}`,
-                    "Content-Type": "application/json",
-                },
-            });
+            // const res = await fetch(url, {
+            //     method: "GET",
+            //     headers: {
+            //         Authorization: `Bearer ${ctx.token}`,
+            //         "Content-Type": "application/json",
+            //     },
+            // });
 
-            if (!res.ok) {
-                throw new Error("Failed to fetch worker performance metrics");
-            }
+            // if (!res.ok) {
+            //     throw new Error("Failed to fetch worker performance metrics");
+            // }
 
-            const json = await res.json() as unknown;
-            console.log("raw response of worker metrics: ", json);
-            return workerMetricsResponseSchema.parse(json);
+            // const json = await res.json() as unknown;
+            // console.log("raw response of worker metrics: ", json);
+            // return workerMetricsResponseSchema.parse(json);
+
+            const validated = await fetchAndValidate(
+                fetch(url, {
+                    method: "GET",
+                    headers: {
+                        Authorization: `Bearer ${ctx.token}`,
+                        "Content-Type": "application/json",
+                    },
+                }),
+                workerMetricsResponseSchema
+            );
+            // console.log("validated response of worker metrics: ", validated);
+            return validated;
         }),
 
     getTeamComparisonStats: publicProcedure
@@ -57,21 +74,34 @@ export const performanceMetricsRouter = createTRPCRouter({
                 queryParams.append('endDate', input.endDate);
             }
             const url = `${BASE_URL}/stats/team-comparison?${queryParams.toString()}`;
-            const res = await fetch(url, {
-                method: "GET",
-                headers: {
-                    Authorization: `Bearer ${ctx.token}`,
-                    "Content-Type": "application/json",
-                },
-            });
+            // const res = await fetch(url, {
+            //     method: "GET",
+            //     headers: {
+            //         Authorization: `Bearer ${ctx.token}`,
+            //         "Content-Type": "application/json",
+            //     },
+            // });
 
-            if (!res.ok) {
-                throw new Error("Failed to fetch team comparison stats");
-            }
+            // if (!res.ok) {
+            //     throw new Error("Failed to fetch team comparison stats");
+            // }
 
-            const json = await res.json() as unknown;
-            console.log("raw response of team comparison stats: ", json);
-            const validated = getTeamPerformanceSchema.parse(json);
+            // const json = await res.json() as unknown;
+            // console.log("raw response of team comparison stats: ", json);
+            // const validated = getTeamPerformanceSchema.parse(json);
+            // return validated;
+
+            const validated = await fetchAndValidate(
+                fetch(url, {
+                    method: "GET",
+                    headers: {
+                        Authorization: `Bearer ${ctx.token}`,
+                        "Content-Type": "application/json",
+                    },
+                }),
+                getTeamPerformanceSchema
+            );
+            // console.log("validated response of team comparison stats: ", validated);
             return validated;
         }),
 
@@ -81,21 +111,34 @@ export const performanceMetricsRouter = createTRPCRouter({
         .query(async ({ ctx, input }) => {
             const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/performance`;
             const url = `${BASE_URL}/team/${input.teamId}`;
-            const res = await fetch(url, {
-                method: "GET",
-                headers: {
-                    Authorization: `Bearer ${ctx.token}`,
-                    "Content-Type": "application/json",
-                },
-            });
+            // const res = await fetch(url, {
+            //     method: "GET",
+            //     headers: {
+            //         Authorization: `Bearer ${ctx.token}`,
+            //         "Content-Type": "application/json",
+            //     },
+            // });
 
-            if (!res.ok) {
-                throw new Error("Failed to fetch single team performance metric");
-            }
+            // if (!res.ok) {
+            //     throw new Error("Failed to fetch single team performance metric");
+            // }
 
-            const json = await res.json() as unknown;
-            console.log("raw response of single team performance metric: ", json);
-            const validated = singleTeamPerformanceSchema.parse(json);
+            // const json = await res.json() as unknown;
+            // console.log("raw response of single team performance metric: ", json);
+            // const validated = singleTeamPerformanceSchema.parse(json);
+            // return validated;
+
+            const validated = await fetchAndValidate(
+                fetch(url, {
+                    method: "GET",
+                    headers: {
+                        Authorization: `Bearer ${ctx.token}`,
+                        "Content-Type": "application/json",
+                    },
+                }),
+                singleTeamPerformanceSchema
+            );
+            // console.log("validated response of single team performance metric: ", validated);
             return validated;
         }),
 
@@ -115,22 +158,36 @@ export const performanceMetricsRouter = createTRPCRouter({
                 queryParams.append('endDate', input.endDate);
             }
             const url = `${BASE_URL}/stats/overall?${queryParams.toString()}`;
-            const res = await fetch(url, {
-                method: "GET",
-                headers: {
-                    Authorization: `Bearer ${ctx.token}`,
-                    "Content-Type": "application/json",
-                },
-            });
+            // const res = await fetch(url, {
+            //     method: "GET",
+            //     headers: {
+            //         Authorization: `Bearer ${ctx.token}`,
+            //         "Content-Type": "application/json",
+            //     },
+            // });
 
-            if (!res.ok) {
-                throw new Error("Failed to fetch overall stats");
-            }
+            // if (!res.ok) {
+            //     throw new TRPCError({
+            //     code: httpStatusToTRPCCode(res.status),
+            //     message: `Backend error: ${res.status} ${res.statusText}`,
+            // });
+            // }
 
-            const json = await res.json() as unknown;
-            console.log("raw response of overall stats: ", json);
-            const validated = overallComplaintsStatsSchema.parse(json);
-            return validated;
+            // const json = await res.json() as unknown;
+            // console.log("raw response of overall stats: ", json);
+            // const validated = overallComplaintsStatsSchema.parse(json);
+            // return validated;
+
+            return fetchAndValidate(
+                fetch(url, {
+                    method: "GET",
+                    headers: {
+                        Authorization: `Bearer ${ctx.token}`,
+                        "Content-Type": "application/json",
+                    },
+                }),
+                overallComplaintsStatsSchema
+            );
 
         }),
 

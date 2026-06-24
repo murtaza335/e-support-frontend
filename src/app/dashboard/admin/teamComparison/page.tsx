@@ -25,6 +25,7 @@ import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import Loader from '~/app/_components/Loader';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
+import { useUserStore } from '~/store/user-metadata-store';
 
 
 interface TeamData {
@@ -82,7 +83,13 @@ const TableSkeleton = () => (
 
 export default function TeamComparisonDashboard() {
 
-  const { user, isLoaded, isSignedIn } = useUser();
+  // const { user, isLoaded, isSignedIn } = useUser();
+  const metadata = useUserStore((state) => state.metadata);
+  const user = metadata?.user;
+  const isLoaded = useUserStore((state) => state.isLoaded);
+  const isSignedIn = useUserStore((state) => state.isSignedIn());
+  const isAdmin = useUserStore((state) => state.isAdmin());
+  
   const router = useRouter();
   const [data, setData] = useState<TeamData[]>([]);
   const [filteredData, setFilteredData] = useState<TeamData[]>([]);
@@ -316,7 +323,7 @@ export default function TeamComparisonDashboard() {
     )
   }
 
-  if (user.publicMetadata?.role !== 'admin') {
+  if (isAdmin === false) {
     return <Unauthorized />
   }
 
