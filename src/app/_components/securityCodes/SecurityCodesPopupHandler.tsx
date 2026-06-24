@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import SecurityCodesModal from '~/app/_components/securityCodes/SecurityCodesModal';
+import { useUserStore } from '~/store/user-metadata-store';
 
 type Props = {
   showModal: boolean;
@@ -17,6 +19,16 @@ export default function SecurityCodeHandler({
   isError,
   retry,
 }: Props) {
+  const updateSecurityCodesStatus = useUserStore((state) => state.updateSecurityCodesStatus);
+
+  useEffect(() => {
+    // If codes array is populated and there's no error, set status to 1
+    if (codes && codes.length > 0 && !isError) {
+      updateSecurityCodesStatus(1);
+    }
+  }, [codes, isError, updateSecurityCodesStatus]);
+
+  if (!showModal) return null;
   if (!showModal) return null;
 
   return (

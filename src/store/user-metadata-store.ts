@@ -8,6 +8,7 @@ interface UserState {
     hydrateMetadata: (metadata: getUserMetadata | null) => void;
     clearMetadata: () => void;
     setIsLoaded: (isLoaded: boolean) => void;
+    updateSecurityCodesStatus: (status: number) => void;
     getUserRole: () => string | null;
     isSignedIn: () => boolean;
     isAdmin: () => boolean;
@@ -24,6 +25,21 @@ export const useUserStore = create<UserState>((set, get) => ({
     hydrateMetadata: (metadata) => set({ metadata, isLoaded: true }),
     clearMetadata: () => set({ metadata: null, isLoaded: true }), // ← add isLoaded: true
     setIsLoaded: (isLoaded) => set({ isLoaded }),
+    updateSecurityCodesStatus: (status: number) => set((state) => {
+    // If metadata doesn't exist, return an empty object (Zustand Partial state)
+    if (!state.metadata) return {}; 
+    
+    return {
+        metadata: {
+            ...state.metadata,
+            user: {
+                ...state.metadata.user,
+                // Match your exact type definition property name here:
+                isCodeGenerated: status 
+            }
+        }
+    };
+}),
     getUserRole: () => {
         return get().metadata?.user?.role ?? null;
     },
