@@ -20,9 +20,9 @@ export default function Footer() {
           <h3 className="text-lg font-semibold mb-4">Quick Links</h3>
           <ul className="space-y-2 text-sm text-gray-300">
             <li><Link href="/dashboard" className="hover:text-white">Dashboard</Link></li>
-            <li><Link href="/faq" className="hover:text-white">FAQ</Link></li>
+            {/* <li><Link href="/faq" className="hover:text-white">FAQ</Link></li>
             <li><Link href="/guidelines" className="hover:text-white">Guidelines</Link></li>
-            <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
+            <li><Link href="/contact" className="hover:text-white">Contact</Link></li> */}
           </ul>
         </div>
 
@@ -30,30 +30,30 @@ export default function Footer() {
         <div>
           <h3 className="text-lg font-semibold mb-4">Contact Us</h3>
           <ul className="space-y-2 text-sm text-gray-300">
-            <li className="flex items-start gap-2">
+            {/* <li className="flex items-start gap-2">
               <MapPin className="w-4 h-4 mt-1" />
               NUST H-12, Islamabad
-            </li>
+            </li> */}
             <li className="flex items-start gap-2">
               <Phone className="w-4 h-4 mt-1" />
               +92 51 111 11 6878
             </li>
-            <li className="flex items-start gap-2">
+            {/* <li className="flex items-start gap-2">
               <Mail className="w-4 h-4 mt-1" />
               support@nust.edu.pk
-            </li>
+            </li> */}
           </ul>
         </div>
 
         {/* Social Media (Optional) */}
-        <div>
+        {/* <div>
           <h3 className="text-lg font-semibold mb-4">Follow Us</h3>
           <div className="flex space-x-4">
             <Link href="#" className="hover:text-blue-400">Facebook</Link>
             <Link href="#" className="hover:text-blue-300">Twitter</Link>
             <Link href="#" className="hover:text-pink-400">Instagram</Link>
           </div>
-        </div>
+        </div> */}
       </div>
 
       {/* Bottom Line */}

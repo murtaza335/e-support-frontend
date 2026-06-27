@@ -401,7 +401,7 @@ export default function ComplaintForm() {
                 <h2 className="text-white text-lg sm:text-2xl font-bold tracking-wide">Request a Support</h2>
                 <p className="text-pink-100 text-xs sm:text-sm mt-1 hidden sm:block">Fill in the required details to submit your request</p>
               </div>
-              <button
+              {/* <button
                 onClick={handleBack}
                 disabled={isSubmitting}
                 className="flex items-center bg-gray-100 px-3 sm:px-4 py-1.5 sm:py-2 text-black text-xs sm:text-sm font-medium rounded-xl transition-all duration-200 backdrop-blur-sm border border-black/30 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -410,14 +410,14 @@ export default function ComplaintForm() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
                 Back
-              </button>
+              </button> */}
             </div>
           </div>
 
           <div className="p-4 sm:p-8 space-y-5 sm:space-y-8">
             {/* Title */}
             <div className="space-y-2">
-              <label className="flex items-center text-sm font-semibold text-gray-800 mb-2">
+              <label className="flex items-center sm:text-lg font-bold text-gray-800 mb-2">
                 <div className="w-2 h-2 bg-red-500 rounded-full mr-2"></div>
                 Complaint Title
                 <span className="text-red-500 ml-1">*</span>
@@ -869,7 +869,7 @@ export default function ComplaintForm() {
             {/* Submit Section */}
             <div className="border-t-2 border-gray-100 pt-5 sm:pt-8">
               {/* Error Summary */}
-              {Object.keys(errors).length > 0 && (
+              {/* {Object.keys(errors).length > 0 && (
                 <div className="mb-4 sm:mb-6 bg-red-50 border border-red-200 rounded-xl p-3 sm:p-4">
                   <div className="flex items-center mb-2">
                     <svg className="w-5 h-5 text-red-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
@@ -886,7 +886,7 @@ export default function ComplaintForm() {
                     ))}
                   </ul>
                 </div>
-              )}
+              )} */}
 
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
