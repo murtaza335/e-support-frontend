@@ -62,7 +62,6 @@ export default function CustomAuthForm() {
 //   const signin = api.auth.login.useMutation({
 //   onSuccess: (result) => {
 //     setError('');
-//     console.log("saving the result: ", result);
 //     // setSuccessMsg(result.message ?? 'Logged in successfully');
 //     setIsLoading(false);
 //     // first save the data into the store and then redirect to home page
@@ -224,7 +223,7 @@ export default function CustomAuthForm() {
   const handleForgotPassword = () => {
     setError('');
     setSuccessMsg('');
-    setMode('forgot-password');
+    setMode('backup-codes');
   };
 
   // this verifies the code sent to email for password reset (clerk flow) and shows the new password input UI
@@ -546,9 +545,9 @@ export default function CustomAuthForm() {
               ) : 'Verify Backup Code'}
             </button>
             <p className="text-sm text-center mt-4">
-              <button type="button" onClick={() => { setError(''); setSuccessMsg(''); setMode('code-login'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
+              {/* <button type="button" onClick={() => { setError(''); setSuccessMsg(''); setMode('code-login'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
                 Back to email code
-              </button>
+              </button> */}
             </p>
             <p className="text-sm text-center mt-2">
               <button type="button" onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
