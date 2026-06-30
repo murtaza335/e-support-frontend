@@ -27,6 +27,7 @@ import { useUserStore } from '~/store/user-metadata-store';
 import EditComplaintPopup from '../editingComplaintPopup';
 import type { Priority } from '~/types/enums';
 import type { SubmissionPreference } from '~/types/enums';
+import { preferenceMap } from '~/app/_components/tickets/preferenceMap';
 // loader structure
 const TicketDetailSkeleton = () => {
   return (
@@ -918,7 +919,7 @@ export default function TicketDetailPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs sm:text-sm font-medium text-gray-500">Submission Method</label>
-                  <p className="text-sm sm:text-base text-gray-900 capitalize">{complaint?.submissionPreference}</p>
+                  <p className="text-sm sm:text-base text-gray-900 capitalize">{complaint?.submissionPreference ? (preferenceMap[complaint.submissionPreference] ?? complaint.submissionPreference) : 'Not specified'}</p>
                 </div>
               </div>
             </div>

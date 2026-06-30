@@ -1,16 +1,3 @@
-// usage example structure
-{/* <DateRangeFilter
-  startDate={startDate}
-  endDate={endDate}
-  onStartDateChange={setStartDate}
-  onEndDateChange={setEndDate}
-  dateError={dateError}
-  selectedQuickFilter={selectedQuickFilter}
-  onQuickFilterChange={setSelectedQuickFilter}
-  maxDaysRange={180} // Optional: limit to 6 months instead of 1 year
-/> */}
-
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, AlertCircle, CheckCircle, ChevronDown } from 'lucide-react';
 
@@ -70,31 +57,16 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
   }, [startDate, endDate]);
 
   const validateDates = (start: string, end: string): string | null => {
-    // Check if both dates are provided
     if (!start || !end) {
-      return null; // Don't show error if dates are not yet set
+      return null;
     }
 
     const startDateObj = new Date(start);
     const endDateObj = new Date(end);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
 
-    // Check if start date is in the future
-    // if (startDateObj > today) {
-    //   return 'Start date cannot be in the future';
-    // }
-
-    // Check if end date is in the future
-    // if (endDateObj > today) {
-    //   return 'End date cannot be in the future';
-    // }
-
-    // Check if end date is before start date
     if (endDateObj < startDateObj) {
       return 'End date cannot be before start date';
     }
-
 
     return null;
   };
@@ -105,7 +77,7 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
     filterId?: string
   ) => {
     if (isInitializedRef.current) {
-      isInitializedRef.current = false; // Allow re-selection
+      isInitializedRef.current = false; 
     }
 
     const today = new Date();
@@ -128,7 +100,6 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
 
   const handleStartDateChange = (date: string) => {
     onStartDateChange(date);
-    // Reset quick filter when manually changing dates
     if (onQuickFilterChange) {
       onQuickFilterChange('');
     }
@@ -136,46 +107,61 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
 
   const handleEndDateChange = (date: string) => {
     onEndDateChange(date);
-    // Reset quick filter when manually changing dates
     if (onQuickFilterChange) {
       onQuickFilterChange('');
     }
   };
 
   const displayError = externalError ?? internalError;
-  const isValid = !displayError && startDate && endDate;
+
+  // Helper to format the displayed date string nicely
+  const formatDateString = (dateStr: string) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString(undefined, { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+  };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden transition-all duration-300">
-      {/* Header - Clickable to expand/collapse */}
+    <div className="relative bg-white rounded-lg shadow-sm border border-gray-200 transition-all duration-300">
+      {/* Header - Dynamic Title / Date display based on expansion state */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-gray-50 active:bg-gray-100 transition-all duration-200"
+        className="w-full flex items-center justify-between p-4 sm:p-5 hover:bg-gray-50 active:bg-gray-100 transition-all duration-200 rounded-lg text-left"
       >
-        <div className="flex items-center space-x-2">
-          <Calendar className="h-5 w-5 text-blue-600 transition-colors duration-200" />
-          <span className="font-medium text-gray-900">Date Range Filter</span>
-          {/* {isValid && (
-            <div className="flex items-center space-x-1 text-green-600 ml-2">
-              <CheckCircle className="h-4 w-4" />
-              <span className="text-xs font-medium hidden sm:inline">Valid range</span>
-            </div>
-          )} */}
+        <div className="flex items-center space-x-3">
+          <Calendar className="h-5 w-5 text-blue-600 flex-shrink-0" />
+          
+          <div className="font-medium text-gray-900 transition-all duration-200">
+            {isExpanded ? (
+              <span>Date Range Filter</span>
+            ) : startDate && endDate ? (
+              <span className="text-gray-800 animate-fade-in">
+                {formatDateString(startDate)} — {formatDateString(endDate)}
+              </span>
+            ) : (
+              <span className="text-gray-400 italic">Select Date Range</span>
+            )}
+          </div>
         </div>
+        
         <ChevronDown
-          className={`h-5 w-5 text-gray-600 transition-all duration-300 ease-in-out ${
-            isExpanded ? 'transform rotate-180' : ''
+          className={`h-5 w-5 text-gray-500 transition-all duration-300 ease-in-out ${
+            isExpanded ? 'transform rotate-180 text-blue-600' : ''
           }`}
         />
       </button>
 
-      {/* Collapsible Content with smooth height animation */}
+      {/* Collapsible Content */}
       <div
         style={{
           maxHeight: `${contentHeight}px`,
           opacity: isExpanded ? 1 : 0,
         }}
-        className="overflow-hidden transition-all duration-300 ease-in-out"
+        className="absolute left-0 right-0 z-50 bg-white border border-t-0 border-gray-200 rounded-b-lg shadow-lg overflow-hidden transition-all duration-300 ease-in-out"
       >
         <div
           ref={contentRef}
