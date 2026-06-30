@@ -1,8 +1,7 @@
 'use client'
 
 import { useSecurityCodes } from "~/hooks/securityCodes";
-import React from "react";
-import { useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import '~/styles/globals.css';
 import Loader from '~/app/_components/Loader';
@@ -13,40 +12,50 @@ import Unauthorized from "~/app/_components/unauthorized/unauthorized";
 import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
 import { useUserStore } from "~/store/user-metadata-store";
 
-
 export default function ManagerPage() {
   const router = useRouter();
   const { showModal, setShowModal, isError, codes, retry } = useSecurityCodes();
 
-  // 1. Fetch user metadata and helper functions from your store
+  // Pagination State tracking
+  const [page, setPage] = useState<number>(1);
+  const [limit] = useState<number>(10);
+
   const metadata = useUserStore((state) => state.metadata);
   const user = metadata?.user;
   const isLoaded = useUserStore((state) => state.isLoaded);
   const isSignedIn = useUserStore((state) => state.isSignedIn());
   const isManager = useUserStore((state) => state.isManager());
 
-  // Check if the manager has at least one team
   const hasTeams = user?.teams && user.teams.length > 0;
 
-  // 2. Parse the cookie safely
   const teamId = typeof document !== 'undefined' ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] : null;
   
-  // 3. Only trigger the API call if the user is a manager AND has teams assigned
-  const { data: tickets, isLoading: ticketsLoading, error: ticketsError } = api.managerDash.getTeamComplaints.useQuery(
-    { teamId },
+  // Mandatory Action Item #5: Reset page configuration if context teamId drops/changes
+  useEffect(() => {
+    setPage(1);
+  }, [teamId]);
+
+  const { data: response, isLoading: ticketsLoading, error: ticketsError } = api.managerDash.getTeamComplaints.useQuery(
+    { 
+      teamId,
+      page,
+      limit
+    },
     {
       enabled: isLoaded && isSignedIn && isManager && !!hasTeams,
     }
   );
 
-  // Redirect if not signed in once Clerk/Store is loaded
+  // Safe destructuring of structured paginated response
+  const complaints = response?.data?.complaints ?? [];
+  const pagination = response?.data?.pagination;
+
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
       router.push('/');
     }
   }, [isLoaded, isSignedIn, router]);
 
-  // Loading State
   if (!isLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -57,11 +66,9 @@ export default function ManagerPage() {
   }
 
   if (!isSignedIn) {
-    // Redirect handled in useEffect
     return null;
   }
 
-  // User Hydration State
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -70,12 +77,10 @@ export default function ManagerPage() {
     );
   }
 
-  // Role Gate: Must be a manager
   if (isManager === false) {
     return <Unauthorized />;
   }
 
-  // Team Gate: Must have at least 1 team assigned
   if (!hasTeams) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4 text-center">
@@ -90,14 +95,12 @@ export default function ManagerPage() {
     );
   }
 
-  // API Error State
   if (ticketsError) {
     return <ErrorLoading />;
   }
 
   return (
     <div className="flex h-[100%] w-[100%] overflow-x-hidden">
-      {/* <Sidebar /> */}
       <SecurityCodeHandler
         showModal={showModal}
         setShowModal={setShowModal}
@@ -107,8 +110,12 @@ export default function ManagerPage() {
       />
 
       <main className="flex-1 bg-white overflow-y-hidden mr-auto ml-auto pb-20">
-        {/* tickets display */}
-        <TicketsOnDash tickets={tickets?.data} isLoading={ticketsLoading} />
+        <TicketsOnDash 
+          tickets={complaints} 
+          isLoading={ticketsLoading} 
+          pagination={pagination}
+          onPageChange={setPage}
+        />
       </main>
     </div>
   );

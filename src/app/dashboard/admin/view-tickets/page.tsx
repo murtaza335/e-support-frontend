@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "~/trpc/react";
 import Loader from "~/app/_components/Loader";
@@ -12,9 +12,6 @@ import { complaintStatusColorMap } from "~/lib/statusColorMap";
 import {
   Ticket,
   AlertCircle,
-  Clock,
-  CheckCircle,
-  Circle,
 } from "lucide-react";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -138,20 +135,6 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// ── Skeleton ──────────────────────────────────────────────────────────────────
-
-// const StatsCardSkeleton = () => (
-//   <div className="animate-pulse rounded-lg border border-gray-200 bg-white p-3 sm:p-4">
-//     <div className="flex items-center justify-between">
-//       <div className="flex-1">
-//         <div className="mb-2 h-3 w-20 rounded bg-gray-200 sm:h-4 sm:w-24" />
-//         <div className="h-6 w-12 rounded bg-gray-300 sm:h-8 sm:w-16" />
-//       </div>
-//       <div className="h-8 w-8 rounded-md bg-gray-200 sm:h-12 sm:w-12 sm:rounded-lg" />
-//     </div>
-//   </div>
-// );
-
 const TableRowSkeleton = ({ index }: { index: number }) => (
   <tr className="border-b border-gray-200">
     {[28, 160, 120, 200, 80, 90, 80].map((w, i) => (
@@ -179,18 +162,16 @@ export default function ViewTicketsAdmin() {
   const isLoaded = useUserStore((state) => state.isLoaded);
   const isAdmin = useUserStore((state) => state.isAdmin());
 
+  // Pagination states matching other pages
   const [page, setPage] = useState(1);
-  const [allRows, setAllRows] = useState<ComplaintRow[]>([]);
-  const [hasMore, setHasMore] = useState(true);
-  const [total, setTotal] = useState<number | null>(null);
+  const limit = 30;
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [selectedPriority, setSelectedPriority] = useState("all");
-  const [showFilters, setShowFilters] = useState(false);
 
   const query = api.adminDash.getAllComplaintsAdmin.useQuery(
-    { page },
+    { page, limit },
     {
       placeholderData: keepPreviousData,
       enabled: isLoaded && !!metadata && isAdmin,
@@ -201,36 +182,13 @@ export default function ViewTicketsAdmin() {
     if (isLoaded && !metadata) router.push("/signin");
   }, [isLoaded, metadata, router]);
 
-  useEffect(() => {
-    if (!query.data?.data) return;
-    const { complaints, pagination } = query.data.data;
-    setAllRows((prev) => (page === 1 ? complaints : [...prev, ...complaints]));
-    setHasMore(pagination.hasMore);
-    setTotal(pagination.total);
-  }, [query.data, page]);
-
-  const sentinelRef = useRef<HTMLDivElement>(null);
-
-  const onIntersect = useCallback(
-    (entries: IntersectionObserverEntry[]) => {
-      const [entry] = entries;
-      if (entry?.isIntersecting && hasMore && !query.isFetching) {
-        setPage((p) => p + 1);
-      }
-    },
-    [hasMore, query.isFetching]
-  );
-
-  useEffect(() => {
-    const node = sentinelRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(onIntersect, { threshold: 0.1 });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [onIntersect]);
+  // Extract pagination metadata and actual response complaints array
+  const complaints = query.data?.data?.complaints ?? [];
+  const pagination = query.data?.data?.pagination;
+  const totalPages = pagination ? Math.ceil(pagination.total / pagination.limit) : 1;
 
   const filteredRows = useMemo(() => {
-    return allRows.filter((row) => {
+    return complaints.filter((row) => {
       const matchesStatus =
         selectedStatus === "all" ||
         row.status.toLowerCase() === selectedStatus;
@@ -246,16 +204,7 @@ export default function ViewTicketsAdmin() {
         (row.categoryName ?? "").toLowerCase().includes(q);
       return matchesStatus && matchesPriority && matchesSearch;
     });
-  }, [allRows, selectedStatus, selectedPriority, searchTerm]);
-
-  const stats = useMemo(() => {
-    const base = { open: 0, in_progress: 0, resolved: 0, closed: 0, pending: 0 };
-    allRows.forEach((r) => {
-      const k = r.status.toLowerCase() as keyof typeof base;
-      if (k in base) base[k]++;
-    });
-    return base;
-  }, [allRows]);
+  }, [complaints, selectedStatus, selectedPriority, searchTerm]);
 
   if (!isLoaded) {
     return (
@@ -303,11 +252,10 @@ export default function ViewTicketsAdmin() {
     );
   }
 
-  const isInitialLoad = query.isLoading && allRows.length === 0;
+  const isInitialLoad = query.isLoading && complaints.length === 0;
 
   return (
     <div className="min-h-screen bg-gray-50">
-
       {/* ── Page Header ── */}
       <div className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
@@ -323,71 +271,6 @@ export default function ViewTicketsAdmin() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
-
-        {/* ── Stats Cards ── */}
-        {/* <div className="mb-6 grid grid-cols-2 gap-3 sm:mb-8 sm:gap-6 lg:grid-cols-4">
-          {isInitialLoad ? (
-            <>
-              <StatsCardSkeleton />
-              <StatsCardSkeleton />
-              <StatsCardSkeleton />
-              <StatsCardSkeleton />
-            </>
-          ) : (
-            <>
-              <div className="rounded-lg border border-gray-200 bg-white p-3 sm:rounded-xl sm:p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-gray-600 sm:text-sm">Total</p>
-                    <p className="text-lg font-bold text-gray-900 sm:text-2xl">
-                      {total?.toLocaleString() ?? allRows.length}
-                    </p>
-                  </div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-50 sm:h-12 sm:w-12 sm:rounded-lg">
-                    <Ticket className="h-4 w-4 text-slate-600 sm:h-6 sm:w-6" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-gray-200 bg-white p-3 sm:rounded-xl sm:p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-gray-600 sm:text-sm">Open</p>
-                    <p className="text-lg font-bold text-gray-900 sm:text-2xl">{stats.open}</p>
-                  </div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-50 sm:h-12 sm:w-12 sm:rounded-lg">
-                    <Circle className="h-4 w-4 text-blue-600 sm:h-6 sm:w-6" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-gray-200 bg-white p-3 sm:rounded-xl sm:p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-gray-600 sm:text-sm">In Progress</p>
-                    <p className="text-lg font-bold text-gray-900 sm:text-2xl">{stats.in_progress}</p>
-                  </div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-violet-50 sm:h-12 sm:w-12 sm:rounded-lg">
-                    <Clock className="h-4 w-4 text-violet-600 sm:h-6 sm:w-6" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-gray-200 bg-white p-3 sm:rounded-xl sm:p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-gray-600 sm:text-sm">Resolved</p>
-                    <p className="text-lg font-bold text-gray-900 sm:text-2xl">{stats.resolved}</p>
-                  </div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-50 sm:h-12 sm:w-12 sm:rounded-lg">
-                    <CheckCircle className="h-4 w-4 text-emerald-600 sm:h-6 sm:w-6" />
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div> */}
-
         {/* ── Table ── */}
         <div className="overflow-hidden rounded-lg border border-gray-200 bg-white sm:rounded-xl">
           <div className="overflow-x-auto">
@@ -487,19 +370,72 @@ export default function ViewTicketsAdmin() {
             </table>
           </div>
 
-          {/* ── Sentinel / Footer ── */}
-          <div ref={sentinelRef} className="border-t border-gray-100 px-4 py-3 sm:px-6">
-            {query.isFetching && allRows.length > 0 ? (
-              <div className="flex items-center justify-center gap-2 text-xs text-gray-400">
-                <span className="inline-block h-3 w-3 animate-spin rounded-full border border-gray-300 border-t-gray-600" />
-                Loading more…
+          {/* ── Explicit Pagination Bar ── */}
+          {pagination && totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-4 sm:px-6">
+              <div className="flex flex-1 justify-between sm:hidden">
+                <button
+                  onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                  disabled={page === 1}
+                  className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <button
+                  onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                  disabled={!pagination.hasMore}
+                  className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Next
+                </button>
               </div>
-            ) : !hasMore && allRows.length > 0 ? (
-              <p className="text-center text-xs text-gray-300">
-                All {total?.toLocaleString()} tickets loaded
-              </p>
-            ) : null}
-          </div>
+              <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm text-gray-700">
+                    Showing page <span className="font-medium">{pagination.page}</span> of{" "}
+                    <span className="font-medium">{totalPages}</span> (<span className="font-medium">{pagination.total}</span> total tickets)
+                  </p>
+                </div>
+                <div>
+                  <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                    <button
+                      onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                      disabled={page === 1}
+                      className="relative inline-flex items-center rounded-l-md px-3 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
+                    >
+                      <span className="sr-only">Previous</span>
+                      &larr;
+                    </button>
+
+                    {Array.from({ length: totalPages }).map((_, idx) => {
+                      const pageNum = idx + 1;
+                      return (
+                        <button
+                          key={pageNum}
+                          onClick={() => setPage(pageNum)}
+                          className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold focus:z-20 focus:outline-offset-0 ${page === pageNum
+                              ? "z-10 bg-blue-600 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                              : "text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
+                            }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                      disabled={!pagination.hasMore}
+                      className="relative inline-flex items-center rounded-r-md px-3 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
+                    >
+                      <span className="sr-only">Next</span>
+                      &rarr;
+                    </button>
+                  </nav>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ── Empty state ── */}

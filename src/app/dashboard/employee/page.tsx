@@ -1,7 +1,7 @@
 'use client'
 
 import { useSecurityCodes } from "~/hooks/securityCodes";
-import { useEffect } from "react";
+import { useEffect, useState } from "react"; // Added useState
 import { useRouter } from "next/navigation";
 import React from "react";
 import '~/styles/globals.css';
@@ -14,21 +14,33 @@ import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
 import { useUserStore } from "~/store/user-metadata-store";
 
 export default function EmployeePage() {
-  const { showModal, setShowModal, isError, codes, retry,
-  } = useSecurityCodes();
+  const { showModal, setShowModal, isError, codes, retry } = useSecurityCodes();
   const router = useRouter();
 
-
-  // here we will make an api call to get the complaints created by the employee
-  const { data: tickets, isLoading: ticketsLoading, error: ticketsError } = api.dash.getComplainsEmp.useQuery();
+  // 1. Pagination State
+  const [page, setPage] = useState<number>(1);
+  const [limit] = useState<number>(10);
 
   const metadata = useUserStore((state) => state.metadata);
   const user = metadata?.user;
   const isLoaded = useUserStore((state) => state.isLoaded);
   const isSignedIn = useUserStore((state) => state.isSignedIn());
   const isEmployee = useUserStore((state) => state.isEmployee());
-  
 
+  // 2. Pass down pagination states into the query call
+  const { data: response, isLoading: ticketsLoading, error: ticketsError } = api.dash.getComplainsEmp.useQuery(
+    { 
+      page, 
+      limit 
+    },
+    {
+      enabled: isLoaded && isSignedIn && isEmployee,
+    }
+  );
+
+  // Safe destructuring of structured paginated response
+  const complaints = response?.data?.complaints ?? [];
+  const pagination = response?.data?.pagination;
 
   // useeffect to redirect if not signed in: will run once the clerk is loaded completely
   useEffect(() => {
@@ -38,8 +50,6 @@ export default function EmployeePage() {
   }, [isLoaded, isSignedIn, router])
 
   // add the check for the user loading from clerk
-  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
-  // and the same is being used in all the dashboard pages
   if (!isLoaded) {
     return <div className="flex min-h-screen items-center justify-center">
       <Loader />
@@ -47,12 +57,10 @@ export default function EmployeePage() {
     </div>;
   }
   if (!isSignedIn) {
-    // Redirect handled in useEffect
     return null
   }
 
   if (!user) {
-    // Clerk user still hydrating
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader />
@@ -68,12 +76,8 @@ export default function EmployeePage() {
     return <ErrorLoading />;
   }
 
-
-
-
   return (
     <div className="flex min-h-screen overflow-x-hidden">
-      {/* <Sidebar /> */}
       <SecurityCodeHandler
         showModal={showModal}
         setShowModal={setShowModal}
@@ -83,10 +87,13 @@ export default function EmployeePage() {
       />
 
       <main className="flex-1 bg-white overflow-y-hidden mr-auto ml-auto">
-
-        {/* this is where the tickets will be displayed, this component has the tabs and the ticket cards */}
-        <TicketsOnDash tickets={tickets?.data} isLoading={ticketsLoading} />
-
+        {/* Pass pagination configuration details to child UI layer */}
+        <TicketsOnDash 
+          tickets={complaints} 
+          isLoading={ticketsLoading} 
+          pagination={pagination}
+          onPageChange={setPage}
+        />
       </main>
     </div>
   );

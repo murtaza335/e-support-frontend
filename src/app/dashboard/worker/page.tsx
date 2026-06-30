@@ -1,7 +1,7 @@
 'use client'
 
 import { useSecurityCodes } from "~/hooks/securityCodes";
-import { useEffect } from "react";
+import { useEffect, useState } from "react"; // Added useState
 import { useRouter } from "next/navigation";
 import React from "react";
 import '~/styles/globals.css';
@@ -17,7 +17,11 @@ export default function WorkerPage() {
   const router = useRouter();
   const { showModal, setShowModal, isError, codes, retry } = useSecurityCodes();
 
-  // 1. Fetch user metadata and helper functions from your store
+  // 1. Pagination State
+  const [page, setPage] = useState<number>(1);
+  const [limit] = useState<number>(10);
+
+  // Fetch user metadata and helper functions from your store
   const metadata = useUserStore((state) => state.metadata);
   const user = metadata?.user;
   const isLoaded = useUserStore((state) => state.isLoaded);
@@ -27,16 +31,29 @@ export default function WorkerPage() {
   // Check if the worker has at least one team
   const hasTeams = user?.teams && user.teams.length > 0;
 
-  // 2. Parse the cookie safely
+  // Parse the cookie safely
   const teamId = typeof document !== 'undefined' ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] : null;
 
-  // 3. Only trigger the API call if the user is a worker AND has teams assigned
-  const { data: tickets, isLoading: ticketsLoading, error: ticketsError } = api.workerDash.getWorkerTickets.useQuery(
-    { teamId },
+  // Reset page to 1 if teamId changes (Requirement #5 from report)
+  useEffect(() => {
+    setPage(1);
+  }, [teamId]);
+
+  // 2. Updated API query to pass pagination arguments
+  const { data: response, isLoading: ticketsLoading, error: ticketsError } = api.workerDash.getWorkerTickets.useQuery(
+    { 
+      teamId,
+      page,
+      limit 
+    },
     {
       enabled: isLoaded && isSignedIn && isWorker && !!hasTeams,
     }
   );
+
+  // Destructure nested data safely from new payload structure
+  const complaints = response?.data?.complaints ?? [];
+  const pagination = response?.data?.pagination;
 
   // Redirect if not signed in once Clerk/Store is loaded
   useEffect(() => {
@@ -56,7 +73,6 @@ export default function WorkerPage() {
   }
 
   if (!isSignedIn) {
-    // Redirect handled in useEffect
     return null;
   }
 
@@ -96,7 +112,6 @@ export default function WorkerPage() {
 
   return (
     <div className="flex h-[100%] w-[100%] overflow-x-hidden">
-      {/* <Sidebar /> */}
       <SecurityCodeHandler
         showModal={showModal}
         setShowModal={setShowModal}
@@ -106,8 +121,13 @@ export default function WorkerPage() {
       />
 
       <main className="flex-1 bg-white overflow-y-hidden mr-auto ml-auto pb-20">
-        {/* tickets display */}
-        <TicketsOnDash tickets={tickets?.data} isLoading={ticketsLoading} />
+        {/* Pass downstream arrays, metrics, and state adjustments cleanly */}
+        <TicketsOnDash 
+          tickets={complaints} 
+          isLoading={ticketsLoading} 
+          pagination={pagination}
+          onPageChange={setPage}
+        />
       </main>
     </div>
   );
