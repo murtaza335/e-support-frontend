@@ -28,6 +28,7 @@ import EditComplaintPopup from '../editingComplaintPopup';
 import type { Priority } from '~/types/enums';
 import type { SubmissionPreference } from '~/types/enums';
 import { preferenceMap } from '~/app/_components/tickets/preferenceMap';
+import { complaintStatusLabelMap } from '~/lib/complaintStatusLabelMap';
 // loader structure
 const TicketDetailSkeleton = () => {
   return (
@@ -727,7 +728,7 @@ export default function TicketDetailPage() {
                 <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
                   <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Status</span>
                   <span className={`inline-flex text-white items-center px-2 sm:px-3 py-1 text-xs font-semibold rounded-full ${complaintStatusColorMap[complaint?.status?.toLowerCase() ?? ''] ?? complaintStatusColorMap.default}`}>
-                    {complaint?.status}
+                    {complaintStatusLabelMap[complaint?.status?.toLowerCase() ?? ''] ?? complaintStatusLabelMap.default}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">

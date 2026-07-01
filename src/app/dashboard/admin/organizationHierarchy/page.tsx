@@ -503,9 +503,9 @@ const TeamManagementDashboard: React.FC = () => {
                                   <button
                                     className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
                                     title="Edit privileges"
-                                    onClick={() => openModal('privileges', undefined, manager)}
+                                    // onClick={() => openModal('privileges', undefined, manager)}
                                   >
-                                    <Shield className="w-3.5 h-3.5" />
+                                    {/* <Shield className="w-3.5 h-3.5" /> */}
                                   </button>
                                 )}
                               </div>
