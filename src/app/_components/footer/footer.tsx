@@ -36,12 +36,12 @@ export default function Footer() {
             </li> */}
             <li className="flex items-start gap-2">
               <Phone className="w-4 h-4 mt-1" />
-              +92 51 111 11 6878
+              05190851145
             </li>
-            {/* <li className="flex items-start gap-2">
+            <li className="flex items-start gap-2">
               <Mail className="w-4 h-4 mt-1" />
-              support@nust.edu.pk
-            </li> */}
+              cms.support@nust.edu.pk
+            </li>
           </ul>
         </div>
 
