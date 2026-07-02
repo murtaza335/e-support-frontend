@@ -11,7 +11,7 @@ export const workerDashRouter = createTRPCRouter({
     z.object({ 
       teamId: z.string().optional().nullable(),
       page: z.number().optional().default(1),
-      limit: z.number().optional().default(10)
+      limit: z.number().optional().default(30)
     })
   )
   .query(async ({ ctx, input }) => {

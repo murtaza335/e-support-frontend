@@ -18,7 +18,7 @@ export default function ManagerPage() {
 
   // Pagination State tracking
   const [page, setPage] = useState<number>(1);
-  const [limit] = useState<number>(10);
+  const [limit] = useState<number>(30);
 
   const metadata = useUserStore((state) => state.metadata);
   const user = metadata?.user;

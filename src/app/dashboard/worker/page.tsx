@@ -19,7 +19,7 @@ export default function WorkerPage() {
 
   // 1. Pagination State
   const [page, setPage] = useState<number>(1);
-  const [limit] = useState<number>(10);
+  const [limit] = useState<number>(30);
 
   // Fetch user metadata and helper functions from your store
   const metadata = useUserStore((state) => state.metadata);

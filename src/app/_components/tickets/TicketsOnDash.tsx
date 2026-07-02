@@ -42,48 +42,33 @@ const TicketsOnDash = ({ tickets, isLoading, pagination, onPageChange }: Tickets
     // Client-side processing (Note: For server-paginated tables, ideal pattern is 
     // passing these filters to your backend API, but keeping local filtering for current chunk)
     const filteredTickets = useMemo(() => {
-        if (!tickets) return [];
+    if (!tickets) return [];
 
-        const filtered = tickets.filter((ticket) => {
-            if (filters.priority && ticket.priority !== filters.priority) return false;
-            if (filters.status && ticket.status !== filters.status) return false;
+    return tickets.filter((ticket) => {
+        if (filters.priority && ticket.priority !== filters.priority) return false;
+        if (filters.status && ticket.status !== filters.status) return false;
 
-            if (filters.date) {
-                const ticketDate = new Date(ticket.createdAt).toISOString().split('T')[0];
-                if (ticketDate !== filters.date) return false;
+        if (filters.date) {
+            const ticketDate = new Date(ticket.createdAt).toISOString().split('T')[0];
+            if (ticketDate !== filters.date) return false;
+        }
+
+        if (filters.search) {
+            const searchTerm = filters.search.toLowerCase();
+            const titleMatch = ticket.title.toLowerCase().includes(searchTerm);
+            const idMatch = ticket.id.toString().includes(searchTerm);
+            const employeeMatch = ticket.employeeName.toLowerCase().includes(searchTerm);
+            const categoryMatch = ticket.categoryName.toLowerCase().includes(searchTerm);
+            const subCategoryMatch = ticket.subCategoryName.toLowerCase().includes(searchTerm);
+
+            if (!titleMatch && !idMatch && !employeeMatch && !categoryMatch && !subCategoryMatch) {
+                return false;
             }
-
-            if (filters.search) {
-                const searchTerm = filters.search.toLowerCase();
-                const titleMatch = ticket.title.toLowerCase().includes(searchTerm);
-                const idMatch = ticket.id.toString().includes(searchTerm);
-                const employeeMatch = ticket.employeeName.toLowerCase().includes(searchTerm);
-                const categoryMatch = ticket.categoryName.toLowerCase().includes(searchTerm);
-                const subCategoryMatch = ticket.subCategoryName.toLowerCase().includes(searchTerm);
-
-                if (!titleMatch && !idMatch && !employeeMatch && !categoryMatch && !subCategoryMatch) {
-                    return false;
-                }
-            }
-            return true;
-        });
-
-        return filtered.sort((a, b) => {
-            if (role === 'worker') {
-                const aNeedsActivation = a.status === 'in_queue';
-                const bNeedsActivation = b.status === 'in_queue';
-                if (aNeedsActivation && !bNeedsActivation) return -1;
-                if (!aNeedsActivation && bNeedsActivation) return 1;
-            }
-            if (role === 'employee') {
-                const aNeedsFeedback = a.feedbackGiven === false;
-                const bNeedsFeedback = b.feedbackGiven === false;
-                if (aNeedsFeedback && !bNeedsFeedback) return -1;
-                if (!aNeedsFeedback && bNeedsFeedback) return 1;
-            }
-            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        });
-    }, [tickets, filters, role]);
+        }
+        return true;
+    });
+    // Removed the .sort() chain completely to preserve backend ordering
+}, [tickets, filters]);
 
     const handleFiltersChange = (newFilters: FilterState) => {
         setFilters(newFilters);
