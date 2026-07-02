@@ -4,6 +4,7 @@ interface TeamFormData {
   id?: number;
   name: string;
   description?: string;
+  categoryId?: number; // Optional categoryId for editing
 }
 
 interface CreateTeamModalProps {
@@ -49,9 +50,10 @@ export const TeamFormModal: React.FC<CreateTeamModalProps> = ({
     }
 
     // Pass the existing id back to the parent if editing
+    // submitting categoryId in case of editing, otherwise undefined for creating
     onSubmit(
       name.trim(), 
-      initialData?.id, 
+      initialData?.categoryId, 
       description.trim() ? description.trim() : undefined
     );
   };

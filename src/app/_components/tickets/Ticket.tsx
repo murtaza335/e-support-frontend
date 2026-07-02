@@ -17,6 +17,12 @@ interface TicketProps {
   ticket?: ticket;
 }
 
+export const preferenceMap = {
+  on_site: 'On Site',
+  call_back: 'Call Back',
+  remote: 'Remote'
+};
+
 const ComplaintCard = ({ ticket }: TicketProps) => {
   // const { user } = useUser();
   const metadata = useUserStore((state) => state.metadata);
@@ -246,7 +252,7 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
             <div className="space-y-1.5 text-xs">
               <div>
                 <dt className="font-medium text-gray-500">Preferred Mode</dt>
-                <dd className="text-gray-900">{ticket?.submissionPreference ?? 'Not specified'}</dd>
+                <dd className="text-gray-900">{ticket?.submissionPreference ? (preferenceMap[ticket.submissionPreference] ?? ticket.submissionPreference) : 'Not specified'}</dd>
               </div>
               <div>
                 <dt className="font-medium text-gray-500">Category</dt>
@@ -343,7 +349,7 @@ const ComplaintCard = ({ ticket }: TicketProps) => {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <div>
                 <dt className="text-xs font-medium text-gray-500">Preferred Mode</dt>
-                <dd className="text-xs text-gray-900">{ticket?.submissionPreference ?? 'Not specified'}</dd>
+                <dd className="text-xs text-gray-900">{ticket?.submissionPreference ? (preferenceMap[ticket.submissionPreference] ?? ticket.submissionPreference) : 'Not specified'}</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-gray-500">Category</dt>

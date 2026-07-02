@@ -27,6 +27,8 @@ import { useUserStore } from '~/store/user-metadata-store';
 import EditComplaintPopup from '../editingComplaintPopup';
 import type { Priority } from '~/types/enums';
 import type { SubmissionPreference } from '~/types/enums';
+import { preferenceMap } from '~/app/_components/tickets/preferenceMap';
+import { complaintStatusLabelMap } from '~/lib/complaintStatusLabelMap';
 // loader structure
 const TicketDetailSkeleton = () => {
   return (
@@ -230,10 +232,23 @@ export default function TicketDetailPage() {
   const {
     mutate: deleteComplaint,
     isPending: isDeleting,
-    isSuccess: isDeleteSuccess,
-    isError: isDeleteError,
-    error: deleteError,
-  } = api.complaints.deleteComplaint.useMutation();
+  } = api.complaints.deleteComplaint.useMutation({
+    onSuccess: () => {
+      const role = user?.role;
+      if (role === 'employee') {
+        router.replace('/dashboard/employee');
+        router.refresh();
+        addToast('Complaint deleted successfully!', 'success');
+      } else if (role === 'admin') {
+        router.replace('/dashboard/admin');
+        router.refresh();
+        addToast('Complaint deleted successfully!', 'success');
+      }
+    },
+    onError: (error) => {
+      addToast('Failed to delete complaint.', 'error');
+    },
+  });
 
   // const MyTeamId: number | null = user?.teamId as number | null;
   // console.log("My team id: ", MyTeamId);
@@ -248,7 +263,6 @@ export default function TicketDetailPage() {
       closeTicket({ complaintId: id });
     },
     onError: (error) => {
-      console.error('Error submitting feedback:', error);
       addToast('Failed to submit feedback. Please try again.', 'error');
     },
   });
@@ -289,7 +303,7 @@ export default function TicketDetailPage() {
   // api call to activate the complaint (for the worker)
   const { mutate: activateComplaint, isPending: isActivating } = api.complaints.activateTicketInQueue.useMutation({
     onSuccess: async () => {
-      console.log('Ticket activated successfully');
+      addToast('Complaint Activated!', 'success');
       await utils.workerDash.getWorkerTickets.invalidate();
       await utils.complaints.getComplainInfo.invalidate({ id: String(ticket?.data?.complaint?.id) }); // Invalidate cache to refresh data
     },
@@ -313,39 +327,39 @@ export default function TicketDetailPage() {
   });
 
 
-  useEffect(() => {
-    if (isDeleteSuccess) {
-      const role = user?.role;
-      if (role === 'employee') {
-        router.replace('/dashboard/employee');
-        router.refresh();
-        addToast('Complaint deleted successfully!', 'success');
-      } else if (role === 'admin') {
-        router.replace('/dashboard/admin');
-        router.refresh();
-        addToast('Complaint deleted successfully!', 'success');
-      }
-    }
+  // useEffect(() => {
+  //   if (isDeleteSuccess) {
+  //     const role = user?.role;
+  //     if (role === 'employee') {
+  //       router.replace('/dashboard/employee');
+  //       router.refresh();
+  //       addToast('Complaint deleted successfully!', 'success');
+  //     } else if (role === 'admin') {
+  //       router.replace('/dashboard/admin');
+  //       router.refresh();
+  //       addToast('Complaint deleted successfully!', 'success');
+  //     }
+  //   }
 
-    if (isDeleteError) {
-      addToast('Failed to delete complaint. Please try again.', 'error');
-    }
-  }, [isDeleteSuccess, isDeleteError, deleteError, user, router, addToast]);
+  //   if (isDeleteError) {
+  //     addToast('Failed to delete complaint. Please try again.', 'error');
+  //   }
+  // }, [isDeleteSuccess, isDeleteError, deleteError, user, router, addToast]);
 
 
   // Handle close ticket success/error
-  useEffect(() => {
-    if (isCloseSuccess) {
-      addToast('Ticket has been closed successfully!', 'success');
-      setIsFeedbackPopupOpen(false);
-      router.refresh();
-    }
+  // useEffect(() => {
+  //   if (isCloseSuccess) {
+  //     addToast('Ticket has been closed successfully!', 'success');
+  //     setIsFeedbackPopupOpen(false);
+  //     router.refresh();
+  //   }
 
-    if (isCloseError) {
-      console.error('Error closing ticket:', closeError);
-      addToast('Failed to close ticket. Please try again.', 'error');
-    }
-  }, [isCloseSuccess, isCloseError, closeError, addToast, router, setIsFeedbackPopupOpen]);
+  //   if (isCloseError) {
+  //     console.error('Error closing ticket:', closeError);
+  //     addToast('Failed to close ticket. Please try again.', 'error');
+  //   }
+  // }, [isCloseSuccess, isCloseError, closeError, addToast, router, setIsFeedbackPopupOpen]);
 
 
   // useeffect to redirect if not signed in: will run once the clerk is loaded completely
@@ -726,7 +740,7 @@ export default function TicketDetailPage() {
                 <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
                   <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Status</span>
                   <span className={`inline-flex text-white items-center px-2 sm:px-3 py-1 text-xs font-semibold rounded-full ${complaintStatusColorMap[complaint?.status?.toLowerCase() ?? ''] ?? complaintStatusColorMap.default}`}>
-                    {complaint?.status}
+                    {complaintStatusLabelMap[complaint?.status?.toLowerCase() ?? ''] ?? complaintStatusLabelMap.default}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
@@ -918,7 +932,7 @@ export default function TicketDetailPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs sm:text-sm font-medium text-gray-500">Submission Method</label>
-                  <p className="text-sm sm:text-base text-gray-900 capitalize">{complaint?.submissionPreference}</p>
+                  <p className="text-sm sm:text-base text-gray-900 capitalize">{complaint?.submissionPreference ? (preferenceMap[complaint.submissionPreference] ?? complaint.submissionPreference) : 'Not specified'}</p>
                 </div>
               </div>
             </div>

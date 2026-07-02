@@ -7,10 +7,10 @@ import { Clock, User, Star, AlertTriangle, CheckCircle, Target, AlertCircle } fr
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Area, AreaChart } from 'recharts';
 import { api } from '~/trpc/react';
 import { DateRangeFilter } from '~/app/_components/dateRangeFilter';
-import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import Loader from '~/app/_components/Loader';
 import Unauthorized from '~/app/_components/unauthorized/unauthorized';
+import { useUserStore } from '~/store/user-metadata-store';
 
 interface TooltipPayloadEntry {
     color: string;
@@ -116,7 +116,13 @@ const SkeletonLoader = () => {
 
 const WorkerPerformanceDashboard: React.FC = () => {
 
-    const { user, isLoaded, isSignedIn } = useUser();
+    // const { user, isLoaded, isSignedIn } = useUser();
+    const metadata = useUserStore((state) => state.metadata);
+    const user = metadata?.user;
+    const isLoaded = useUserStore((state) => state.isLoaded);
+    const isSignedIn = useUserStore((state) => state.isSignedIn());
+    const isAdmin = useUserStore((state) => state.isAdmin());
+
     const router = useRouter();
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -126,29 +132,29 @@ const WorkerPerformanceDashboard: React.FC = () => {
     const params = useParams();
     const workerId = params?.id as string || '16';
 
-      // Add this ref to track initialization
-      const isInitializedRef = useRef(false);
-    
-      // Initialize date range with last 30 days
-      useEffect(() => {
-    
+    // Add this ref to track initialization
+    const isInitializedRef = useRef(false);
+
+    // Initialize date range with last 30 days
+    useEffect(() => {
+
         if (isInitializedRef.current) return; // Skip if already initialized
-    
+
         const initializeDates = () => {
-          const today = new Date();
-          const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
-          const todayStr = today.toISOString().split('T')[0];
-          const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
-    
-          setStartDate(thirtyDaysAgoStr ?? '');
-          setEndDate(todayStr ?? '');
+            const today = new Date();
+            const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+            const todayStr = today.toISOString().split('T')[0];
+            const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
+
+            setStartDate(thirtyDaysAgoStr ?? '');
+            setEndDate(todayStr ?? '');
         };
-    
+
         initializeDates();
         isInitializedRef.current = true; // Mark as initialized
-      }, []);
+    }, []);
     // api call for the worker performance metrics
-    const { data: getWorkerPerformanceMetricsResponse, refetch, isLoading, error : queryError} =
+    const { data: getWorkerPerformanceMetricsResponse, refetch, isLoading, error: queryError } =
         api.performanceMetrics.getWorkerPerformanceMetrics.useQuery(
             { workerId, startDate: startDate ?? null, endDate: endDate ?? null },
             {
@@ -180,62 +186,61 @@ const WorkerPerformanceDashboard: React.FC = () => {
 
 
 
-      // Auth checks
-  // useeffect to redirect if not signed in: will run once the clerk is loaded completely
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      router.push('/')
+    // Auth checks
+    // useeffect to redirect if not signed in: will run once the clerk is loaded completely
+    useEffect(() => {
+        if (isLoaded && !isSignedIn) {
+            router.push('/')
+        }
+    }, [isLoaded, isSignedIn, router])
+
+    // add the check for the user loading from clerk
+    // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
+    // and the same is being used in all the dashboard pages
+    if (!isLoaded) {
+        return <div className="flex min-h-screen items-center justify-center">
+            <Loader />
+            <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
+        </div>;
     }
-  }, [isLoaded, isSignedIn, router])
+    if (!isSignedIn) {
+        // Redirect handled in useEffect
+        return null
+    }
 
-  // add the check for the user loading from clerk
-  // below 4 if's are used to handle the loading state, unauthorized access, and user role verification
-  // and the same is being used in all the dashboard pages
-  if (!isLoaded) {
-    return <div className="flex min-h-screen items-center justify-center">
-      <Loader />
-      <p className="text-gray-500 pl-5">Please wait, while we authorize you...</p>
-    </div>;
-  }
-  if (!isSignedIn) {
-    // Redirect handled in useEffect
-    return null
-  }
+    if (!user) {
+        // Clerk user still hydrating
+        return (
+            <div className="flex min-h-screen items-center justify-center">
+                <Loader />
+            </div>
+        )
+    }
 
-  if (!user) {
-    // Clerk user still hydrating
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader />
-      </div>
-    )
-  }
+    if (!isAdmin) {
+        return <Unauthorized />
+    }
 
-  if (user.publicMetadata?.role !== 'admin') {
-    return <Unauthorized />
-  }
+    if (queryError) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                    <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+                    <p className="text-red-600 font-medium">{queryError?.message ?? 'Failed to fetch team comparison data'}</p>
+                    <button
+                        onClick={() => refetch()}
+                        className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
+                    >
+                        Retry
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
-  if (queryError) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-600 font-medium">{queryError?.message ?? 'Failed to fetch team comparison data'}</p>
-          <button
-            onClick={() => refetch()}
-            className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if(isLoading)
-  {
-    return <SkeletonLoader />
-  }
+    if (isLoading) {
+        return <SkeletonLoader />
+    }
 
 
     // Prepare chart data

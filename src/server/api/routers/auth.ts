@@ -132,7 +132,7 @@ export const authRouter = createTRPCRouter({
       },
     });
 
-    console.log("respponse of refresh: ", res);
+    // console.log("respponse of refresh: ", res);
     if (!res.ok) {
       throw new TRPCError({ code: "UNAUTHORIZED", message: "Refresh failed" });
     }
@@ -193,9 +193,9 @@ export const authRouter = createTRPCRouter({
         body: JSON.stringify(input),
       });
       const json = await res.json() as unknown;
-      console.log(json);
+      // console.log(json);
       const validated = responseWithoutDataSchema.parse(json);
-      console.log("validated response of complete profile", validated);
+      // console.log("validated response of complete profile", validated);
       return validated;
     }),
 
@@ -228,7 +228,7 @@ export const authRouter = createTRPCRouter({
       }
       const json = await res.json() as unknown;
       const validated = responseWithoutDataSchema.parse(json);
-      console.log("validated response of complete profile staff", validated);
+      // console.log("validated response of complete profile staff", validated);
       return validated;
     }),
 
@@ -245,9 +245,9 @@ export const authRouter = createTRPCRouter({
         },
       });
       const json = await res.json() as unknown;
-      console.log("raw response of approve user", json);
+      // console.log("raw response of approve user", json);
       const validated = responseWithoutDataSchema.parse(json);
-      console.log("validated response of approve user", validated);
+      // console.log("validated response of approve user", validated);
       return validated;
     }),
 
@@ -267,9 +267,9 @@ export const authRouter = createTRPCRouter({
         credentials: "include",
       });
       const json = await res.json() as unknown;
-      console.log("raw response of login with code", json);
+      // console.log("raw response of login with code", json);
       const validated = responseWithoutDataSchema.parse(json);
-      console.log("validated response of login with code", validated);
+      // console.log("validated response of login with code", validated);
       return validated;
     }),
 
@@ -294,9 +294,9 @@ export const authRouter = createTRPCRouter({
         credentials: "include",
       });
       const json = await res.json() as unknown;
-      console.log("raw response of update password", json);
+      // console.log("raw response of update password", json);
       const validated = responseWithoutDataSchema.parse(json);
-      console.log("validated response of update password", validated);
+      // console.log("validated response of update password", validated);
       return validated;
     }),
 

@@ -289,7 +289,7 @@ const TeamManagementDashboard: React.FC = () => {
     }
 
     massUpsertMutation.mutate({
-      categoryId: scopedTeam.id,
+      categoryId: scopedTeam.categoryId,
       subCategories: drawerSubCategories.map((sub) => ({
         ...(sub.id !== undefined ? { id: sub.id } : {}),
         name: sub.name.trim(),
@@ -308,7 +308,7 @@ const TeamManagementDashboard: React.FC = () => {
   };
 
   const handleUpsertTeam = (name: string, id?: number, description?: string) => {
-    upsertCategory.mutate({ name, id, description });
+    upsertCategory.mutate({ name, categoryId: id, description });
   };
 
   const filteredTeams: Team[] = teamsData.filter((team: Team) => {
@@ -503,9 +503,9 @@ const TeamManagementDashboard: React.FC = () => {
                                   <button
                                     className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
                                     title="Edit privileges"
-                                    onClick={() => openModal('privileges', undefined, manager)}
+                                    // onClick={() => openModal('privileges', undefined, manager)}
                                   >
-                                    <Shield className="w-3.5 h-3.5" />
+                                    {/* <Shield className="w-3.5 h-3.5" /> */}
                                   </button>
                                 )}
                               </div>
@@ -587,13 +587,13 @@ const TeamManagementDashboard: React.FC = () => {
 
                     {/* Footer actions */}
                     <div className="pt-3 border-t border-slate-200 flex items-center justify-end">
-                      <button
+                      {/* <button
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-amber-200 bg-amber-50/50 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
                         onClick={() => router.push(`/dashboard/admin/teamPerformance/${team.id}`)}
                       >
                         <BarChart2 className="w-3.5 h-3.5" />
                         <span>Analyze Team Performance</span>
-                      </button>
+                      </button> */}
                     </div>
                   </div>
                 )}

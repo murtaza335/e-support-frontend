@@ -337,13 +337,13 @@ const NotificationsComponent = () => {
                                 </button>
                               )}
 
-                              <button
+                              {/* <button
                                 onClick={() => deleteNotification(notification.id)}
                                 className="p-2 sm:p-1 hover:bg-gray-200 rounded-lg sm:rounded text-gray-500 hover:text-red-600 transition-colors"
                                 title="Delete"
                               >
                                 <X className="w-4 h-4 sm:w-3 sm:h-3" />
-                              </button>
+                              </button> */}
                             </div>
                           </div>
                         </div>

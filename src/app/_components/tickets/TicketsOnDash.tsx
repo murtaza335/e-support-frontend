@@ -1,19 +1,23 @@
 'use client';
 
-// this component contains the <TicketCategoryTabs> and <Ticket> components
-
 import Ticket from "./Ticket";
 import TicketCategoryTabs from "./TicketFilterBar";
 import type { ticket } from "~/types/tickets/ticket";
 import TicketSkeleton from "./TicketSkeletonLoading";
-// import { useRouter } from "next/navigation";
 import { useState, useMemo } from "react";
-import { useUser } from '@clerk/nextjs';
 import { useUserStore } from "~/store/user-metadata-store";
 
 interface TicketsOnDashProps {
-    tickets?: ticket[]; 
+    tickets?: ticket[];
     isLoading?: boolean;
+    // New pagination props from backend payload
+    pagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        hasMore: boolean;
+    };
+    onPageChange?: (newPage: number) => void;
 }
 
 interface FilterState {
@@ -23,14 +27,11 @@ interface FilterState {
     search: string;
 }
 
-const TicketsOnDash = ({ tickets, isLoading}: TicketsOnDashProps) => {
-    // const Router = useRouter();
+const TicketsOnDash = ({ tickets, isLoading, pagination, onPageChange }: TicketsOnDashProps) => {
     const metadata = useUserStore((state) => state.metadata);
     const user = metadata?.user;
-    
     const role = user?.role ?? 'guest';
-    
-    // Filter state management
+
     const [filters, setFilters] = useState<FilterState>({
         priority: '',
         status: '',
@@ -38,205 +39,152 @@ const TicketsOnDash = ({ tickets, isLoading}: TicketsOnDashProps) => {
         search: '',
     });
 
-    // Filter and sort function
+    // Client-side processing (Note: For server-paginated tables, ideal pattern is 
+    // passing these filters to your backend API, but keeping local filtering for current chunk)
     const filteredTickets = useMemo(() => {
-        if (!tickets) return [];
+    if (!tickets) return [];
 
-        // First apply filters
-        const filtered = tickets.filter((ticket) => {
-            // Priority filter
-            if (filters.priority && ticket.priority !== filters.priority) {
+    return tickets.filter((ticket) => {
+        if (filters.priority && ticket.priority !== filters.priority) return false;
+        if (filters.status && ticket.status !== filters.status) return false;
+
+        if (filters.date) {
+            const ticketDate = new Date(ticket.createdAt).toISOString().split('T')[0];
+            if (ticketDate !== filters.date) return false;
+        }
+
+        if (filters.search) {
+            const searchTerm = filters.search.toLowerCase();
+            const titleMatch = ticket.title.toLowerCase().includes(searchTerm);
+            const idMatch = ticket.id.toString().includes(searchTerm);
+            const employeeMatch = ticket.employeeName.toLowerCase().includes(searchTerm);
+            const categoryMatch = ticket.categoryName.toLowerCase().includes(searchTerm);
+            const subCategoryMatch = ticket.subCategoryName.toLowerCase().includes(searchTerm);
+
+            if (!titleMatch && !idMatch && !employeeMatch && !categoryMatch && !subCategoryMatch) {
                 return false;
             }
+        }
+        return true;
+    });
+    // Removed the .sort() chain completely to preserve backend ordering
+}, [tickets, filters]);
 
-            // Status filter
-            if (filters.status && ticket.status !== filters.status) {
-                return false;
-            }
-
-            // Date filter (filter by creation date)
-            if (filters.date) {
-                const ticketDate = new Date(ticket.createdAt).toISOString().split('T')[0];
-                if (ticketDate !== filters.date) {
-                    return false;
-                }
-            }
-
-            // Search filter (search in title, ID, employee name)
-            if (filters.search) {
-                const searchTerm = filters.search.toLowerCase();
-                const titleMatch = ticket.title.toLowerCase().includes(searchTerm);
-                const idMatch = ticket.id.toString().includes(searchTerm);
-                const employeeMatch = ticket.employeeName.toLowerCase().includes(searchTerm);
-                const categoryMatch = ticket.categoryName.toLowerCase().includes(searchTerm);
-                const subCategoryMatch = ticket.subCategoryName.toLowerCase().includes(searchTerm);
-                
-                if (!titleMatch && !idMatch && !employeeMatch && !categoryMatch && !subCategoryMatch) {
-                    return false;
-                }
-            }
-
-            return true;
-        });
-
-        // Then sort based on role and priority actions
-        return filtered.sort((a, b) => {
-            // For workers: prioritize tickets that need activation (status: in_queue)
-            if (role === 'worker') {
-                const aNeedsActivation = a.status === 'in_queue';
-                const bNeedsActivation = b.status === 'in_queue';
-                
-                if (aNeedsActivation && !bNeedsActivation) return -1;
-                if (!aNeedsActivation && bNeedsActivation) return 1;
-            }
-            
-            // For employees: prioritize tickets that need feedback (feedbackGiven: false)
-            if (role === 'employee') {
-                const aNeedsFeedback = a.feedbackGiven === false;
-                const bNeedsFeedback = b.feedbackGiven === false;
-                
-                if (aNeedsFeedback && !bNeedsFeedback) return -1;
-                if (!aNeedsFeedback && bNeedsFeedback) return 1;
-            }
-
-            // Secondary sort by priority (urgent first)
-            // const priorityOrder = { 'urgent': 0, 'high': 1, 'medium': 2, 'low': 3 };
-            // const aPriority = priorityOrder[a.priority?.toLowerCase() as keyof typeof priorityOrder] ?? 4;
-            // const bPriority = priorityOrder[b.priority?.toLowerCase() as keyof typeof priorityOrder] ?? 4;
-            
-            // if (aPriority !== bPriority) {
-            //     return aPriority - bPriority;
-            // }
-
-            // Tertiary sort by creation date (newest first)
-            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        });
-    }, [tickets, filters, role]);
-
-    // Handle filter changes
     const handleFiltersChange = (newFilters: FilterState) => {
         setFilters(newFilters);
     };
 
-    // Count priority tickets for display
-    const priorityTicketsCount = useMemo(() => {
-        if (!tickets) return 0;
-        
-        if (role === 'worker') {
-            return tickets.filter(ticket => ticket.currentWorkerStatus === 'in_queue').length;
-        }
-        
-        if (role === 'employee') {
-            return tickets.filter(ticket => ticket.feedbackGiven === false).length;
-        }
-        
-        return 0;
-    }, [tickets, role]);
+    // Total pages calculation
+    const totalPages = pagination ? Math.ceil(pagination.total / pagination.limit) : 1;
 
     return (
         <div className="flex flex-col items-center h-full mx-10 pt-6">
             <TicketCategoryTabs onFiltersChange={handleFiltersChange} />
 
-            {/* Priority Tickets Info Banner */}
-            {/* {priorityTicketsCount > 0 && !isLoading && (
-                <div className="w-full max-w-6xl mx-auto mb-4">
-                    <div className={`rounded-lg p-4 border ${
-                        role === 'worker' 
-                            ? 'bg-blue-50 border-blue-200' 
-                            : 'bg-amber-50 border-amber-200'
-                    }`}>
-                        <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                                role === 'worker' 
-                                    ? 'bg-blue-100' 
-                                    : 'bg-amber-100'
-                            }`}>
-                                <span className={`text-sm font-bold ${
-                                    role === 'worker' 
-                                        ? 'text-blue-600' 
-                                        : 'text-amber-600'
-                                }`}>
-                                    {priorityTicketsCount}
-                                </span>
-                            </div>
-                            <div>
-                                <p className={`text-sm font-medium ${
-                                    role === 'worker' 
-                                        ? 'text-blue-800' 
-                                        : 'text-amber-800'
-                                }`}>
-                                    {role === 'worker' 
-                                        ? `${priorityTicketsCount} ticket${priorityTicketsCount !== 1 ? 's' : ''} ready to activate`
-                                        : `${priorityTicketsCount} ticket${priorityTicketsCount !== 1 ? 's' : ''} awaiting feedback`
-                                    }
-                                </p>
-                                <p className={`text-xs ${
-                                    role === 'worker' 
-                                        ? 'text-blue-600' 
-                                        : 'text-amber-600'
-                                }`}>
-                                    {role === 'worker' 
-                                        ? 'These tickets are shown first in your queue'
-                                        : 'Help us improve by providing feedback on resolved tickets'
-                                    }
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )} */}
-
-            {/* if the data is not loaded yet then we will show the skeleton loader */}
             {isLoading && (
                 <div className="w-full max-w-6xl p-4">
-                    <TicketSkeleton />
-                    <TicketSkeleton />
-                    <TicketSkeleton />
                     <TicketSkeleton />
                     <TicketSkeleton />
                     <TicketSkeleton />
                 </div>
             )}
 
-            {/* if the data has been loaded then we will map that array to ticket */}
             {!isLoading && (filteredTickets?.length ?? 0) > 0 ? (
-                filteredTickets.map((ticket, index) => {
-                    // Determine if this is a priority ticket
-                    const isPriorityTicket = (
-                        (role === 'worker' && ticket.status === 'in_queue') ||
-                        (role === 'employee' && ticket.feedbackGiven === false)
-                    );
+                <>
+                    {filteredTickets.map((ticket, index) => {
+                        const isPriorityTicket = (
+                            (role === 'worker' && ticket.status === 'in_queue') ||
+                            (role === 'employee' && ticket.feedbackGiven === false)
+                        );
 
-                    return (
-                        <div 
-                            className="relative w-full max-w-6xl mx-auto" 
-                            key={ticket.id} 
-                        >
-                            {/* Priority indicator for first few priority tickets */}
-                            {isPriorityTicket && index < 3 && (
-                                <div className={`absolute -left-3 top-1/2 transform -translate-y-1/2 z-10 ${
-                                    role === 'worker' 
-                                        ? 'text-blue-500' 
-                                        : 'text-amber-500'
-                                }`}>
-                                    <div className={`w-2 h-12 rounded-full ${
-                                        role === 'worker' 
-                                            ? 'bg-blue-500' 
-                                            : 'bg-amber-500'
-                                    }`} />
+                        return (
+                            <div className="relative w-full max-w-6xl mx-auto" key={ticket.id}>
+                                {isPriorityTicket && index < 3 && (
+                                    <div className={`absolute -left-3 top-1/2 transform -translate-y-1/2 z-10 ${role === 'worker' ? 'text-blue-500' : 'text-amber-500'
+                                        }`}>
+                                        <div className={`w-2 h-12 rounded-full ${role === 'worker' ? 'bg-blue-500' : 'bg-amber-500'
+                                            }`} />
+                                    </div>
+                                )}
+                                <Ticket ticket={ticket} />
+                            </div>
+                        );
+                    })}
+
+                    {/* Pagination Controls Footer */}
+                    {pagination && totalPages > 1 && (
+                        <div className="w-full max-w-6xl mx-auto flex items-center justify-between border-t border-gray-200 bg-white px-4 py-4 sm:px-6 mt-6 rounded-lg shadow-sm">
+                            <div className="flex flex-1 justify-between sm:hidden">
+                                <button
+                                    onClick={() => onPageChange?.(Math.max(pagination.page - 1, 1))}
+                                    disabled={pagination.page === 1}
+                                    className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                    Previous
+                                </button>
+                                <button
+                                    onClick={() => onPageChange?.(Math.min(pagination.page + 1, totalPages))}
+                                    disabled={!pagination.hasMore}
+                                    className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                    Next
+                                </button>
+                            </div>
+                            <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+                                <div>
+                                    <p className="text-sm text-gray-700">
+                                        Showing page <span className="font-medium">{pagination.page}</span> of{' '}
+                                        <span className="font-medium">{totalPages}</span> (<span className="font-medium">{pagination.total}</span> total complaints)
+                                    </p>
                                 </div>
-                            )}
-                            <Ticket ticket={ticket} />
+                                <div>
+                                    <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                                        <button
+                                            onClick={() => onPageChange?.(Math.max(pagination.page - 1, 1))}
+                                            disabled={pagination.page === 1}
+                                            className="relative inline-flex items-center rounded-l-md px-3 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
+                                        >
+                                            <span className="sr-only">Previous</span>
+                                            &larr;
+                                        </button>
+
+                                        {Array.from({ length: totalPages }).map((_, idx) => {
+                                            const pageNum = idx + 1;
+                                            return (
+                                                <button
+                                                    key={pageNum}
+                                                    onClick={() => onPageChange?.(pageNum)}
+                                                    className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold focus:z-20 focus:outline-offset-0 ${pagination.page === pageNum
+                                                            ? 'z-10 bg-blue-600 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
+                                                            : 'text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50'
+                                                        }`}
+                                                >
+                                                    {pageNum}
+                                                </button>
+                                            );
+                                        })}
+
+                                        <button
+                                            onClick={() => onPageChange?.(Math.min(pagination.page + 1, totalPages))}
+                                            disabled={!pagination.hasMore}
+                                            className="relative inline-flex items-center rounded-r-md px-3 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
+                                        >
+                                            <span className="sr-only">Next</span>
+                                            &rarr;
+                                        </button>
+                                    </nav>
+                                </div>
+                            </div>
                         </div>
-                    );
-                })
+                    )}
+                </>
             ) : (
                 !isLoading && (
                     <div className="w-full max-w-6xl mx-auto p-8 text-center">
                         <div className="bg-gray-50 rounded-lg p-6">
                             <p className="text-gray-600 text-lg">
-                                {(tickets?.length ?? 0) === 0 
-                                    ? "No tickets found" 
+                                {(tickets?.length ?? 0) === 0
+                                    ? "No tickets found"
                                     : "No tickets match the current filters"
                                 }
                             </p>

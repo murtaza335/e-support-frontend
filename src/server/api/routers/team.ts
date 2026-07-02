@@ -247,7 +247,7 @@ export const teamsRouter = createTRPCRouter({
 
     upsertCategory: publicProcedure
         .input(z.object({
-            id: z.number().optional(),
+            categoryId: z.number().optional(),
             name: z.string(),
             description: z.string().optional(),
         }))

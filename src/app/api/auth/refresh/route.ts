@@ -36,10 +36,10 @@ export async function POST(req: Request) {
       },
     });
 
-    console.log('[refresh API] upstream response:', {
-      status: res.status,
-      ok: res.ok,
-    });
+    // console.log('[refresh API] upstream response:', {
+    //   status: res.status,
+    //   ok: res.ok,
+    // });
 
     if (!res.ok) {
       const errText = await res.text().catch(() => null);
@@ -66,13 +66,13 @@ export async function POST(req: Request) {
         ? ((res.headers as Headers & { getSetCookie: () => string[] }).getSetCookie())
         : [];
 
-    console.log('[refresh API] set-cookie count:', setCookies.length);
+    // console.log('[refresh API] set-cookie count:', setCookies.length);
 
     for (const cookie of setCookies) {
       response.headers.append('set-cookie', cookie);
     }
 
-    console.log('[refresh API] DONE');
+    // console.log('[refresh API] DONE');
 
     return response;
   } catch (err) {
