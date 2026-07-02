@@ -232,10 +232,23 @@ export default function TicketDetailPage() {
   const {
     mutate: deleteComplaint,
     isPending: isDeleting,
-    isSuccess: isDeleteSuccess,
-    isError: isDeleteError,
-    error: deleteError,
-  } = api.complaints.deleteComplaint.useMutation();
+  } = api.complaints.deleteComplaint.useMutation({
+    onSuccess: () => {
+      const role = user?.role;
+      if (role === 'employee') {
+        router.replace('/dashboard/employee');
+        router.refresh();
+        addToast('Complaint deleted successfully!', 'success');
+      } else if (role === 'admin') {
+        router.replace('/dashboard/admin');
+        router.refresh();
+        addToast('Complaint deleted successfully!', 'success');
+      }
+    },
+    onError: (error) => {
+      addToast('Failed to delete complaint.', 'error');
+    },
+  });
 
   // const MyTeamId: number | null = user?.teamId as number | null;
   // console.log("My team id: ", MyTeamId);
@@ -250,7 +263,6 @@ export default function TicketDetailPage() {
       closeTicket({ complaintId: id });
     },
     onError: (error) => {
-      console.error('Error submitting feedback:', error);
       addToast('Failed to submit feedback. Please try again.', 'error');
     },
   });
@@ -291,7 +303,7 @@ export default function TicketDetailPage() {
   // api call to activate the complaint (for the worker)
   const { mutate: activateComplaint, isPending: isActivating } = api.complaints.activateTicketInQueue.useMutation({
     onSuccess: async () => {
-      console.log('Ticket activated successfully');
+      addToast('Complaint Activated!', 'success');
       await utils.workerDash.getWorkerTickets.invalidate();
       await utils.complaints.getComplainInfo.invalidate({ id: String(ticket?.data?.complaint?.id) }); // Invalidate cache to refresh data
     },
@@ -315,39 +327,39 @@ export default function TicketDetailPage() {
   });
 
 
-  useEffect(() => {
-    if (isDeleteSuccess) {
-      const role = user?.role;
-      if (role === 'employee') {
-        router.replace('/dashboard/employee');
-        router.refresh();
-        addToast('Complaint deleted successfully!', 'success');
-      } else if (role === 'admin') {
-        router.replace('/dashboard/admin');
-        router.refresh();
-        addToast('Complaint deleted successfully!', 'success');
-      }
-    }
+  // useEffect(() => {
+  //   if (isDeleteSuccess) {
+  //     const role = user?.role;
+  //     if (role === 'employee') {
+  //       router.replace('/dashboard/employee');
+  //       router.refresh();
+  //       addToast('Complaint deleted successfully!', 'success');
+  //     } else if (role === 'admin') {
+  //       router.replace('/dashboard/admin');
+  //       router.refresh();
+  //       addToast('Complaint deleted successfully!', 'success');
+  //     }
+  //   }
 
-    if (isDeleteError) {
-      addToast('Failed to delete complaint. Please try again.', 'error');
-    }
-  }, [isDeleteSuccess, isDeleteError, deleteError, user, router, addToast]);
+  //   if (isDeleteError) {
+  //     addToast('Failed to delete complaint. Please try again.', 'error');
+  //   }
+  // }, [isDeleteSuccess, isDeleteError, deleteError, user, router, addToast]);
 
 
   // Handle close ticket success/error
-  useEffect(() => {
-    if (isCloseSuccess) {
-      addToast('Ticket has been closed successfully!', 'success');
-      setIsFeedbackPopupOpen(false);
-      router.refresh();
-    }
+  // useEffect(() => {
+  //   if (isCloseSuccess) {
+  //     addToast('Ticket has been closed successfully!', 'success');
+  //     setIsFeedbackPopupOpen(false);
+  //     router.refresh();
+  //   }
 
-    if (isCloseError) {
-      console.error('Error closing ticket:', closeError);
-      addToast('Failed to close ticket. Please try again.', 'error');
-    }
-  }, [isCloseSuccess, isCloseError, closeError, addToast, router, setIsFeedbackPopupOpen]);
+  //   if (isCloseError) {
+  //     console.error('Error closing ticket:', closeError);
+  //     addToast('Failed to close ticket. Please try again.', 'error');
+  //   }
+  // }, [isCloseSuccess, isCloseError, closeError, addToast, router, setIsFeedbackPopupOpen]);
 
 
   // useeffect to redirect if not signed in: will run once the clerk is loaded completely

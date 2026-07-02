@@ -656,6 +656,7 @@ export default function TeamComparisonDashboard() {
                     const total = parseInt(team.total_complaints);
                     const resolved = parseInt(team.resolved_complaints);
                     const resolutionRate = total > 0 ? ((resolved / total) * 100).toFixed(1) : '0';
+                    
                     const status = total === 0 ? 'Inactive' : resolutionRate === '100' ? 'Excellent' : parseFloat(resolutionRate) >= 80 ? 'Good' : parseFloat(resolutionRate) >= 50 ? 'Fair' : 'Needs Improvement';
 
                     return (
