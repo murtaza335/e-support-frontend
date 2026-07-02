@@ -289,7 +289,7 @@ const TeamManagementDashboard: React.FC = () => {
     }
 
     massUpsertMutation.mutate({
-      categoryId: scopedTeam.id,
+      categoryId: scopedTeam.categoryId,
       subCategories: drawerSubCategories.map((sub) => ({
         ...(sub.id !== undefined ? { id: sub.id } : {}),
         name: sub.name.trim(),
