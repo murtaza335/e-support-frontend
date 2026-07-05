@@ -12,6 +12,18 @@ import Unauthorized from "~/app/_components/unauthorized/unauthorized";
 import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
 import { useUserStore } from "~/store/user-metadata-store";
 
+// Explicit type interface matching the newly scaled backend parameters
+interface FilterState {
+  priority: string;
+  status: string;
+  date: string;
+  search: string;
+  categoryId?: number;
+  subCategoryId?: number;
+  sortBy?: 'createdAt' | 'status' | 'priority';
+  sortOrder?: 'asc' | 'desc';
+}
+
 export default function ManagerPage() {
   const router = useRouter();
   const { showModal, setShowModal, isError, codes, retry } = useSecurityCodes();
@@ -19,6 +31,18 @@ export default function ManagerPage() {
   // Pagination State tracking
   const [page, setPage] = useState<number>(1);
   const [limit] = useState<number>(30);
+  
+  // Updated Initial State to hold advanced backend fields cleanly
+  const [filters, setFilters] = useState<FilterState>({
+    priority: '',
+    status: '',
+    date: '', 
+    search: '',
+    categoryId: undefined,
+    subCategoryId: undefined,
+    sortBy: 'createdAt',
+    sortOrder: 'desc'
+  });
 
   const metadata = useUserStore((state) => state.metadata);
   const user = metadata?.user;
@@ -29,24 +53,46 @@ export default function ManagerPage() {
   const hasTeams = user?.teams && user.teams.length > 0;
 
   const teamId = typeof document !== 'undefined' ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] : null;
-  
-  // Mandatory Action Item #5: Reset page configuration if context teamId drops/changes
+
+  // Reset page configuration and full filter schema if context teamId drops/changes
   useEffect(() => {
     setPage(1);
+    setFilters({ 
+      priority: '', 
+      status: '', 
+      date: '', 
+      search: '',
+      categoryId: undefined,
+      subCategoryId: undefined,
+      sortBy: 'createdAt',
+      sortOrder: 'desc'
+    });
   }, [teamId]);
 
-  const { data: response, isLoading: ticketsLoading, error: ticketsError } = api.managerDash.getTeamComplaints.useQuery(
-    { 
+  // Hook completely mapped to your updated backend interface metrics
+  const { 
+    data: response, 
+    isLoading: ticketsLoading, 
+    isFetching: ticketsFetching, 
+    error: ticketsError 
+  } = api.managerDash.getTeamComplaints.useQuery(
+    {
       teamId,
       page,
-      limit
+      limit,
+      search: filters.search || undefined,
+      status: filters.status ? [filters.status] : undefined, 
+      priority: filters.priority ? [filters.priority] : undefined,
+      date: filters.date || undefined, // FIX 2: Added the missing date field pass-through here!
+      sortBy: filters.sortBy,
+      sortOrder: filters.sortOrder,
     },
     {
       enabled: isLoaded && isSignedIn && isManager && !!hasTeams,
+      placeholderData: (previousData) => previousData, 
     }
   );
 
-  // Safe destructuring of structured paginated response
   const complaints = response?.data?.complaints ?? [];
   const pagination = response?.data?.pagination;
 
@@ -99,6 +145,11 @@ export default function ManagerPage() {
     return <ErrorLoading />;
   }
 
+  const handleFilterChange = (newFilters: FilterState) => {
+    setFilters(newFilters);
+    setPage(1); 
+  };
+
   return (
     <div className="flex h-[100%] w-[100%] overflow-x-hidden">
       <SecurityCodeHandler
@@ -110,11 +161,13 @@ export default function ManagerPage() {
       />
 
       <main className="flex-1 bg-white overflow-y-hidden mr-auto ml-auto pb-20">
-        <TicketsOnDash 
-          tickets={complaints} 
-          isLoading={ticketsLoading} 
+        <TicketsOnDash
+          tickets={complaints}
+          isLoading={ticketsLoading || ticketsFetching}
           pagination={pagination}
           onPageChange={setPage}
+          filters={filters}
+          onFiltersChange={handleFilterChange}
         />
       </main>
     </div>
