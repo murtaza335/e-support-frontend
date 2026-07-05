@@ -8,7 +8,8 @@ import { generateCodesResponseSchema, loginResponseSchema } from "~/types/respon
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
 import { cookies } from "next/headers";
 import { TRPCError } from "@trpc/server";
-import { headers } from "next/headers";
+import { loginWithCodeResponseSchema } from "~/types/responseTypes/authResponses";
+
 
 // the auth router
 // this router handles all the authentication related operations
@@ -268,7 +269,7 @@ export const authRouter = createTRPCRouter({
       });
       const json = await res.json() as unknown;
       // console.log("raw response of login with code", json);
-      const validated = responseWithoutDataSchema.parse(json);
+      const validated = loginWithCodeResponseSchema.parse(json);
       // console.log("validated response of login with code", validated);
       return validated;
     }),
@@ -280,6 +281,7 @@ export const authRouter = createTRPCRouter({
       z.object({
         email: z.string().email(),
         newPassword: z.string().min(8),
+        resetToken: z.string(),
       })
     )
     .mutation(async ({ ctx, input }) => {

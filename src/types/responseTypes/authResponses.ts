@@ -55,3 +55,8 @@ export const generateCodesResponseSchema = responseSchema(generateCodesDataSchem
 export type GenerateCodesData = z.infer<typeof generateCodesDataSchema>;
 export type GenerateCodesResponse = z.infer<typeof generateCodesResponseSchema>;
 
+
+export const loginWithCodeResponseSchema = responseSchema(z.object({
+  resetToken: z.string(),
+}));
+

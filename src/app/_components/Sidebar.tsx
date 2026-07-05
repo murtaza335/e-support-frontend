@@ -12,7 +12,6 @@ const Sidebar = () => {
   const router = useRouter();
   // const { user } = useUser();
   const metadata = useUserStore((state) => state.metadata);
-  console.log("recieved in sidebar:", metadata)
   const [isExpanded, setIsExpanded] = useState(false);
   const [clickedItem, setClickedItem] = useState<string | null>(null);
 
