@@ -34,6 +34,7 @@ export const UserMetadataSchema = z.object({
 
 export const getUserMetadataDataSchema = z.object({
     user: UserMetadataSchema,
+    sessionId: z.string().optional(),
 });
 
 export type getUserMetadata = z.infer<typeof getUserMetadataDataSchema>;

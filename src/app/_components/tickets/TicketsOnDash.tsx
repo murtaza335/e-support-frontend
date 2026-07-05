@@ -42,33 +42,32 @@ const TicketsOnDash = ({ tickets, isLoading, pagination, onPageChange }: Tickets
     // Client-side processing (Note: For server-paginated tables, ideal pattern is 
     // passing these filters to your backend API, but keeping local filtering for current chunk)
     const filteredTickets = useMemo(() => {
-    if (!tickets) return [];
+        if (!tickets) return [];
 
-    return tickets.filter((ticket) => {
-        if (filters.priority && ticket.priority !== filters.priority) return false;
-        if (filters.status && ticket.status !== filters.status) return false;
+        return tickets.filter((ticket) => {
+            if (filters.priority && ticket.priority !== filters.priority) return false;
+            if (filters.status && ticket.status !== filters.status) return false;
 
-        if (filters.date) {
-            const ticketDate = new Date(ticket.createdAt).toISOString().split('T')[0];
-            if (ticketDate !== filters.date) return false;
-        }
-
-        if (filters.search) {
-            const searchTerm = filters.search.toLowerCase();
-            const titleMatch = ticket.title.toLowerCase().includes(searchTerm);
-            const idMatch = ticket.id.toString().includes(searchTerm);
-            const employeeMatch = ticket.employeeName.toLowerCase().includes(searchTerm);
-            const categoryMatch = ticket.categoryName.toLowerCase().includes(searchTerm);
-            const subCategoryMatch = ticket.subCategoryName.toLowerCase().includes(searchTerm);
-
-            if (!titleMatch && !idMatch && !employeeMatch && !categoryMatch && !subCategoryMatch) {
-                return false;
+            if (filters.date) {
+                const ticketDate = new Date(ticket.createdAt).toISOString().split('T')[0];
+                if (ticketDate !== filters.date) return false;
             }
-        }
-        return true;
-    });
-    // Removed the .sort() chain completely to preserve backend ordering
-}, [tickets, filters]);
+
+            if (filters.search) {
+                const searchTerm = filters.search.toLowerCase();
+                const titleMatch = ticket.title.toLowerCase().includes(searchTerm);
+                const idMatch = ticket.id.toString().includes(searchTerm);
+                const employeeMatch = ticket.employeeName.toLowerCase().includes(searchTerm);
+                const categoryMatch = ticket.categoryName.toLowerCase().includes(searchTerm);
+                const subCategoryMatch = ticket.subCategoryName.toLowerCase().includes(searchTerm);
+
+                if (!titleMatch && !idMatch && !employeeMatch && !categoryMatch && !subCategoryMatch) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }, [tickets, filters]);
 
     const handleFiltersChange = (newFilters: FilterState) => {
         setFilters(newFilters);
@@ -76,6 +75,43 @@ const TicketsOnDash = ({ tickets, isLoading, pagination, onPageChange }: Tickets
 
     // Total pages calculation
     const totalPages = pagination ? Math.ceil(pagination.total / pagination.limit) : 1;
+
+    // Generate dynamic truncated range for smart pagination displaying (e.g. 1, 2, ..., 85)
+    const paginationRange = useMemo(() => {
+        if (!pagination) return [];
+        
+        const currentPage = pagination.page;
+        const siblings = 1; // Number of pages to show before and after the active item
+        const range: (number | string)[] = [];
+
+        // Always push the first page
+        range.push(1);
+
+        const start = Math.max(2, currentPage - siblings);
+        const end = Math.min(totalPages - 1, currentPage + siblings);
+
+        // Add left ellipsis block if necessary
+        if (start > 2) {
+            range.push("left-ellipsis");
+        }
+
+        // Generate middle items
+        for (let i = start; i <= end; i++) {
+            range.push(i);
+        }
+
+        // Add right ellipsis block if necessary
+        if (end < totalPages - 1) {
+            range.push("right-ellipsis");
+        }
+
+        // Always push the last page if there is more than 1 page
+        if (totalPages > 1) {
+            range.push(totalPages);
+        }
+
+        return range;
+    }, [pagination, totalPages]);
 
     return (
         <div className="flex flex-col items-center h-full mx-10 pt-6">
@@ -148,18 +184,30 @@ const TicketsOnDash = ({ tickets, isLoading, pagination, onPageChange }: Tickets
                                             &larr;
                                         </button>
 
-                                        {Array.from({ length: totalPages }).map((_, idx) => {
-                                            const pageNum = idx + 1;
+                                        {paginationRange.map((item) => {
+                                            // Handle Ellipsis rendering safely
+                                            if (typeof item === 'string') {
+                                                return (
+                                                    <span
+                                                        key={item}
+                                                        className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-500 ring-1 ring-inset ring-gray-300 bg-gray-50 select-none"
+                                                    >
+                                                        ...
+                                                    </span>
+                                                );
+                                            }
+
+                                            // Normal page button rendering
                                             return (
                                                 <button
-                                                    key={pageNum}
-                                                    onClick={() => onPageChange?.(pageNum)}
-                                                    className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold focus:z-20 focus:outline-offset-0 ${pagination.page === pageNum
+                                                    key={item}
+                                                    onClick={() => onPageChange?.(item)}
+                                                    className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold focus:z-20 focus:outline-offset-0 ${pagination.page === item
                                                             ? 'z-10 bg-blue-600 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
                                                             : 'text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50'
                                                         }`}
                                                 >
-                                                    {pageNum}
+                                                    {item}
                                                 </button>
                                             );
                                         })}

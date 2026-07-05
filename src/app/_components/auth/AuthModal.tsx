@@ -3,7 +3,7 @@
 /*
 
 
-this component serves as the multi component and has multiple states:
+this component seves as the multi component and has multiple states:
 sign-in, sign-up, verify-email, forgot-password, code-login, reset-password-email, reset-password-code, backup-codes
 
 default rendering state : sign-in
@@ -11,15 +11,17 @@ default rendering state : sign-in
 
 */
 
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '~/trpc/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useUserStore } from '~/store/user-metadata-store';
 import type { getUesrMetadataResponse, getUserMetadata } from '~/types/responseTypes/userResponses/metadata';
+import { useToast } from '../ToastProvider';
 
 export default function CustomAuthForm() {
 
+  const { addToast } = useToast();
   // current UI state of the component
   const [mode, setMode] = useState<'sign-in' | 'sign-up' | 'verify-email' | 'forgot-password' | 'code-login' | 'reset-password-email' | 'reset-password-code' | 'backup-codes'>('sign-in');
   const [email, setEmail] = useState('');
@@ -37,7 +39,8 @@ export default function CustomAuthForm() {
   // toggle control state for the show password button
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
+  const [resetToken, setResetToken] = useState<string>("");
+  const [isRedirecting, setIsRedirecting] = useState(false);
   // ---------------------------
   // Clerk hooks for the custom sign-in and sign-up flows
   // ---------------------------
@@ -59,21 +62,21 @@ export default function CustomAuthForm() {
   const updatePassword = api.auth.updatePassword.useMutation({});
 
   // signin 
-//   const signin = api.auth.login.useMutation({
-//   onSuccess: (result) => {
-//     setError('');
-//     // setSuccessMsg(result.message ?? 'Logged in successfully');
-//     setIsLoading(false);
-//     // first save the data into the store and then redirect to home page
-//     useUserStore.setState({ metadata: { user: result.data.user, accessToken: result.data.accessToken } });
-//     router.push('/');
-//   },
-//   onError: (err) => {
-//     setSuccessMsg('');
-//     setError(err.message || 'Login failed');
-//     setIsLoading(false);
-//   },
-// });
+  //   const signin = api.auth.login.useMutation({
+  //   onSuccess: (result) => {
+  //     setError('');
+  //     // setSuccessMsg(result.message ?? 'Logged in successfully');
+  //     setIsLoading(false);
+  //     // first save the data into the store and then redirect to home page
+  //     useUserStore.setState({ metadata: { user: result.data.user, accessToken: result.data.accessToken } });
+  //     router.push('/');
+  //   },
+  //   onError: (err) => {
+  //     setSuccessMsg('');
+  //     setError(err.message || 'Login failed');
+  //     setIsLoading(false);
+  //   },
+  // });
   // ---------------------------
   // apis end
   // ---------------------------
@@ -82,6 +85,18 @@ export default function CustomAuthForm() {
 
   const clearState = () => {
     setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setCode('');
+    setBackupCode('');
+    setError('');
+    setSuccessMsg('');
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+  };
+
+  // Clear only sensitive fields while preserving email for convenience
+  const clearSensitiveFields = () => {
     setPassword('');
     setConfirmPassword('');
     setCode('');
@@ -127,57 +142,52 @@ export default function CustomAuthForm() {
   // signing in using the clerk 
   // but first validaing the input fields
   const handleSignIn = async () => {
-
-    // Validate fields and domain : calling the validateFields function
-    const validationError = validateFields(email, password);
-
-    // if the return isnt null then set the error to display it on the UI and returns null from this function
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
-    // using raw fetch just for this api 
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/web/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      credentials: 'include', // important to include cookies in the request
-      body: JSON.stringify({ email, password })
-    });
-
-    // id: user.id,
-    // firstName: user.firstName,
-    // lastName: user.lastName,
-    // role: user.role,
-    // email: user.email,
-    // phone: user.phone,
-    // department: user.department,
-    // designation: user.designation,
-    // locationId: user.locationId,
-    // isCodeGenerated: user.codesGenerated > 0 ? 1 : 0,
-    const result = await res.json() as getUesrMetadataResponse;
-
-    console.log("raw response of login request: ", result);
-
-    // now we have to handle the redirection if the success is true and status code is 200
-    if (res.ok && result.data) {
-      setError('');
-      setIsLoading(false);
-      useUserStore.setState({ metadata: { user : result.data.user } });
-      console.log("signin request hit, user stored in zustand store: ", useUserStore.getState().metadata);
-      window.location.href = '/dashboard'; // redirect to dashboard after successful login
-    } else {
-      setError(result.message ?? 'Login failed');
-      return;
-    }
-
-
-
-    console.log(result);
-    setIsLoading(true);
+    // 1. CLEAR previous errors and INSTANTLY trigger the loading state
     setError('');
+    setIsLoading(true);
 
+    try {
+      // 2. Validate fields
+      const validationError = validateFields(email, password);
+
+      // If validation fails, stop loading and show error
+      if (validationError) {
+        setError(validationError);
+        setIsLoading(false); // Turn off loading so user can try again
+        return;
+      }
+
+      // 3. Fire the network request
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/web/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({ email, password })
+      });
+
+      const result = await res.json() as getUesrMetadataResponse;
+      console.log("raw response of login request: ", result);
+
+      // 4. Handle Redirection / Success
+      if (res.ok && result.data) {
+
+        // 2. Trigger the page change
+        window.location.reload(); // This will reload the page and fetch the new user state
+        const sessionId = result.data.sessionId;
+        if(sessionId) {
+        localStorage.setItem('clientSessionId', result?.data?.sessionId ?? "");
+        }
+      } else {
+        setError(result.message ?? 'Login failed');
+        setIsLoading(false);
+      }
+
+    } catch (err) {
+      setError("A network error occurred. Please try again.");
+      setIsLoading(false); // Turn off loading on crash
+    }
   };
 
 
@@ -278,11 +288,14 @@ export default function CustomAuthForm() {
       });
 
 
+
       // if the result is not success then show the error
       if (!result.success) {
         setError('Invalid email or backup code. Please try again.');
         return;
       }
+      const resetToken = result?.data?.resetToken ?? "";
+      setResetToken(resetToken);
       // on success we will show the reset password code section
       setSuccessMsg('Backup code verified! Please enter the reset password code.');
       setError('');
@@ -337,15 +350,16 @@ export default function CustomAuthForm() {
 
     setError('');
     try {
-      const result = await updatePassword.mutateAsync({ email: email, newPassword: password });
+      const result = await updatePassword.mutateAsync({ email: email, newPassword: password, resetToken: resetToken });
       if (!result.success) {
         setError('Failed to reset password. Please try again.');
+        setSuccessMsg('');
         return;
       }
-      // For now, just show success and redirect
-      setSuccessMsg('Password reset successfully!');
+      setSuccessMsg('Please Login with your new Password.')
       setError('');
-      router.push('/');
+      // here we will ask the user to login again after resetting the password
+      setMode('sign-in');
     } catch (err) {
       setError('Failed to reset password. Please try again.');
     }
@@ -354,24 +368,28 @@ export default function CustomAuthForm() {
 
 
 
-  const renderInput = (type: string, placeholder: string, value: string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void) => (
+  const renderInput = (type: string, placeholder: string, value: string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void, name?: string, autoComplete?: string) => (
     <input
       type={type}
       placeholder={placeholder}
       value={value}
       onChange={onChange}
+      name={name}
+      autoComplete={autoComplete}
       disabled={isLoading || loginWithCode.isPending || updatePassword.isPending}
       className="w-full px-4 py-2 mb-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
     />
   );
 
-  const renderPasswordInput = (placeholder: string, value: string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void, showPassword: boolean, toggleVisibility: () => void) => (
+  const renderPasswordInput = (placeholder: string, value: string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void, showPassword: boolean, toggleVisibility: () => void, name?: string, autoComplete?: string) => (
     <div className="relative mb-3">
       <input
         type={showPassword ? "text" : "password"}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
+        name={name}
+        autoComplete={autoComplete}
         disabled={isLoading || loginWithCode.isPending || updatePassword.isPending}
         className="w-full px-4 py-2 pr-12 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
       />
@@ -429,8 +447,8 @@ export default function CustomAuthForm() {
             e.preventDefault(); // This is crucial to stop the page from refreshing
             await handleSignIn();
           }}>
-            {renderInput('email', 'Email', email, (e) => setEmail(e.target.value))}
-            {renderPasswordInput('Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
+            {renderInput('email', 'Email', email, (e) => setEmail(e.target.value), 'email', 'email')}
+            {renderPasswordInput('Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword), 'password', 'current-password')}
             <button
               type='submit'
               className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
@@ -447,7 +465,7 @@ export default function CustomAuthForm() {
               ) : 'Sign In'}
             </button>
             <p className="text-sm text-center mt-4">
-              <button type='button' onClick={handleForgotPassword} className="text-blue-500 hover:underline" disabled={isLoading}>
+              <button type='button' onClick={() => { clearSensitiveFields(); setMode('backup-codes'); }} className="text-blue-500 hover:underline" disabled={isLoading}>
                 Forgot Password?
               </button>
             </p>
@@ -527,8 +545,8 @@ export default function CustomAuthForm() {
             await handleBackupCodeLogin();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter your email and one of your backup codes to reset your password.</p>
-            {renderInput('email', 'Email Address', email, (e) => setEmail(e.target.value))}
-            {renderInput('text', 'Backup Code', backupCode, (e) => setBackupCode(e.target.value))}
+            {renderInput('email', 'Email Address', email, (e) => setEmail(e.target.value), 'email', 'email')}
+            {renderInput('text', 'Backup Code', backupCode, (e) => setBackupCode(e.target.value), 'backupCode', 'off')}
             <button
               className="w-full bg-orange-600 text-white py-2 rounded-md hover:bg-orange-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
               type="submit"
@@ -550,7 +568,7 @@ export default function CustomAuthForm() {
               </button> */}
             </p>
             <p className="text-sm text-center mt-2">
-              <button type="button" onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
+              <button type="button" onClick={() => { clearSensitiveFields(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={loginWithCode.isPending}>
                 Back to Sign In
               </button>
             </p>
@@ -563,8 +581,8 @@ export default function CustomAuthForm() {
             await handleResetPasswordEmail();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter your new password.</p>
-            {renderPasswordInput('New Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
-            {renderPasswordInput('Confirm New Password', confirmPassword, (e) => setConfirmPassword(e.target.value), showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword))}
+            {renderPasswordInput('New Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword), 'newPassword', 'new-password')}
+            {renderPasswordInput('Confirm New Password', confirmPassword, (e) => setConfirmPassword(e.target.value), showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword), 'confirmPassword', 'new-password')}
             <button
               type="submit"
               className="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
@@ -589,8 +607,8 @@ export default function CustomAuthForm() {
             await handleResetPasswordCode();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter your new password.</p>
-            {renderPasswordInput('New Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword))}
-            {renderPasswordInput('Confirm New Password', confirmPassword, (e) => setConfirmPassword(e.target.value), showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword))}
+            {renderPasswordInput('New Password', password, (e) => setPassword(e.target.value), showPassword, () => setShowPassword(!showPassword), 'newPassword', 'new-password')}
+            {renderPasswordInput('Confirm New Password', confirmPassword, (e) => setConfirmPassword(e.target.value), showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword), 'confirmPassword', 'new-password')}
             <button
               type="submit"
               className="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
@@ -615,9 +633,9 @@ export default function CustomAuthForm() {
             await handleForgotPasswordRequest();
           }}>
             <p className="text-sm text-gray-700 mb-2">Enter your email address to receive a password reset code.</p>
-            {renderInput('email', 'Enter your email', email, (e) => setEmail(e.target.value))}
+            {renderInput('email', 'Enter your email', email, (e) => setEmail(e.target.value), 'email', 'email')}
             <button
-              type="submit" 
+              type="submit"
               className="w-full bg-yellow-600 text-white py-2 rounded-md hover:bg-yellow-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
               disabled={isLoading}
             >
@@ -639,7 +657,7 @@ export default function CustomAuthForm() {
             </p>
             <p className="text-sm text-center mt-2">
               Remembered your password?{' '}
-              <button onClick={() => { clearState(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={isLoading} type="button">
+              <button onClick={() => { clearSensitiveFields(); setMode('sign-in'); }} className="text-blue-600 hover:underline" disabled={isLoading} type="button">
                 Back to Sign In
               </button>
             </p>

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import axios from 'axios'; // 👈 Added for firing the backend web logout
 import { useUserStore } from '~/store/user-metadata-store';
 import { api } from '~/trpc/react'; // 👈 for invalidation
 import { useToast } from './ToastProvider';
@@ -10,6 +11,11 @@ type BackendNotification = {
   type: string;
   message: string;
   complaintId?: string | undefined;
+};
+
+// 👈 Typed the payload coming from your architecture document
+type SessionRevokedPayload = {
+  activeSessionId: string;
 };
 
 type SocketContextType = {
@@ -28,6 +34,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const { addToast } = useToast();
   // const { user, isSignedIn } = useUser();
   const metadata = useUserStore((state) => state.metadata);
+  const clearMetadata = useUserStore((state) => state.clearMetadata);
   const user = metadata?.user;
   const [socket, setSocket] = useState<Socket | null>(null);
   const [notifications, setNotifications] = useState<BackendNotification[]>([]);
@@ -48,10 +55,8 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
     const s = io(SOCKET_URL, { transports: ['websocket'] });
 
     s.on('connect', () => {
-      console.log('✅ Socket connected:', s.id);
       if (user?.id) {  // ← guard here
         s.emit('registerUser', user.id);
-        console.log('📡 Registered user:', user.id);
       }
     });
 
@@ -60,8 +65,34 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
       s.emit('registerUser', user.id);
     }
 
+    // 🔴 Global Kill Switch Listener
+    s.on('SESSION_REVOKED', async (payload: SessionRevokedPayload) => {
+
+      const { activeSessionId } = payload;
+      const mySessionId = localStorage.getItem('clientSessionId');
+
+      // If this device's ID does NOT match the newest active ID, this session is dead.
+      if (mySessionId !== activeSessionId) {
+
+        // 1. Purge client session storage
+        localStorage.removeItem('clientSessionId');
+
+        // 2. Hit backend logout endpoint to clear httpOnly cookies
+        try {
+          await fetch('/api/auth/logout', { method: 'POST' });
+          clearMetadata();
+          // Clear team cookie on logout
+          document.cookie = 'selected_team_id=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+          window.location.href = '/signin';
+        } catch (e) {
+        }
+
+        // reloading the app to ensure all state is cleared and user is redirected to login
+        window.location.reload();
+      }
+    });
+
     s.on('notification', async (notif: BackendNotification) => {
-      console.log('🔔 Incoming notification:', notif);
       const { complaintId } = notif;
 
       await utils.notifications.getNotifications.invalidate();
@@ -183,10 +214,19 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
           }
           break;
 
-        default:
-          console.warn('⚠️ Unhandled notification type:', notif.type, notif);
-      }
+        case 'COMPLAINT_REJECTED':
+          addToast(notif.message, 'info', 'Complaint Rejected');
+          await utils.managerDash.getTeamComplaints.invalidate();
+          await utils.dash.getComplainsEmp.invalidate();
+          if (complaintId) {
+            await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
+            await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
+          }
+          break;
 
+
+        default:
+      }
 
       // Save for UI
       setNotifications(prev => [notif, ...prev]);
@@ -195,6 +235,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
     setSocket(s);
 
     return () => {
+      s.off('SESSION_REVOKED'); // 👈 Clean up the kill switch event listener
       s.disconnect();
     };
   }, [metadata, SOCKET_URL]);

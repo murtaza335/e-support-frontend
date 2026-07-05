@@ -178,14 +178,54 @@ export default function ViewTicketsAdmin() {
     }
   );
 
+
+
   useEffect(() => {
     if (isLoaded && !metadata) router.push("/signin");
   }, [isLoaded, metadata, router]);
+
+  // Scroll to top smoothly whenever the page changes
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [page]);
 
   // Extract pagination metadata and actual response complaints array
   const complaints = query.data?.data?.complaints ?? [];
   const pagination = query.data?.data?.pagination;
   const totalPages = pagination ? Math.ceil(pagination.total / pagination.limit) : 1;
+
+  // Drop this right before your component's return block
+  const paginationRange = useMemo(() => {
+    if (!pagination) return [];
+
+    const siblings = 1; // Number of pages to show around current active page
+    const range: (number | string)[] = [];
+
+    // Always include the first page
+    range.push(1);
+
+    const start = Math.max(2, page - siblings);
+    const end = Math.min(totalPages - 1, page + siblings);
+
+    if (start > 2) {
+      range.push("left-ellipsis");
+    }
+
+    for (let i = start; i <= end; i++) {
+      range.push(i);
+    }
+
+    if (end < totalPages - 1) {
+      range.push("right-ellipsis");
+    }
+
+    if (totalPages > 1) {
+      range.push(totalPages);
+    }
+
+    return range;
+  }, [pagination, page, totalPages]);
+
 
   const filteredRows = useMemo(() => {
     return complaints.filter((row) => {
@@ -253,6 +293,9 @@ export default function ViewTicketsAdmin() {
   }
 
   const isInitialLoad = query.isLoading && complaints.length === 0;
+
+
+
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -407,18 +450,30 @@ export default function ViewTicketsAdmin() {
                       &larr;
                     </button>
 
-                    {Array.from({ length: totalPages }).map((_, idx) => {
-                      const pageNum = idx + 1;
+                    {paginationRange.map((item) => {
+                      // Render non-clickable visual Ellipsis
+                      if (typeof item === 'string') {
+                        return (
+                          <span
+                            key={item}
+                            className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-500 ring-1 ring-inset ring-gray-300 bg-gray-50 select-none"
+                          >
+                            ...
+                          </span>
+                        );
+                      }
+
+                      // Render numeric click targets
                       return (
                         <button
-                          key={pageNum}
-                          onClick={() => setPage(pageNum)}
-                          className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold focus:z-20 focus:outline-offset-0 ${page === pageNum
-                              ? "z-10 bg-blue-600 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                              : "text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
+                          key={item}
+                          onClick={() => setPage(item)}
+                          className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold focus:z-20 focus:outline-offset-0 ${page === item
+                            ? "z-10 bg-blue-600 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                            : "text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
                             }`}
                         >
-                          {pageNum}
+                          {item}
                         </button>
                       );
                     })}
