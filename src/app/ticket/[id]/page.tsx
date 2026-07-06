@@ -29,6 +29,7 @@ import type { Priority } from '~/types/enums';
 import type { SubmissionPreference } from '~/types/enums';
 import { preferenceMap } from '~/app/_components/tickets/preferenceMap';
 import { complaintStatusLabelMap } from '~/lib/complaintStatusLabelMap';
+import { useConfirm } from '~/context/ConfirmContext';
 // loader structure
 const TicketDetailSkeleton = () => {
   return (
@@ -173,6 +174,7 @@ const TicketDetailSkeleton = () => {
 export default function TicketDetailPage() {
   const router = useRouter();
   const params = useParams();
+  const { confirm } = useConfirm();
 
   const metadata = useUserStore((state) => state.metadata);
   const user = metadata?.user;
@@ -419,9 +421,21 @@ export default function TicketDetailPage() {
 
 
 
-  function handleDeleteComplaint(complaintId: string) {
-    deleteComplaint({ complaintId });
-    console.log('deleting complaint with id:', complaintId);
+  function handleDeleteComplaint(complaintId: string): void {
+    void (async () => {
+      const confirmed = await confirm({
+        title: 'Delete Complaint?',
+        message: 'Are you sure you want to permanently delete this complaint? This action cannot be undone.',
+        confirmLabel: 'Yes, Delete',
+        cancelLabel: 'Cancel',
+        variant: 'danger',
+      });
+
+      if (confirmed) {
+        deleteComplaint({ complaintId });
+        console.log('deleting complaint with id:', complaintId);
+      }
+    })();
   }
 
   // Feedback handlers
@@ -454,7 +468,7 @@ export default function TicketDetailPage() {
     }
   };
 
-  const handleComplaintUpdate = (updatedData: {priority: Priority; preference: SubmissionPreference}) => {
+  const handleComplaintUpdate = (updatedData: { priority: Priority; preference: SubmissionPreference }) => {
     editComplaintDetails({
       complaintId: id,
       priority: updatedData.priority,
@@ -611,14 +625,14 @@ export default function TicketDetailPage() {
               </button>
             )}
             {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened" || complaint?.status === "need_attention") && user?.role === 'manager' && (
-                <button
-                  className="inline-flex items-center px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-neutral-900 text-sm font-medium rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2"
-                  onClick={() => { setIsEditComplaintPopupOpen(true); }}
-                >
-                  <Edit className="h-4 w-4 mr-2" />
-                  Edit
-                </button>
-              )}
+              <button
+                className="inline-flex items-center px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-neutral-900 text-sm font-medium rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2"
+                onClick={() => { setIsEditComplaintPopupOpen(true); }}
+              >
+                <Edit className="h-4 w-4 mr-2" />
+                Edit
+              </button>
+            )}
             {/* Assign Button for Managers */}
             {(complaint?.status === "waiting_assignment" || complaint?.status === "reopened" || complaint?.status === "need_attention") && user?.role === 'manager' && (
               <button
@@ -1056,7 +1070,7 @@ export default function TicketDetailPage() {
               setOpen={setIsSendBackComplaintToMangerPopupOpen}
               ticketId={id}
             />
-            
+
             {/* interface EditComplaintPopupProps {
               isOpen: boolean;
               onClose: () => void;

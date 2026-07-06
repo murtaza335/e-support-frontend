@@ -20,7 +20,7 @@ import { useRouter } from 'next/navigation';
 import { useUserStore } from '~/store/user-metadata-store';
 import { useToast } from '~/app/_components/ToastProvider';
 import { TeamFormModal } from './createTeamModal';
-import type { SubCategory } from '~/types/categories/subCategory';
+import { useConfirm } from '~/context/ConfirmContext';
 
 export interface AvailableManager {
   id: number;
@@ -86,6 +86,7 @@ const TeamManagementDashboard: React.FC = () => {
   const router = useRouter();
   const utils = api.useUtils();
   const { addToast } = useToast();
+  const { confirm } = useConfirm();
   const metadata = useUserStore((state) => state.metadata);
   const user = metadata?.user;
   const isLoaded = useUserStore((state) => state.isLoaded);
@@ -302,9 +303,20 @@ const TeamManagementDashboard: React.FC = () => {
   };
 
   const handleRemoveManager = (teamId: number, managerId: string) => () => {
-    if (confirm('Are you sure you want to remove this manager from the team?')) {
-      removeManagerFromTeamMutation.mutate({ teamId, managerId });
-    }
+    // Void-mapping prevents floating promise ESLint warnings on the inner async scope
+    void (async () => {
+      const confirmed = await confirm({
+        title: 'Remove Manager?',
+        message: 'Are you sure you want to remove this manager from the team?',
+        confirmLabel: 'Yes, Remove',
+        cancelLabel: 'Cancel',
+        variant: 'danger',
+      });
+
+      if (confirmed) {
+        removeManagerFromTeamMutation.mutate({ teamId, managerId });
+      }
+    })();
   };
 
   const handleUpsertTeam = (name: string, id?: number, description?: string) => {
@@ -370,8 +382,8 @@ const TeamManagementDashboard: React.FC = () => {
               <div
                 key={team.id}
                 className={`bg-white border rounded transition-all duration-150 overflow-hidden ${isExpanded
-                    ? 'border-slate-300 shadow-md'
-                    : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
+                  ? 'border-slate-300 shadow-md'
+                  : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
                   }`}
               >
                 {/* Row */}
@@ -418,8 +430,8 @@ const TeamManagementDashboard: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <button
                         className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition-all ${isEditingManagers
-                            ? 'bg-[#0052cc] text-white border-[#0052cc] hover:bg-[#0747a6]'
-                            : 'bg-white text-[#42526e] border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                          ? 'bg-[#0052cc] text-white border-[#0052cc] hover:bg-[#0747a6]'
+                          : 'bg-white text-[#42526e] border-slate-200 hover:bg-slate-50 hover:border-slate-300'
                           }`}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -503,7 +515,7 @@ const TeamManagementDashboard: React.FC = () => {
                                   <button
                                     className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
                                     title="Edit privileges"
-                                    // onClick={() => openModal('privileges', undefined, manager)}
+                                  // onClick={() => openModal('privileges', undefined, manager)}
                                   >
                                     {/* <Shield className="w-3.5 h-3.5" /> */}
                                   </button>
