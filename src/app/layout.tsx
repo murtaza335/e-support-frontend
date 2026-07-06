@@ -74,16 +74,15 @@ export default async function RootLayout({
             <ToastProvider>
               <SocketProvider>
                 <ConfirmProvider>
-                  <div className="flex min-h-screen flex-col">
-                    <Navbar />
-                    <div className="flex min-h-screen">
-                      <Sidebar />
-                      <main className="mt-16 flex-1 overflow-x-hidden">
-                        <div className="md:ml-16">{children}</div>
-                        <Analytics />
-                      </main>
-                    </div>
+                <div className="flex min-h-screen flex-col">
+                  <Navbar />
+                  <div className="flex min-h-screen">
+                    <Sidebar />
+                    <main className="mt-16 flex-1 overflow-x-hidden">
+                      <div className="md:ml-16">{children}</div>
+                    </main>
                   </div>
+                </div>
                 </ConfirmProvider>
                 <Footer />
               </SocketProvider>

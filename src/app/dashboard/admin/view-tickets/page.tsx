@@ -261,14 +261,14 @@ export default function ViewTicketsAdmin() {
   if (query.isError) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <div className="border-b border-gray-200 bg-white">
+        {/* <div className="border-b border-gray-200 bg-white">
           <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
             <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">All Tickets</h1>
             <p className="mt-1 text-sm text-gray-600 sm:mt-2 sm:text-base">
               Manage and view all support tickets
             </p>
           </div>
-        </div>
+        </div> */}
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="py-8 text-center sm:py-12">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 sm:h-20 sm:w-20">
@@ -301,7 +301,7 @@ export default function ViewTicketsAdmin() {
     <div className="min-h-screen bg-gray-50">
       {/* ── Page Header ── */}
       <div className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
+        {/* <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
           <div className="flex flex-col space-y-3 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
             <div>
               <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">All Tickets</h1>
@@ -310,22 +310,27 @@ export default function ViewTicketsAdmin() {
               </p>
             </div>
           </div>
-        </div>
+        </div> */}
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
+      <div className="mx-auto max-w-auto px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
         {/* ── Table ── */}
-        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white sm:rounded-xl">
+        {/* Changed: Removed overflow-hidden, rounded-lg, and sm:rounded-xl. Added w-full */}
+        <div className="w-full border border-gray-200 bg-white">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px]">
               <thead className="border-b border-gray-200 bg-gray-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 sm:px-6 sm:py-4">
-                    Ticket
+                    ID
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 sm:px-6 sm:py-4">
-                    Employee
+                    Reporter
                   </th>
+                  {/* added the col for locaiton from where the ticket was reported */}
+                  {/* <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 sm:px-6 sm:py-4">
+                    Location
+                  </th> */}
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 sm:px-6 sm:py-4">
                     Category
                   </th>
@@ -381,6 +386,13 @@ export default function ViewTicketsAdmin() {
                         </div>
                       </td>
 
+                      {/* Location */}
+                      {/* <td className="px-4 py-3.5 sm:px-6 sm:py-4">
+                        <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-medium text-gray-600">
+                          {row.device ?? "N/A"}
+                        </span>
+                      </td> */}
+
                       {/* Category */}
                       <td className="px-4 py-3.5 sm:px-6 sm:py-4">
                         <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-medium text-gray-600">
@@ -417,17 +429,19 @@ export default function ViewTicketsAdmin() {
           {pagination && totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-4 sm:px-6">
               <div className="flex flex-1 justify-between sm:hidden">
+                {/* Changed: Removed rounded-md */}
                 <button
                   onClick={() => setPage((p) => Math.max(p - 1, 1))}
                   disabled={page === 1}
-                  className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  className="relative inline-flex items-center border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                 >
                   Previous
                 </button>
+                {/* Changed: Removed rounded-md */}
                 <button
                   onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
                   disabled={!pagination.hasMore}
-                  className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  className="relative ml-3 inline-flex items-center border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -440,18 +454,19 @@ export default function ViewTicketsAdmin() {
                   </p>
                 </div>
                 <div>
-                  <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                  {/* Changed: Removed rounded-md */}
+                  <nav className="isolate inline-flex -space-x-px shadow-sm" aria-label="Pagination">
+                    {/* Changed: Removed rounded-l-md */}
                     <button
                       onClick={() => setPage((p) => Math.max(p - 1, 1))}
                       disabled={page === 1}
-                      className="relative inline-flex items-center rounded-l-md px-3 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
+                      className="relative inline-flex items-center px-3 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
                     >
                       <span className="sr-only">Previous</span>
                       &larr;
                     </button>
 
                     {paginationRange.map((item) => {
-                      // Render non-clickable visual Ellipsis
                       if (typeof item === 'string') {
                         return (
                           <span
@@ -463,7 +478,6 @@ export default function ViewTicketsAdmin() {
                         );
                       }
 
-                      // Render numeric click targets
                       return (
                         <button
                           key={item}
@@ -478,10 +492,11 @@ export default function ViewTicketsAdmin() {
                       );
                     })}
 
+                    {/* Changed: Removed rounded-r-md */}
                     <button
                       onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
                       disabled={!pagination.hasMore}
-                      className="relative inline-flex items-center rounded-r-md px-3 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
+                      className="relative inline-flex items-center px-3 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
                     >
                       <span className="sr-only">Next</span>
                       &rarr;
