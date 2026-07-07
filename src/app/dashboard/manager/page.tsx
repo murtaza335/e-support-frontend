@@ -11,18 +11,7 @@ import TicketsOnDash from "~/app/_components/tickets/TicketsOnDash";
 import Unauthorized from "~/app/_components/unauthorized/unauthorized";
 import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
 import { useUserStore } from "~/store/user-metadata-store";
-
-// Explicit type interface matching the newly scaled backend parameters
-interface FilterState {
-  priority: string;
-  status: string;
-  date: string;
-  search: string;
-  categoryId?: number;
-  subCategoryId?: number;
-  sortBy?: 'createdAt' | 'status' | 'priority';
-  sortOrder?: 'asc' | 'desc';
-}
+import type { FilterState } from "~/app/_components/tickets/TicketsOnDash";
 
 export default function ManagerPage() {
   const router = useRouter();
@@ -38,8 +27,6 @@ export default function ManagerPage() {
     status: '',
     date: '', 
     search: '',
-    categoryId: undefined,
-    subCategoryId: undefined,
     sortBy: 'createdAt',
     sortOrder: 'desc'
   });
@@ -62,8 +49,6 @@ export default function ManagerPage() {
       status: '', 
       date: '', 
       search: '',
-      categoryId: undefined,
-      subCategoryId: undefined,
       sortBy: 'createdAt',
       sortOrder: 'desc'
     });
@@ -80,10 +65,10 @@ export default function ManagerPage() {
       teamId,
       page,
       limit,
-      search: filters.search || undefined,
+      search: filters.search ?? undefined,
       status: filters.status ? [filters.status] : undefined, 
       priority: filters.priority ? [filters.priority] : undefined,
-      date: filters.date || undefined, // FIX 2: Added the missing date field pass-through here!
+      date: filters.date ?? undefined, // FIX 2: Added the missing date field pass-through here!
       sortBy: filters.sortBy,
       sortOrder: filters.sortOrder,
     },

@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, SlidersHorizontal, X, ArrowUp, ArrowDown } from 'lucide-react';
 import { useUserStore } from '~/store/user-metadata-store';
+import { api } from '~/trpc/react';
 
 interface TicketFilters {
   search?: string;
@@ -20,8 +21,8 @@ interface TicketFilterBarProps {
 const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
   const metadata = useUserStore((state) => state.metadata);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
-  
-  // 1. Core structural filters that sync directly to the API
+
+  // Core structural filters that sync directly to the API
   const [filters, setFilters] = useState({
     status: '',
     priority: '',
@@ -31,10 +32,36 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
     sortOrder: 'desc' as 'asc' | 'desc',
   });
 
-  // 2. Local scratchpad state just for the search input to allow smooth, fast typing
+  // Local scratchpad state just for the search input to allow smooth, fast typing
   const [localSearch, setLocalSearch] = useState('');
-  
   const [isExpanded, setIsExpanded] = useState(false);
+
+  // Check if any filtering metric (excluding the status tabs themselves) is active
+  const hasActiveNarrowingFilters = useMemo(() => {
+    return (
+      filters.priority !== '' ||
+      filters.date !== '' ||
+      localSearch.trim() !== ''
+    );
+  }, [filters.priority, filters.date, localSearch]);
+
+  // 1. Read the team ID from cookies dynamically
+  const teamId = typeof document !== 'undefined' 
+    ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] 
+    : null;
+
+  // 2. Fetch summary analytics using tRPC 
+  // It only runs when NO narrowing filters are applied, matching your caching instructions.
+  const { data: summaryResponse, isLoading } = api.complaints.getComplaintsSummary.useQuery(
+    { teamId: teamId ?? undefined },
+    {
+      staleTime: 30000, 
+      refetchOnWindowFocus: false,
+      enabled: !hasActiveNarrowingFilters, // Disables query entirely when filters are applied
+    }
+  );
+
+  const summaryMetrics = summaryResponse?.data?.summary;
 
   // Centralized state updater that builds the target object for your strict Zod schemas
   const updateFilters = (nextFields: Partial<typeof filters>) => {
@@ -62,7 +89,6 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
     updateFilters({ priority: priorityKey });
   };
 
-  // Clears active timers and sets up the 500ms typing pause constraint
   const handleSearchChange = (value: string) => {
     setLocalSearch(value);
 
@@ -72,7 +98,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
 
     debounceRef.current = setTimeout(() => {
       updateFilters({ search: value });
-    }, 500); // 500ms debounce timeout interval
+    }, 500); 
   };
 
   const handleInputChange = (field: 'date' | 'sortBy', value: string) => {
@@ -98,7 +124,6 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
     onFiltersChange?.({ sortBy: 'createdAt', sortOrder: 'desc' });
   };
 
-  // Clean up any stray timers if the component unmounts unexpectedly
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -114,21 +139,36 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
     );
   }, [filters, localSearch]);
 
+  const totalCount = useMemo(() => {
+    if (!summaryMetrics) return 0;
+    return (
+      summaryMetrics.waiting_assignmentCount +
+      summaryMetrics.in_queueCount +
+      summaryMetrics.in_progressCount +
+      summaryMetrics.resolvedCount +
+      summaryMetrics.closedCount +
+      summaryMetrics.reopenedCount +
+      (summaryMetrics.need_attentionCount ?? 0)
+    );
+  }, [summaryMetrics]);
+
   const statusTabs = useMemo(() => {
     const rawTabs = [
-      { key: '', label: 'All', shortLabel: 'All' },
-      { key: 'waiting_assignment', label: 'Waiting Assignment', shortLabel: 'Waiting' },
-      { key: 'in_queue', label: 'In Queue', shortLabel: 'Queue' },
-      { key: 'in_progress', label: 'In Progress', shortLabel: 'Progress' },
-      { key: 'need_attention', label: 'Need Attention', shortLabel: 'Attention' },
-      { key: 'resolved', label: 'Resolved', shortLabel: 'Resolved' },
+      { key: '', label: 'All', shortLabel: 'All', count: totalCount },
+      { key: 'waiting_assignment', label: 'Waiting Assignment', shortLabel: 'Waiting', count: summaryMetrics?.waiting_assignmentCount },
+      { key: 'in_queue', label: 'In Queue', shortLabel: 'Queue', count: summaryMetrics?.in_queueCount },
+      { key: 'in_progress', label: 'In Progress', shortLabel: 'Progress', count: summaryMetrics?.in_progressCount },
+      { key: 'need_attention', label: 'Need Attention', shortLabel: 'Attention', count: summaryMetrics?.need_attentionCount },
+      { key: 'resolved', label: 'Resolved', shortLabel: 'Resolved', count: summaryMetrics?.resolvedCount },
     ];
 
     return rawTabs.filter((tab) => {
-      if (tab.key === 'need_attention' && metadata?.user?.role !== 'manager') return false;
+      if (tab.key === 'need_attention' && metadata?.user?.role !== 'manager' && metadata?.user?.role !== 'admin') {
+        return false;
+      }
       return true;
     });
-  }, [metadata?.user?.role]);
+  }, [metadata?.user?.role, summaryMetrics, totalCount]);
 
   const priorityOptions = [
     { key: '', label: 'All' },
@@ -152,7 +192,7 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                   key={tab.key}
                   type="button"
                   onClick={() => handleStatusChange(tab.key)}
-                  className={`py-3 flex items-center border-b-2 text-sm font-medium transition-all whitespace-nowrap outline-none ${
+                  className={`py-3 flex items-center gap-2 border-b-2 text-sm font-medium transition-all whitespace-nowrap outline-none ${
                     isActive
                       ? 'border-gray-900 text-gray-900 font-semibold'
                       : 'border-transparent text-gray-500 hover:text-gray-800'
@@ -160,6 +200,17 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
                 >
                   <span className="hidden md:inline">{tab.label}</span>
                   <span className="inline md:hidden">{tab.shortLabel}</span>
+                  
+                  {/* Hides count pills perfectly whenever narrowing filters are active */}
+                  {!hasActiveNarrowingFilters && (
+                    <span className={`px-1.5 py-0.5 text-xs rounded-full transition-all ${
+                      isActive 
+                        ? 'bg-gray-900 text-white' 
+                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                    }`}>
+                      {isLoading ? '-' : tab.count ?? 0}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -233,7 +284,6 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
         >
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
             
-            {/* Search tied to user-responsive local state handling debouncing triggers */}
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-gray-500">Search</label>
               <div className="relative">

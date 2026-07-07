@@ -5,14 +5,13 @@ import TicketCategoryTabs from "./TicketFilterBar";
 import type { ticket } from "~/types/tickets/ticket";
 import TicketSkeleton from "./TicketSkeletonLoading";
 import { useMemo } from "react";
-import { useUserStore } from "~/store/user-metadata-store";
 
 // Tailored to precisely support every filtering and sorting feature from the backend API
-interface FilterState {
-    priority: string;
-    status: string;
-    date: string; 
-    search: string;
+export interface FilterState {
+    priority?: string;
+    status?: string;
+    date?: string; 
+    search?: string;
     sortBy?: 'createdAt' | 'status' | 'priority';
     sortOrder?: 'asc' | 'desc';
 }
@@ -39,10 +38,6 @@ const TicketsOnDash = ({
     filters,
     onFiltersChange 
 }: TicketsOnDashProps) => {
-    const metadata = useUserStore((state) => state.metadata);
-    const user = metadata?.user;
-    const role = user?.role ?? 'guest';
-
     // Total pages calculation safely reading from server metrics
     const totalPages = pagination ? Math.ceil(pagination.total / pagination.limit) : 1;
 
@@ -93,21 +88,9 @@ const TicketsOnDash = ({
 
             {!isLoading && (tickets?.length ?? 0) > 0 ? (
                 <>
-                    {tickets?.map((ticket, index) => {
-                        const isPriorityTicket = (
-                            (role === 'worker' && ticket.status === 'in_queue') ||
-                            (role === 'employee' && ticket.feedbackGiven === false)
-                        );
-
+                    {tickets?.map((ticket) => {
                         return (
                             <div className="relative w-full max-w-6xl mx-auto" key={ticket.id}>
-                                {isPriorityTicket && index < 3 && (
-                                    <div className={`absolute -left-3 top-1/2 transform -translate-y-1/2 z-10 ${role === 'worker' ? 'text-blue-500' : 'text-amber-500'
-                                        }`}>
-                                        <div className={`w-2 h-12 rounded-full ${role === 'worker' ? 'bg-blue-500' : 'bg-amber-500'
-                                            }`} />
-                                    </div>
-                                )}
                                 <Ticket ticket={ticket} />
                             </div>
                         );
