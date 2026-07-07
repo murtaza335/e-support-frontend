@@ -4,7 +4,7 @@ import { publicProcedure } from "../trpc";
 import { z } from "zod";
 import { priorityEnum, submissionPreferenceEnum } from "~/types/enums";
 import { getCategoryResponseSchema, getIssueOptionResponseSchema, getSubCategoryResponseSchema } from "~/types/responseTypes/categories";
-import { getComplainInfoResponseSchema } from "~/types/responseTypes/ticketResponses";
+import { getComplainInfoResponseSchema, summaryApiResponseSchema } from "~/types/responseTypes/ticketResponses";
 import { attachmentSchema } from "~/types/attachments";
 import { generateComplainResponseSchema } from "~/types/responseTypes/ticketResponses";
 import { responseWithoutDataSchema } from "~/lib/responseSchema";
@@ -595,6 +595,35 @@ export const complaintsRouter = createTRPCRouter({
             }),
             responseWithoutDataSchema
         );
+        return validated;
+    }),
+
+
+    // complaints summary 
+    getComplaintsSummary: publicProcedure
+    .input(
+        z.object({
+            teamId: z.string().optional().nullable(),
+        })
+    )
+    .query(async ({ ctx, input }) => {
+        const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/dash`;
+
+        // Build query string if teamId is provided
+        const queryParams = input.teamId ? `?teamId=${input.teamId}` : '';
+
+        const validated = await fetchAndValidate(
+            fetch(`${BASE_URL}/getComplaintsSummary${queryParams}`, {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${ctx.token}`,
+                    "Content-Type": "application/json",
+                },
+            }),
+            summaryApiResponseSchema
+        );
+
+        console.log("Validated response for complaints summary:", validated);
         return validated;
     }),
 
