@@ -46,18 +46,6 @@ export const teamsRouter = createTRPCRouter({
         .input(z.object({ complaintId: z.number(), teamId: z.number().optional().nullable() }))
         .query(async ({ ctx, input }) => {
             const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/team`;
-            // const res = await fetch(`${BASE_URL}/getWorkers/${input.complaintId}`, {
-            //     method: "GET",
-            //     headers: {
-            //         Authorization: `Bearer ${ctx.token}`,
-            //         "Content-Type": "application/json",
-            //     },
-            // });
-            // const json = await res.json() as unknown;
-            // console.log("raw response workers", json);
-            // const validated = getTeamWorkersResponseSchema.parse(json);
-            // console.log("validated response", validated);
-            // return validated;
 
             const validated = await fetchAndValidate(
                 fetch(`${BASE_URL}/getWorkers/${input.complaintId}${input.teamId ? `?teamId=${input.teamId}` : ''}`, {

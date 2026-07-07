@@ -44,6 +44,8 @@ export const managerDashRouter = createTRPCRouter({
         getTeamComplaintsResponseSchema
       );
 
+      // console.log("Validated response from getTeamComplaints:", validated.data);
+
       return validated;
     }),
 
