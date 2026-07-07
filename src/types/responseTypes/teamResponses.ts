@@ -27,10 +27,9 @@ export const getTeamWorkersDataSchema = z.object({
         teamId: z.number(),
         workerName: z.string(),
         status: z.enum(["active", "busy"]),
-        near: z.boolean().optional(),
-        queueCount: z.string().optional(),
+        // near: z.boolean().optional(), feature no longer supported
+        queueCount: z.number().optional(),
         isAssignedToThisComplaint: z.boolean().optional(),
-        Points: z.number().optional(),
       })
     ).nullable().optional(),
 

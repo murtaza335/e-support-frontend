@@ -157,13 +157,13 @@ export default function CustomAuthForm() {
         return;
       }
 
-      // 3. Fire the network request
+      // using raw fetch just for this api 
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/web/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        credentials: 'include',
+        credentials: 'include', // important to include cookies in the request
         body: JSON.stringify({ email, password })
       });
 
@@ -176,8 +176,8 @@ export default function CustomAuthForm() {
         // 2. Trigger the page change
         window.location.reload(); // This will reload the page and fetch the new user state
         const sessionId = result.data.sessionId;
-        if(sessionId) {
-        localStorage.setItem('clientSessionId', result?.data?.sessionId ?? "");
+        if (sessionId) {
+          localStorage.setItem('clientSessionId', result?.data?.sessionId ?? "");
         }
       } else {
         setError(result.message ?? 'Login failed');

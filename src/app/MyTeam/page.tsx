@@ -15,6 +15,7 @@ import Unauthorized from '../_components/unauthorized/unauthorized';
 import { useUserStore } from '~/store/user-metadata-store';
 import { useToast } from '../_components/ToastProvider';
 import AddWorkerModal from './addWorker';
+import { useConfirm } from '~/context/ConfirmContext';
 
 /* ==========================================================================
    REUSABLE SUB-COMPONENTS (Inlined for simplicity)
@@ -115,6 +116,7 @@ export default function MyTeamPage() {
   const user = metadata?.user;
   const utils = api.useUtils();
   const { addToast } = useToast();
+  const { confirm } = useConfirm();
 
   const userRole = user?.role ?? 'user';
 
@@ -249,14 +251,28 @@ export default function MyTeamPage() {
     return formatDate(updated);
   };
 
-  const handleRemoveWorker = async (workerId: string) => {
-    const confirmed = window.confirm("Are you sure you want to remove this member from the team?");
-    if (!confirmed) return;
-    if (!resolvedActiveTeamId) {
-      addToast("Active Context Context Error.", "error");
+  const handleRemoveWorker = async (workerId: string): Promise<void> => {
+    const confirmed = await confirm({
+      title: 'Remove Team Member?',
+      message: 'Are you sure you want to remove this member from the team?',
+      confirmLabel: 'Yes, Remove',
+      cancelLabel: 'Cancel',
+      variant: 'danger',
+    });
+
+    if (!confirmed) {
       return;
     }
-    await removeWorkerFromTeamMutation.mutateAsync({ workerId, teamId: resolvedActiveTeamId });
+
+    if (!resolvedActiveTeamId) {
+      addToast('Active Context Context Error.', 'error');
+      return;
+    }
+
+    await removeWorkerFromTeamMutation.mutateAsync({
+      workerId,
+      teamId: resolvedActiveTeamId
+    });
   };
 
   useEffect(() => {

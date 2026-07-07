@@ -1,9 +1,8 @@
 'use client'
 
 import { useSecurityCodes } from "~/hooks/securityCodes";
-import { useEffect, useState } from "react"; // Added useState
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import React from "react";
 import '~/styles/globals.css';
 import Loader from '~/app/_components/Loader';
 import { api } from '~/trpc/react';
@@ -12,57 +11,82 @@ import TicketsOnDash from "~/app/_components/tickets/TicketsOnDash";
 import Unauthorized from "~/app/_components/unauthorized/unauthorized";
 import ErrorLoading from "~/app/_components/unauthorized/errorLoading";
 import { useUserStore } from "~/store/user-metadata-store";
+import type { FilterState } from "~/app/_components/tickets/TicketsOnDash";
 
 export default function WorkerPage() {
   const router = useRouter();
   const { showModal, setShowModal, isError, codes, retry } = useSecurityCodes();
 
-  // 1. Pagination State
+  // Pagination State tracking
   const [page, setPage] = useState<number>(1);
   const [limit] = useState<number>(30);
 
-  // Fetch user metadata and helper functions from your store
+  // Updated Initial State to hold advanced backend fields cleanly
+  const [filters, setFilters] = useState<FilterState>({
+    priority: '',
+    status: '',
+    date: '', 
+    search: '',
+    sortBy: 'createdAt',
+    sortOrder: 'desc'
+  });
+
   const metadata = useUserStore((state) => state.metadata);
   const user = metadata?.user;
   const isLoaded = useUserStore((state) => state.isLoaded);
   const isSignedIn = useUserStore((state) => state.isSignedIn());
   const isWorker = useUserStore((state) => state.isWorker());
 
-  // Check if the worker has at least one team
   const hasTeams = user?.teams && user.teams.length > 0;
 
-  // Parse the cookie safely
   const teamId = typeof document !== 'undefined' ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] : null;
 
-  // Reset page to 1 if teamId changes (Requirement #5 from report)
+  // Reset page configuration and full filter schema if context teamId drops/changes
   useEffect(() => {
     setPage(1);
+    setFilters({ 
+      priority: '', 
+      status: '', 
+      date: '', 
+      search: '',
+      sortBy: 'createdAt',
+      sortOrder: 'desc'
+    });
   }, [teamId]);
 
-  // 2. Updated API query to pass pagination arguments
-  const { data: response, isLoading: ticketsLoading, error: ticketsError } = api.workerDash.getWorkerTickets.useQuery(
-    { 
+  // Hook completely mapped to your updated backend interface metrics
+  const { 
+    data: response, 
+    isLoading: ticketsLoading, 
+    isFetching: ticketsFetching, 
+    error: ticketsError 
+  } = api.workerDash.getWorkerTickets.useQuery(
+    {
       teamId,
       page,
-      limit 
+      limit,
+      search: filters.search ?? undefined,
+      status: filters.status ? [filters.status] : undefined, 
+      priority: filters.priority ? [filters.priority] : undefined,
+      date: filters.date ?? undefined,
+      sortBy: filters.sortBy,
+      sortOrder: filters.sortOrder,
     },
     {
       enabled: isLoaded && isSignedIn && isWorker && !!hasTeams,
+      placeholderData: (previousData) => previousData, 
     }
   );
 
-  // Destructure nested data safely from new payload structure
   const complaints = response?.data?.complaints ?? [];
   const pagination = response?.data?.pagination;
 
-  // Redirect if not signed in once Clerk/Store is loaded
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
       router.push('/');
     }
   }, [isLoaded, isSignedIn, router]);
 
-  // Loading State
   if (!isLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -76,7 +100,6 @@ export default function WorkerPage() {
     return null;
   }
 
-  // User Hydration State
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -85,12 +108,10 @@ export default function WorkerPage() {
     );
   }
 
-  // Role Gate: Must be a worker
   if (isWorker === false) {
     return <Unauthorized />;
   }
 
-  // Team Gate: Must have at least 1 team assigned
   if (!hasTeams) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4 text-center">
@@ -105,10 +126,14 @@ export default function WorkerPage() {
     );
   }
 
-  // API Error State
   if (ticketsError) {
     return <ErrorLoading />;
   }
+
+  const handleFilterChange = (newFilters: FilterState) => {
+    setFilters(newFilters);
+    setPage(1); 
+  };
 
   return (
     <div className="flex h-[100%] w-[100%] overflow-x-hidden">
@@ -121,12 +146,13 @@ export default function WorkerPage() {
       />
 
       <main className="flex-1 bg-white overflow-y-hidden mr-auto ml-auto pb-20">
-        {/* Pass downstream arrays, metrics, and state adjustments cleanly */}
-        <TicketsOnDash 
-          tickets={complaints} 
-          isLoading={ticketsLoading} 
+        <TicketsOnDash
+          tickets={complaints}
+          isLoading={ticketsLoading || ticketsFetching}
           pagination={pagination}
           onPageChange={setPage}
+          filters={filters}
+          onFiltersChange={handleFilterChange}
         />
       </main>
     </div>

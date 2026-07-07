@@ -12,6 +12,7 @@ import { createTRPCContext } from '~/server/api/trpc';
 import { appRouter } from '~/server/api/root';
 import { UserStoreHydrator } from './_components/UserStoreHydrator';
 import { cookies } from 'next/headers';
+import { ConfirmProvider } from '~/context/ConfirmContext';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -72,16 +73,17 @@ export default async function RootLayout({
           <UserStoreHydrator metadata={user}>
             <ToastProvider>
               <SocketProvider>
+                <ConfirmProvider>
                 <div className="flex min-h-screen flex-col">
                   <Navbar />
                   <div className="flex min-h-screen">
                     <Sidebar />
                     <main className="mt-16 flex-1 overflow-x-hidden">
                       <div className="md:ml-16">{children}</div>
-                      <Analytics />
                     </main>
                   </div>
                 </div>
+                </ConfirmProvider>
                 <Footer />
               </SocketProvider>
             </ToastProvider>

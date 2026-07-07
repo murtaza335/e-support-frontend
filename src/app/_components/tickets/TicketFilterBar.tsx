@@ -1,13 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-import { Search, Filter, X, ChevronDown } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { Search, SlidersHorizontal, X, ArrowUp, ArrowDown } from 'lucide-react';
+import { useUserStore } from '~/store/user-metadata-store';
+import { api } from '~/trpc/react';
 
 interface TicketFilters {
-  priority: string;
-  status: string;
-  date: string;
-  search: string;
+  search?: string;
+  status?: string;
+  priority?: string; 
+  date?: string;
+  sortBy?: 'createdAt' | 'status' | 'priority';
+  sortOrder?: 'asc' | 'desc';
 }
 
 interface TicketFilterBarProps {
@@ -15,231 +19,331 @@ interface TicketFilterBarProps {
 }
 
 const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
+  const metadata = useUserStore((state) => state.metadata);
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Core structural filters that sync directly to the API
   const [filters, setFilters] = useState({
-    priority: '',
     status: '',
-    date: '',
+    priority: '',
     search: '',
+    date: '',
+    sortBy: 'createdAt' as 'createdAt' | 'status' | 'priority',
+    sortOrder: 'desc' as 'asc' | 'desc',
   });
+
+  // Local scratchpad state just for the search input to allow smooth, fast typing
+  const [localSearch, setLocalSearch] = useState('');
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const handleFilterChange = (field: string, value: string) => {
-    const updated = { ...filters, [field]: value };
-    setFilters(updated);
-    onFiltersChange?.(updated);
+  // Check if any filtering metric (excluding the status tabs themselves) is active
+  const hasActiveNarrowingFilters = useMemo(() => {
+    return (
+      filters.priority !== '' ||
+      filters.date !== '' ||
+      localSearch.trim() !== ''
+    );
+  }, [filters.priority, filters.date, localSearch]);
+
+  // 1. Read the team ID from cookies dynamically
+  const teamId = typeof document !== 'undefined' 
+    ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] 
+    : null;
+
+  // 2. Fetch summary analytics using tRPC 
+  // It only runs when NO narrowing filters are applied, matching your caching instructions.
+  const { data: summaryResponse, isLoading } = api.complaints.getComplaintsSummary.useQuery(
+    { teamId: teamId ?? undefined },
+    {
+      staleTime: 30000, 
+      refetchOnWindowFocus: false,
+      enabled: !hasActiveNarrowingFilters, // Disables query entirely when filters are applied
+    }
+  );
+
+  const summaryMetrics = summaryResponse?.data?.summary;
+
+  // Centralized state updater that builds the target object for your strict Zod schemas
+  const updateFilters = (nextFields: Partial<typeof filters>) => {
+    const nextState = { ...filters, ...nextFields };
+    setFilters(nextState);
+
+    const apiPayload: TicketFilters = {
+      sortBy: nextState.sortBy,
+      sortOrder: nextState.sortOrder,
+    };
+
+    if (nextState.status) apiPayload.status = nextState.status;
+    if (nextState.priority) apiPayload.priority = nextState.priority;
+    if (nextState.search.trim()) apiPayload.search = nextState.search;
+    if (nextState.date) apiPayload.date = nextState.date;
+
+    onFiltersChange?.(apiPayload);
+  };
+
+  const handleStatusChange = (statusKey: string) => {
+    updateFilters({ status: statusKey });
+  };
+
+  const handlePrioritySelect = (priorityKey: string) => {
+    updateFilters({ priority: priorityKey });
+  };
+
+  const handleSearchChange = (value: string) => {
+    setLocalSearch(value);
+
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    debounceRef.current = setTimeout(() => {
+      updateFilters({ search: value });
+    }, 500); 
+  };
+
+  const handleInputChange = (field: 'date' | 'sortBy', value: string) => {
+    updateFilters({ [field]: value });
+  };
+
+  const toggleSortOrder = () => {
+    const nextOrder = filters.sortOrder === 'desc' ? 'asc' : 'desc';
+    updateFilters({ sortOrder: nextOrder });
   };
 
   const resetFilters = () => {
-    const cleared = { priority: '', status: '', date: '', search: '' };
-    setFilters(cleared);
-    onFiltersChange?.(cleared);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setLocalSearch('');
+    setFilters({
+      status: '',
+      priority: '',
+      search: '',
+      date: '',
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+    });
+    onFiltersChange?.({ sortBy: 'createdAt', sortOrder: 'desc' });
   };
 
-  const hasActiveFilters = Object.values(filters).some(value => value !== '');
-  const activeFilterCount = Object.values(filters).filter(value => value !== '').length;
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
 
-  const priorityColors = {
-    low: 'bg-green-50 text-green-700 border-green-200',
-    medium: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-    high: 'bg-red-50 text-red-700 border-red-200',
-    urgent: 'bg-red-100 text-red-800 border-red-300'
-  };
+  const hasActiveFilters = useMemo(() => {
+    return (
+      filters.priority !== '' ||
+      filters.status !== '' ||
+      filters.date !== '' ||
+      localSearch !== ''
+    );
+  }, [filters, localSearch]);
 
-  const statusColors = {
-    waiting_assignment: 'bg-gray-50 text-gray-700 border-gray-200',
-    assigned: 'bg-blue-50 text-blue-700 border-blue-200',
-    in_progress: 'bg-purple-50 text-purple-700 border-purple-200',
-    resolved: 'bg-green-50 text-green-700 border-green-200',
-    closed: 'bg-gray-50 text-gray-700 border-gray-200',
-    escalated_level_1: 'bg-orange-50 text-orange-700 border-orange-200',
-    escalated_level_2: 'bg-red-50 text-red-700 border-red-200',
-    reopened: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-    in_queue: 'bg-indigo-50 text-indigo-700 border-indigo-200'
-  };
+  const totalCount = useMemo(() => {
+    if (!summaryMetrics) return 0;
+    return (
+      summaryMetrics.waiting_assignmentCount +
+      summaryMetrics.in_queueCount +
+      summaryMetrics.in_progressCount +
+      summaryMetrics.resolvedCount +
+      summaryMetrics.closedCount +
+      summaryMetrics.reopenedCount +
+      (summaryMetrics.need_attentionCount ?? 0)
+    );
+  }, [summaryMetrics]);
+
+  const statusTabs = useMemo(() => {
+    const rawTabs = [
+      { key: '', label: 'All', shortLabel: 'All', count: totalCount },
+      { key: 'waiting_assignment', label: 'Waiting Assignment', shortLabel: 'Waiting', count: summaryMetrics?.waiting_assignmentCount },
+      { key: 'in_queue', label: 'In Queue', shortLabel: 'Queue', count: summaryMetrics?.in_queueCount },
+      { key: 'in_progress', label: 'In Progress', shortLabel: 'Progress', count: summaryMetrics?.in_progressCount },
+      { key: 'need_attention', label: 'Need Attention', shortLabel: 'Attention', count: summaryMetrics?.need_attentionCount },
+      { key: 'resolved', label: 'Resolved', shortLabel: 'Resolved', count: summaryMetrics?.resolvedCount },
+    ];
+
+    return rawTabs.filter((tab) => {
+      if (tab.key === 'need_attention' && metadata?.user?.role !== 'manager' && metadata?.user?.role !== 'admin') {
+        return false;
+      }
+      return true;
+    });
+  }, [metadata?.user?.role, summaryMetrics, totalCount]);
+
+  const priorityOptions = [
+    { key: '', label: 'All' },
+    { key: 'low', label: 'Low' },
+    { key: 'medium', label: 'Medium' },
+    { key: 'high', label: 'High' },
+    { key: 'urgent', label: 'Urgent' }
+  ];
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-1 sm:px-2 lg:px-4 py-1 sm:py-2">
-      {/* Main Search and Filter Bar */}
-      <div className="bg-white border border-gray-200 rounded-lg sm:rounded-lg shadow-sm backdrop-blur-sm">
-        <div className="p-2 sm:p-3">
-          {/* Search Bar with Filter Toggle */}
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center">
-            {/* Search Input */}
-            <div className="flex-1 relative">
-              <input
-                type="text"
-                placeholder="Search tickets by ID, title, employee..."
-                value={filters.search}
-                onChange={(e) => handleFilterChange('search', e.target.value)}
-                className="w-full pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-              />
-              <Search className="absolute left-2 sm:left-3 top-2 sm:top-2.5 w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
-            </div>
+    <div className="w-full max-w-7xl mx-auto px-1 sm:px-2 lg:px-4 py-2 relative z-10 text-gray-700">
+      <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+        
+        {/* 1. STATUS TABS ROW */}
+        <div className="border-b border-gray-100 px-3 sm:px-4 bg-white">
+          <div className="flex items-center overflow-x-auto scrollbar-none gap-4 md:gap-6 -mb-px">
+            {statusTabs.map((tab) => {
+              const isActive = filters.status === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => handleStatusChange(tab.key)}
+                  className={`py-3 flex items-center gap-2 border-b-2 text-sm font-medium transition-all whitespace-nowrap outline-none ${
+                    isActive
+                      ? 'border-gray-900 text-gray-900 font-semibold'
+                      : 'border-transparent text-gray-500 hover:text-gray-800'
+                  }`}
+                >
+                  <span className="hidden md:inline">{tab.label}</span>
+                  <span className="inline md:hidden">{tab.shortLabel}</span>
+                  
+                  {/* Hides count pills perfectly whenever narrowing filters are active */}
+                  {!hasActiveNarrowingFilters && (
+                    <span className={`px-1.5 py-0.5 text-xs rounded-full transition-all ${
+                      isActive 
+                        ? 'bg-gray-900 text-white' 
+                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                    }`}>
+                      {isLoading ? '-' : tab.count ?? 0}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-            {/* Filter Toggle Button */}
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center justify-center sm:justify-start space-x-2 px-3 py-2 sm:py-2.5 bg-gray-100 hover:bg-gray-200 border border-gray-200 rounded-lg sm:rounded-lg text-sm font-medium text-gray-700 transition-all duration-200 whitespace-nowrap min-h-[40px] touch-manipulation"
-            >
-              <Filter className="w-4 h-4" />
-              <span className="inline sm:hidden md:inline">Filters</span>
-              {activeFilterCount > 0 && (
-                <span className="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full min-w-[18px] text-center">
-                  {activeFilterCount}
-                </span>
-              )}
-              <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-            </button>
+        {/* 2. SUB-BAR ACTIONS ROW */}
+        <div className="p-3 sm:p-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between bg-white">
+          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto scrollbar-none py-0.5">
+            <span className="text-sm text-gray-500 mr-2 whitespace-nowrap">
+              Priority
+            </span>
+            
+            {priorityOptions.map((opt) => {
+              const isSelected = filters.priority === opt.key;
+              return (
+                <label
+                  key={opt.key}
+                  className={`flex items-center gap-2 px-3 py-1.5 sm:py-1 rounded-full sm:rounded-lg text-sm cursor-pointer transition-all select-none border ${
+                    isSelected
+                      ? 'bg-blue-50 border-blue-200 text-blue-700 font-medium'
+                      : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="ticket-priority"
+                    checked={isSelected}
+                    onChange={() => handlePrioritySelect(opt.key)}
+                    className="sr-only sm:not-sr-only sm:w-3.5 sm:h-3.5 rounded-full border-gray-300 text-blue-600 focus:ring-0 focus:ring-offset-0"
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              );
+            })}
           </div>
 
-          {/* Expandable Filter Section */}
-          <div className={`transition-all duration-300 overflow-hidden ${
-            isExpanded ? 'max-h-[500px] opacity-100 mt-3 sm:mt-4' : 'max-h-0 opacity-0'
-          }`}>
-            {/* Filter Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 pb-2 sm:pb-3">
-            {/* Priority Filter */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-gray-700 block">Priority</label>
-              <div className="relative">
-                <select
-                  value={filters.priority}
-                  onChange={(e) => handleFilterChange('priority', e.target.value)}
-                  className={`w-full appearance-none px-3 sm:px-3.5 py-2 sm:py-2.5 border rounded-lg sm:rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation ${
-                    filters.priority && priorityColors[filters.priority as keyof typeof priorityColors]
-                      ? priorityColors[filters.priority as keyof typeof priorityColors]
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <option value="">All Priorities</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="urgent">Urgent</option>
-                </select>
-                <ChevronDown className="absolute right-2 sm:right-3 top-2 sm:top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
-              </div>
-            </div>
+          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              aria-label="Advanced search"
+              className={`flex items-center gap-2 px-3 py-2 border rounded-lg text-sm font-medium transition-all ${
+                isExpanded
+                  ? 'bg-gray-100 border-gray-300 text-gray-900'
+                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4 text-gray-500" />
+              <span className="hidden sm:inline">Advanced search</span>
+            </button>
 
-            {/* Status Filter */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-gray-700 block">Status</label>
-              <div className="relative">
-                <select
-                  value={filters.status}
-                  onChange={(e) => handleFilterChange('status', e.target.value)}
-                  className={`w-full appearance-none px-3 sm:px-3.5 py-2 sm:py-2.5 border rounded-lg sm:rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation ${
-                    filters.status && statusColors[filters.status as keyof typeof statusColors]
-                      ? statusColors[filters.status as keyof typeof statusColors]
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <option value="">All Statuses</option>
-                  <option value="waiting_assignment">Waiting Assignment</option>
-                  <option value="assigned">Assigned</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="resolved">Resolved</option>
-                  <option value="closed">Closed</option>
-                  <option value="escalated_level_1">Escalated L1</option>
-                  <option value="escalated_level_2">Escalated L2</option>
-                  <option value="reopened">Reopened</option>
-                  <option value="in_queue">In Queue</option>
-                  <option value="need_attention">Need Attention</option>
-                </select>
-                <ChevronDown className="absolute right-2 sm:right-3 top-2 sm:top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Date Filter */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-gray-700 block">Date Created</label>
-              <input
-                type="date"
-                value={filters.date}
-                onChange={(e) => handleFilterChange('date', e.target.value)}
-                className="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 border border-gray-200 rounded-lg sm:rounded-lg text-sm bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 min-h-[40px] touch-manipulation"
-              />
-            </div>
-
-            {/* Reset Button - Positioned at the end */}
-            <div className="space-y-1.5 flex flex-col justify-end">
-              <label className="text-sm font-medium text-transparent block">Actions</label>
+            {hasActiveFilters && (
               <button
+                type="button"
                 onClick={resetFilters}
-                disabled={!hasActiveFilters}
-                className={`flex items-center justify-center space-x-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-lg sm:rounded-lg text-sm font-medium transition-all duration-200 min-h-[40px] touch-manipulation ${
-                  hasActiveFilters
-                    ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
-                    : 'bg-gray-50 text-gray-400 border border-gray-100 cursor-not-allowed'
-                }`}
+                className="flex items-center gap-1 px-2.5 py-2 text-sm font-medium text-gray-500 hover:text-red-600 transition-all"
               >
                 <X className="w-4 h-4" />
-                <span className="hidden sm:inline">Clear All</span>
-                <span className="inline sm:hidden">Clear</span>
+                <span className="hidden sm:inline">Clear</span>
               </button>
-            </div>
-            </div>
-
-            {/* Active Filters Display */}
-            {hasActiveFilters && (
-              <div className="flex flex-wrap gap-1 sm:gap-1.5 pt-2 sm:pt-3 border-t border-gray-100">
-                <span className="text-xs sm:text-sm text-gray-600 mr-1 sm:mr-2 mb-1">Active filters:</span>
-                {filters.priority && (
-                  <span className={`inline-flex items-center space-x-1 px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                    priorityColors[filters.priority as keyof typeof priorityColors]
-                  }`}>
-                    <span className="hidden sm:inline">Priority: {filters.priority}</span>
-                    <span className="inline sm:hidden">{filters.priority}</span>
-                    <button
-                      onClick={() => handleFilterChange('priority', '')}
-                      className="ml-1 hover:bg-black hover:bg-opacity-10 rounded-full p-0.5 touch-manipulation"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-                {filters.status && (
-                  <span className={`inline-flex items-center space-x-1 px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                    statusColors[filters.status as keyof typeof statusColors]
-                  }`}>
-                    <span className="hidden sm:inline">Status: {filters.status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
-                    <span className="inline sm:hidden">{filters.status.replace(/_/g, ' ').split(' ')[0]}</span>
-                    <button
-                      onClick={() => handleFilterChange('status', '')}
-                      className="ml-1 hover:bg-black hover:bg-opacity-10 rounded-full p-0.5 touch-manipulation"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-                {filters.date && (
-                  <span className="inline-flex items-center space-x-1 px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                    <span className="hidden sm:inline">Date: {filters.date}</span>
-                    <span className="inline sm:hidden">{filters.date}</span>
-                    <button
-                      onClick={() => handleFilterChange('date', '')}
-                      className="ml-1 hover:bg-gray-200 rounded-full p-0.5 touch-manipulation"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-                {filters.search && (
-                  <span className="inline-flex items-center space-x-1 px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                    <span className="hidden sm:inline">Search: &quot;{filters.search}&quot;</span>
-                    <span className="inline sm:hidden">&quot;{filters.search.length > 10 ? filters.search.substring(0, 10) + '...' : filters.search}&quot;</span>
-                    <button
-                      onClick={() => handleFilterChange('search', '')}
-                      className="ml-1 hover:bg-blue-100 rounded-full p-0.5 touch-manipulation"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-              </div>
             )}
           </div>
         </div>
+
+        {/* 3. ADVANCED SEARCH DRAWER */}
+        <div 
+          className={`transition-all duration-200 ease-in-out bg-gray-50 border-t border-gray-100 ${
+            isExpanded ? 'max-h-[500px] opacity-100 p-3 sm:p-4' : 'max-h-0 opacity-0 overflow-hidden'
+          }`}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
+            
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-gray-500">Search</label>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search by ID, title, employee.."
+                  value={localSearch}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-gray-300 transition-all"
+                />
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-gray-500">Date Created</label>
+              <input
+                type="date"
+                value={filters.date}
+                onChange={(e) => handleInputChange('date', e.target.value)}
+                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:outline-none focus:border-gray-300 transition-all"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 md:col-span-2">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-gray-500">Sort Metric</label>
+                <select
+                  value={filters.sortBy}
+                  onChange={(e) => handleInputChange('sortBy', e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:outline-none focus:border-gray-300 transition-all cursor-pointer text-gray-700 bg-no-repeat"
+                >
+                  <option value="createdAt">Date Created</option>
+                  <option value="status">Status Order</option>
+                  <option value="priority">Priority Order</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-gray-500">Sort Order</label>
+                <button
+                  type="button"
+                  onClick={toggleSortOrder}
+                  className="w-full flex items-center justify-between px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 hover:bg-gray-50 focus:outline-none transition-all text-left"
+                >
+                  <span className="truncate">
+                    {filters.sortOrder === 'desc' ? 'Newest / Highest' : 'Oldest / Lowest'}
+                  </span>
+                  {filters.sortOrder === 'desc' ? (
+                    <ArrowDown className="w-4 h-4 text-blue-600 shrink-0" />
+                  ) : (
+                    <ArrowUp className="w-4 h-4 text-blue-600 shrink-0" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
       </div>
     </div>
   );

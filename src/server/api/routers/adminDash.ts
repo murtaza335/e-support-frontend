@@ -7,6 +7,8 @@ import { getAllUsersResponseSchema } from "~/types/user/allUsersSchema";
 import { fetchAndValidate } from "../helpers/fetchAndValidate";
 import { userRolesEnum } from "~/types/enums";
 import { addUserResponseSchema } from "~/types/responseTypes/userResponses/addUser";
+import { filterParamsSchema } from "~/types/searchParams";
+import { appendFilterParams } from "~/types/searchParams";
 
 // const validated = await fetchAndValidate(
 //             fetch(`${BASE_URL}/activateComplaint`, {
@@ -261,7 +263,7 @@ export const adminDashRouter = createTRPCRouter({
             page: z.number().int().positive().default(1),
             limit: z.number().int().positive().default(10),
             teamId: z.number().int().positive().optional(),
-        }).optional()
+        }).merge(filterParamsSchema).optional()
     )
     .query(async ({ ctx, input }) => {
         const page = input?.page ?? 1;
@@ -275,6 +277,11 @@ export const adminDashRouter = createTRPCRouter({
             limit: String(limit),
             ...(teamId !== undefined && { teamId: String(teamId) }),
         });
+
+        if (input) {
+          const { page: _, limit: __, teamId: ___, ...filters } = input;
+          appendFilterParams(params, filters);
+        }
 
         const validated = await fetchAndValidate(
             fetch(`${BASE_URL}/getComplainsAdmin?${params.toString()}`, {
