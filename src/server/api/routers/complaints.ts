@@ -623,7 +623,7 @@ export const complaintsRouter = createTRPCRouter({
             summaryApiResponseSchema
         );
 
-        console.log("Validated response for complaints summary:", validated);
+        // console.log("Validated response for complaints summary:", validated);
         return validated;
     }),
 
