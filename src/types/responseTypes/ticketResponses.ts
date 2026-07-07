@@ -45,3 +45,18 @@ export const getComplaintLogsDataSchema = z.object({
 });
 
 export const getComplaintLogsResponseSchema = responseSchema(getComplaintLogsDataSchema);
+
+export const complaintStatusSummarySchema = z.object({
+    waiting_assignmentCount: z.number(),
+    in_queueCount: z.number(),
+    in_progressCount: z.number(),
+    resolvedCount: z.number(),
+    closedCount: z.number(),
+    reopenedCount: z.number(),
+    need_attentionCount: z.number().optional(), // Only present for Managers & Admins
+});
+
+export const summaryApiResponseSchema = responseSchema(
+    z.object({
+        summary: complaintStatusSummarySchema,
+    }));

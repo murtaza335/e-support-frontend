@@ -11,7 +11,7 @@ import { complaintStatusColorMap } from '~/lib/statusColorMap';
 import type { WorkerComplaintStatus } from '~/types/enums';
 import PopupImageViewer from '~/app/_components/PopupImageViewer';
 import { useState } from 'react';
-import EditAssignmentPopup from '~/app/ticket/myTeamPopups';
+import EditAssignmentPopup from '~/app/ticket/editAssignmentPopup';
 import ForwardTeamPopup from '~/app/ticket/forwardComplaintPopup';
 // import type { log } from '~/types/logs/log';
 import { useEffect } from 'react';
