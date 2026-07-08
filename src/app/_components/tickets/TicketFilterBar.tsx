@@ -15,10 +15,11 @@ interface TicketFilters {
 }
 
 interface TicketFilterBarProps {
+  filters: TicketFilters;
   onFiltersChange?: (filters: TicketFilters) => void;
 }
 
-const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
+const TicketFilterBar = ({ filters: parentFilters, onFiltersChange }: TicketFilterBarProps) => {
   const metadata = useUserStore((state) => state.metadata);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -35,6 +36,22 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
   // Local scratchpad state just for the search input to allow smooth, fast typing
   const [localSearch, setLocalSearch] = useState('');
   const [isExpanded, setIsExpanded] = useState(false);
+
+  // Added this effect to sync local state with parent filter configuration
+  useEffect(() => {
+    setFilters({
+      status: parentFilters.status ?? '',
+      priority: parentFilters.priority ?? '',
+      search: parentFilters.search ?? '',
+      date: parentFilters.date ?? '',
+      sortBy: parentFilters.sortBy ?? 'createdAt',
+      sortOrder: parentFilters.sortOrder ?? 'desc',
+    });
+    
+    if (parentFilters.search !== undefined) {
+      setLocalSearch(parentFilters.search);
+    }
+  }, [parentFilters]);
 
   // Check if any filtering metric (excluding the status tabs themselves) is active
   const hasActiveNarrowingFilters = useMemo(() => {
