@@ -24,7 +24,7 @@ export default function ManagerPage() {
   // Updated Initial State to hold advanced backend fields cleanly
   const [filters, setFilters] = useState<FilterState>({
     priority: '',
-    status: '',
+    status: 'waiting_assignment',
     date: '', 
     search: '',
     sortBy: 'createdAt',
@@ -46,7 +46,7 @@ export default function ManagerPage() {
     setPage(1);
     setFilters({ 
       priority: '', 
-      status: '', 
+      status: 'waiting_assignment', 
       date: '', 
       search: '',
       sortBy: 'createdAt',
