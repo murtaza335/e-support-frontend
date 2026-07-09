@@ -368,7 +368,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                 type="email"
                                 value={form.email}
                                 onChange={(v) => patch({ email: v })}
-                                placeholder="jane.smith@company.com"
+                                placeholder=""
                                 error={errors.email}
                             />
                         </div>
@@ -380,7 +380,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                 <Input
                                     value={form.firstName}
                                     onChange={(v) => patch({ firstName: v })}
-                                    placeholder="Jane"
+                                    placeholder="e.g Ali"
                                     error={errors.firstName}
                                 />
                             </div>
@@ -389,7 +389,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                 <Input
                                     value={form.lastName}
                                     onChange={(v) => patch({ lastName: v })}
-                                    placeholder="Smith"
+                                    placeholder="e.g Ahmed"
                                     error={errors.lastName}
                                 />
                             </div>
@@ -401,7 +401,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                             <Input
                                 value={form.phone}
                                 onChange={(v) => patch({ phone: v })}
-                                placeholder="+92 300 1234567"
+                                placeholder="e.g +92 300 1234567"
                                 error={errors.phone}
                             />
                         </div>
@@ -435,7 +435,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                         <Input
                                             value={form.department ?? ""}
                                             onChange={(v) => patch({ department: v })}
-                                            placeholder="HR"
+                                            placeholder="e.g HR"
                                         />
                                     </div>
                                     <div>
@@ -443,7 +443,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                         <Input
                                             value={form.designation ?? ""}
                                             onChange={(v) => patch({ designation: v })}
-                                            placeholder="Lead"
+                                            placeholder="e.g Lead"
                                         />
                                     </div>
                                 </div>
@@ -456,7 +456,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                             <Input
                                 value={form.officeNumber ?? ""}
                                 onChange={(v) => patch({ officeNumber: v })}
-                                placeholder="101A"
+                                placeholder="e.g 101A"
                             />
                         </div>
 
