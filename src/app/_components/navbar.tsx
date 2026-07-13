@@ -5,6 +5,7 @@ import { LogOut, Loader2, ChevronDown, Check, Building2 } from 'lucide-react';
 import NotificationsComponent from './notifications';
 import Image from 'next/image';
 import { useUserStore } from '~/store/user-metadata-store';
+import Link from 'next/link';
 
 // Simple client-side cookie helpers
 const getCookie = (name: string) => {
@@ -24,7 +25,7 @@ const Navbar = () => {
   const metadata = useUserStore((state) => state.metadata);
   const clearMetadata = useUserStore((state) => state.clearMetadata);
   const [loggingOut, setLoggingOut] = useState(false);
-  
+
   // Custom dropdown states
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -51,7 +52,7 @@ const Navbar = () => {
   useEffect(() => {
     if (showTeamSwitcher) {
       const savedTeamId = getCookie('selected_team_id');
-      
+
       // If there's a saved valid cookie, use it; otherwise default to the first team
       const isValidSavedTeam = teams.some(t => String(t.id) === savedTeamId);
       if (savedTeamId && isValidSavedTeam) {
@@ -107,24 +108,24 @@ const Navbar = () => {
 
         {/* Left Section */}
         <div className="flex items-center gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 hover:opacity-80 transition-opacity cursor-pointer">
             <div className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center">
               <Image src="/nust-seeklogo.png" alt="NUST Logo" className="w-6 h-6 sm:w-8 sm:h-8" width={48} height={48} />
             </div>
             <div className="hidden sm:block">
-              <h1 className="text-xl font-bold text-gray-900">NSS</h1>
-              <p className="text-xs text-gray-500">Support System</p>
+              <h1 className="text-xl font-bold text-gray-900">E-Support</h1>
+              {/* <p className="text-xs text-gray-500">Support System</p> */}
             </div>
             <div className="block sm:hidden">
-              <h1 className="text-lg font-bold text-gray-900">NSS</h1>
+              <h1 className="text-lg font-bold text-gray-900">E-Support</h1>
             </div>
-          </div>
+          </Link>
         </div>
 
         {/* Right Section */}
         {metadata && (
           <div className="flex items-center gap-3 sm:gap-4">
-            
+
             {/* Team Switcher UI */}
             {showTeamSwitcher && currentTeam && (
               <div className="relative" ref={dropdownRef}>
@@ -154,11 +155,10 @@ const Navbar = () => {
                             key={team.id}
                             type="button"
                             onClick={() => handleTeamSelect(String(team.id))}
-                            className={`w-full flex items-center justify-between px-2.5 py-2 text-left rounded-md text-xs sm:text-sm font-medium transition-colors ${
-                              isSelected 
-                                ? 'bg-blue-50 text-blue-700' 
+                            className={`w-full flex items-center justify-between px-2.5 py-2 text-left rounded-md text-xs sm:text-sm font-medium transition-colors ${isSelected
+                                ? 'bg-blue-50 text-blue-700'
                                 : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                            }`}
+                              }`}
                           >
                             <span className="truncate pr-4">{team.name}</span>
                             {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
@@ -172,7 +172,7 @@ const Navbar = () => {
             )}
 
             <NotificationsComponent />
-            
+
             {/* Elegant Partition Divider */}
             <div className="w-px h-5 bg-gray-200 hidden sm:block" />
 
