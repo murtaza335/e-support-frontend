@@ -33,7 +33,7 @@ export default function MarkCompleteTicketPopup({ open, setOpen, ticketId }: Clo
   // API call to resolve the ticket
   const resolveTicket = api.complaints.resolveComplaint.useMutation({
     onSuccess: async () => {
-      addToast('Ticket Resolved successfully!');
+      // addToast('Ticket Resolved successfully!');
       setOpen(false);
       await utils.complaints.getComplainInfo.invalidate({ id: ticketId }); // Invalidate cache to refresh data
       await utils.complaints.getComplaintLogs.invalidate({ complaintId: ticketId }); // Invalidate logs cache
