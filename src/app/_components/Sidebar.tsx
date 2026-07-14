@@ -99,7 +99,7 @@ const Sidebar = () => {
       color: 'purple',
       size: 20,
       onClick: () => {
-        router.push('/dashboard/admin/Teams Management');
+        router.push('/dashboard/admin/teams-management');
         setIsExpanded(false);
         setClickedItem('Team Management');
       },
