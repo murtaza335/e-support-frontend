@@ -172,21 +172,10 @@ export const complaintsRouter = createTRPCRouter({
     assignComplainToWorkers: publicProcedure.input(z.object({
         complaintId: z.number(),
         workerId: z.array(z.number()),
+        instruction: z.string().optional(), // Added optional instruction field
     })).mutation(async ({ ctx, input }) => {
         const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
-        // const res = await fetch(`${BASE_URL}/assignWorker`, {
-        //     method: "PUT",
-        //     headers: {
-        //         'Content-Type': 'application/json',
-        //         Authorization: `Bearer ${ctx.token}`,
-        //     },
-        //     body: JSON.stringify(input),
-        // });
-        // const json = await res.json() as unknown;
-        // console.log("raw response of assign complain to worker", json);
-        // const validated = responseWithoutDataSchema.parse(json);
-        // console.log("validated response of assign complain to worker", validated);
-
+        
         const validated = await fetchAndValidate(
             fetch(`${BASE_URL}/assignWorker`, {
                 method: "PUT",
@@ -332,21 +321,9 @@ export const complaintsRouter = createTRPCRouter({
     addWorkerToAssignment: publicProcedure.input(z.object({
         complaintId: z.number(),
         workerId: z.array(z.number()),
+        instruction: z.string().optional(), // Added optional instruction field
     })).mutation(async ({ ctx, input }) => {
         const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
-        // const res = await fetch(`${BASE_URL}/addWorker`, {
-        //     method: "PUT",
-        //     headers: {
-        //         'Content-Type': 'application/json',
-        //         Authorization: `Bearer ${ctx.token}`,
-        //     },
-        //     body: JSON.stringify(input),
-        // });
-        // const json = await res.json() as unknown;
-        // console.log("raw response of add worker to assignment", json);
-        // const validated = responseWithoutDataSchema.parse(json);
-        // console.log("validated response of add worker to assignment", validated);
-
         const validated = await fetchAndValidate(
             fetch(`${BASE_URL}/addWorker`, {
                 method: "PUT",
