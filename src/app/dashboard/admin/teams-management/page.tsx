@@ -418,11 +418,12 @@ const TeamManagementDashboard: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between md:justify-end gap-2.5 pt-3 md:pt-0 border-t md:border-none border-slate-100 flex-shrink-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-[#5e6c84] uppercase tracking-wider">
+                    <div className="flex items-center gap-2 text-[12px] font-medium text-slate-500">
+                      <span>
                         {memberCount} {memberCount === 1 ? 'member' : 'members'}
                       </span>
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded border border-purple-100 bg-purple-50 text-purple-700 uppercase tracking-wider">
+                      <span className="text-slate-300" aria-hidden="true">•</span>
+                      <span className="text-purple-600">
                         {teamManagers.length} {teamManagers.length === 1 ? 'manager' : 'managers'}
                       </span>
                     </div>
@@ -547,7 +548,7 @@ const TeamManagementDashboard: React.FC = () => {
                     <div>
                       <div className="text-[11px] font-bold uppercase tracking-wider text-[#5e6c84] flex items-center gap-1.5 mb-3">
                         <Users className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Members ({memberCount})</span>
+                        <span>Workers ({memberCount})</span>
                       </div>
 
                       {memberCount > 0 ? (
