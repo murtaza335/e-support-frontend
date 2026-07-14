@@ -76,7 +76,7 @@ const TicketsOnDash = ({
     return (
         <div className="flex flex-col items-center h-full mx-10 pt-6">
             {/* Control bar directly pushes adjustments back up to the parent query */}
-            <TicketCategoryTabs onFiltersChange={onFiltersChange} />
+            <TicketCategoryTabs onFiltersChange={onFiltersChange} filters={filters} />
 
             {isLoading && (
                 <div className="w-full max-w-6xl p-4">

@@ -63,8 +63,7 @@ const UsersPage = () => {
   const isAdmin = useUserStore((state) => state.isAdmin());
   const user = metadata?.user;
 
-  console.log("user metadata in all users page: ", metadata);
-  console.log("isLoaded: ", isLoaded, "isAdmin: ", isAdmin, "user role: ", user?.role);
+
 
   const router = useRouter();
   // Fetch users from API
@@ -84,6 +83,7 @@ const UsersPage = () => {
   const [sortBy, setSortBy] = useState('name');
   const [showFilters, setShowFilters] = useState(false);
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
+  const [isWorkerRoleSelected, setIsWorkerRoleSelected] = useState(false);
 
   const roleColors: Record<string, string> = {
     employee: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -459,14 +459,16 @@ const UsersPage = () => {
               <div className="flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-4 py-2">
                 <select
                   value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedRole(e.target.value);
+                    setIsWorkerRoleSelected(e.target.value === 'worker');
+                  }}
                   className="px-3 py-2 sm:px-4 sm:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base touch-manipulation bg-white"
                 >
                   <option value="all">All Roles</option>
                   <option value="employee">Employees</option>
                   <option value="worker">Workers</option>
                   <option value="manager">Managers</option>
-                  <option value="admin">Admins</option>
                 </select>
                 <select
                   value={sortBy}
@@ -474,8 +476,7 @@ const UsersPage = () => {
                   className="px-3 py-2 sm:px-4 sm:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base touch-manipulation bg-white"
                 >
                   <option value="name">Sort by Name</option>
-                  <option value="points">Sort by Points</option>
-                  <option value="role">Sort by Role</option>
+                  {isWorkerRoleSelected && <option value="points">Sort by Points</option>}
                   <option value="joinDate">Sort by Join Date</option>
                 </select>
               </div>

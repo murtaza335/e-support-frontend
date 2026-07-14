@@ -14,7 +14,18 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import TicketFilterBar from "~/app/_components/tickets/TicketFilterBar";
+
 // ── Types ────────────────────────────────────────────────────────────────────
+
+interface TicketFilters {
+  search?: string;
+  status?: string;
+  priority?: string;
+  date?: string;
+  sortBy?: 'createdAt' | 'status' | 'priority';
+  sortOrder?: 'asc' | 'desc';
+}
 
 interface AssignedWorker {
   workerId: number | null;
@@ -166,19 +177,26 @@ export default function ViewTicketsAdmin() {
   const [page, setPage] = useState(1);
   const limit = 30;
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("all");
-  const [selectedPriority, setSelectedPriority] = useState("all");
+  // Replaces old searchTerm/selectedStatus/selectedPriority local state.
+  // Now these live in a single object that mirrors what the API + TicketFilterBar expect.
+  const [filters, setFilters] = useState<TicketFilters>({
+    sortBy: 'createdAt',
+    sortOrder: 'desc',
+  });
 
   const query = api.adminDash.getAllComplaintsAdmin.useQuery(
-    { page, limit },
+    { page, limit, ...filters },
     {
       placeholderData: keepPreviousData,
       enabled: isLoaded && !!metadata && isAdmin,
     }
   );
 
-
+  // Whenever filters change, jump back to page 1 so pagination stays consistent
+  const handleFiltersChange = (nextFilters: TicketFilters) => {
+    setFilters(nextFilters);
+    setPage(1);
+  };
 
   useEffect(() => {
     if (isLoaded && !metadata) router.push("/signin");
@@ -226,25 +244,8 @@ export default function ViewTicketsAdmin() {
     return range;
   }, [pagination, page, totalPages]);
 
-
-  const filteredRows = useMemo(() => {
-    return complaints.filter((row) => {
-      const matchesStatus =
-        selectedStatus === "all" ||
-        row.status.toLowerCase() === selectedStatus;
-      const matchesPriority =
-        selectedPriority === "all" ||
-        row.priority.toLowerCase() === selectedPriority;
-      const q = searchTerm.toLowerCase();
-      const matchesSearch =
-        !q ||
-        row.title.toLowerCase().includes(q) ||
-        row.employeeName.toLowerCase().includes(q) ||
-        row.employeeId.toLowerCase().includes(q) ||
-        (row.categoryName ?? "").toLowerCase().includes(q);
-      return matchesStatus && matchesPriority && matchesSearch;
-    });
-  }, [complaints, selectedStatus, selectedPriority, searchTerm]);
+  // No more client-side filteredRows — the backend now does status/priority/search/date/sort.
+  // We render `complaints` directly as returned from the query.
 
   if (!isLoaded) {
     return (
@@ -261,14 +262,6 @@ export default function ViewTicketsAdmin() {
   if (query.isError) {
     return (
       <div className="min-h-screen bg-gray-50">
-        {/* <div className="border-b border-gray-200 bg-white">
-          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
-            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">All Tickets</h1>
-            <p className="mt-1 text-sm text-gray-600 sm:mt-2 sm:text-base">
-              Manage and view all support tickets
-            </p>
-          </div>
-        </div> */}
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="py-8 text-center sm:py-12">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 sm:h-20 sm:w-20">
@@ -294,28 +287,19 @@ export default function ViewTicketsAdmin() {
 
   const isInitialLoad = query.isLoading && complaints.length === 0;
 
-
-
+  const hasActiveFilters =
+    !!filters.search || !!filters.status || !!filters.priority || !!filters.date;
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* ── Page Header ── */}
-      <div className="border-b border-gray-200 bg-white">
-        {/* <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
-          <div className="flex flex-col space-y-3 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">All Tickets</h1>
-              <p className="mt-1 text-sm text-gray-600 sm:mt-2 sm:text-base">
-                Manage and view all support tickets
-              </p>
-            </div>
-          </div>
-        </div> */}
-      </div>
+      <div className="border-b border-gray-200 bg-white" />
+
+      {/* ── Filter Bar ── */}
+      <TicketFilterBar filters={filters} onFiltersChange={handleFiltersChange} />
 
       <div className="mx-auto max-w-auto px-4 py-4 sm:px-6 lg:px-8 sm:py-6">
         {/* ── Table ── */}
-        {/* Changed: Removed overflow-hidden, rounded-lg, and sm:rounded-xl. Added w-full */}
         <div className="w-full border border-gray-200 bg-white">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px]">
@@ -327,10 +311,6 @@ export default function ViewTicketsAdmin() {
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 sm:px-6 sm:py-4">
                     Reporter
                   </th>
-                  {/* added the col for locaiton from where the ticket was reported */}
-                  {/* <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 sm:px-6 sm:py-4">
-                    Location
-                  </th> */}
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 sm:px-6 sm:py-4">
                     Category
                   </th>
@@ -354,7 +334,7 @@ export default function ViewTicketsAdmin() {
                   ? Array.from({ length: 10 }, (_, i) => (
                     <TableRowSkeleton key={i} index={i} />
                   ))
-                  : filteredRows.map((row) => (
+                  : complaints.map((row) => (
                     <tr
                       key={`${row.id}-${row.categoryName}`}
                       onClick={() => router.push(`/ticket/${row.id}`)}
@@ -385,13 +365,6 @@ export default function ViewTicketsAdmin() {
                           </div>
                         </div>
                       </td>
-
-                      {/* Location */}
-                      {/* <td className="px-4 py-3.5 sm:px-6 sm:py-4">
-                        <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-medium text-gray-600">
-                          {row.device ?? "N/A"}
-                        </span>
-                      </td> */}
 
                       {/* Category */}
                       <td className="px-4 py-3.5 sm:px-6 sm:py-4">
@@ -429,7 +402,6 @@ export default function ViewTicketsAdmin() {
           {pagination && totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-4 sm:px-6">
               <div className="flex flex-1 justify-between sm:hidden">
-                {/* Changed: Removed rounded-md */}
                 <button
                   onClick={() => setPage((p) => Math.max(p - 1, 1))}
                   disabled={page === 1}
@@ -437,7 +409,6 @@ export default function ViewTicketsAdmin() {
                 >
                   Previous
                 </button>
-                {/* Changed: Removed rounded-md */}
                 <button
                   onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
                   disabled={!pagination.hasMore}
@@ -454,9 +425,7 @@ export default function ViewTicketsAdmin() {
                   </p>
                 </div>
                 <div>
-                  {/* Changed: Removed rounded-md */}
                   <nav className="isolate inline-flex -space-x-px shadow-sm" aria-label="Pagination">
-                    {/* Changed: Removed rounded-l-md */}
                     <button
                       onClick={() => setPage((p) => Math.max(p - 1, 1))}
                       disabled={page === 1}
@@ -492,7 +461,6 @@ export default function ViewTicketsAdmin() {
                       );
                     })}
 
-                    {/* Changed: Removed rounded-r-md */}
                     <button
                       onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
                       disabled={!pagination.hasMore}
@@ -509,7 +477,7 @@ export default function ViewTicketsAdmin() {
         </div>
 
         {/* ── Empty state ── */}
-        {filteredRows.length === 0 && !isInitialLoad && (
+        {complaints.length === 0 && !isInitialLoad && (
           <div className="py-8 text-center sm:py-12">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 sm:h-20 sm:w-20">
               <Ticket className="h-8 w-8 text-gray-400 sm:h-10 sm:w-10" />
@@ -518,17 +486,13 @@ export default function ViewTicketsAdmin() {
               No tickets found
             </h3>
             <p className="mx-auto max-w-md text-sm text-gray-500 sm:text-base">
-              {searchTerm || selectedStatus !== "all" || selectedPriority !== "all"
+              {hasActiveFilters
                 ? "Try adjusting your search or filter criteria."
                 : "No tickets are available at the moment."}
             </p>
-            {(searchTerm || selectedStatus !== "all" || selectedPriority !== "all") && (
+            {hasActiveFilters && (
               <button
-                onClick={() => {
-                  setSearchTerm("");
-                  setSelectedStatus("all");
-                  setSelectedPriority("all");
-                }}
+                onClick={() => handleFiltersChange({ sortBy: 'createdAt', sortOrder: 'desc' })}
                 className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white transition-colors hover:bg-blue-700"
               >
                 Clear Filters

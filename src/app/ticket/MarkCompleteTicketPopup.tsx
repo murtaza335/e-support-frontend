@@ -25,17 +25,22 @@ export default function MarkCompleteTicketPopup({ open, setOpen, ticketId }: Clo
   const [uploadProgress, setUploadProgress] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // 1. Read the team ID from cookies dynamically
+  const teamId = typeof document !== 'undefined' 
+    ? document.cookie.split('; ').find(row => row.startsWith('selected_team_id='))?.split('=')[1] 
+    : null;
+
   // API call to resolve the ticket
   const resolveTicket = api.complaints.resolveComplaint.useMutation({
     onSuccess: async () => {
-      addToast('Ticket Resolved successfully!');
+      // addToast('Ticket Resolved successfully!');
       setOpen(false);
       await utils.complaints.getComplainInfo.invalidate({ id: ticketId }); // Invalidate cache to refresh data
       await utils.complaints.getComplaintLogs.invalidate({ complaintId: ticketId }); // Invalidate logs cache
+      await utils.complaints.getComplaintsSummary.invalidate({ teamId }); // Invalidate summary cache
 
     },
     onError: (error) => {
-      console.error('Error resolving ticket:', error);
       addToast('Failed to Resolve ticket. Please try again.');
       setIsSubmitting(false);
       setUploadProgress('');
@@ -178,8 +183,6 @@ export default function MarkCompleteTicketPopup({ open, setOpen, ticketId }: Clo
       });
 
     } catch (error: unknown) {
-      console.error('Error closing ticket:', error);
-      addToast('Error closing ticket. Please try again.');
       setIsSubmitting(false);
       setUploadProgress('');
     }

@@ -24,7 +24,7 @@ export default function WorkerPage() {
   // Updated Initial State to hold advanced backend fields cleanly
   const [filters, setFilters] = useState<FilterState>({
     priority: '',
-    status: '',
+    status: 'in_queue',
     date: '', 
     search: '',
     sortBy: 'createdAt',
@@ -46,7 +46,7 @@ export default function WorkerPage() {
     setPage(1);
     setFilters({ 
       priority: '', 
-      status: '', 
+      status: 'in_queue', 
       date: '', 
       search: '',
       sortBy: 'createdAt',

@@ -15,10 +15,11 @@ interface TicketFilters {
 }
 
 interface TicketFilterBarProps {
+  filters: TicketFilters;
   onFiltersChange?: (filters: TicketFilters) => void;
 }
 
-const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
+const TicketFilterBar = ({ filters: parentFilters, onFiltersChange }: TicketFilterBarProps) => {
   const metadata = useUserStore((state) => state.metadata);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -35,6 +36,22 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
   // Local scratchpad state just for the search input to allow smooth, fast typing
   const [localSearch, setLocalSearch] = useState('');
   const [isExpanded, setIsExpanded] = useState(false);
+
+  // Added this effect to sync local state with parent filter configuration
+  useEffect(() => {
+    setFilters({
+      status: parentFilters.status ?? '',
+      priority: parentFilters.priority ?? '',
+      search: parentFilters.search ?? '',
+      date: parentFilters.date ?? '',
+      sortBy: parentFilters.sortBy ?? 'createdAt',
+      sortOrder: parentFilters.sortOrder ?? 'desc',
+    });
+    
+    if (parentFilters.search !== undefined) {
+      setLocalSearch(parentFilters.search);
+    }
+  }, [parentFilters]);
 
   // Check if any filtering metric (excluding the status tabs themselves) is active
   const hasActiveNarrowingFilters = useMemo(() => {
@@ -153,22 +170,38 @@ const TicketFilterBar = ({ onFiltersChange }: TicketFilterBarProps) => {
   }, [summaryMetrics]);
 
   const statusTabs = useMemo(() => {
-    const rawTabs = [
-      { key: '', label: 'All', shortLabel: 'All', count: totalCount },
-      { key: 'waiting_assignment', label: 'Waiting Assignment', shortLabel: 'Waiting', count: summaryMetrics?.waiting_assignmentCount },
-      { key: 'in_queue', label: 'In Queue', shortLabel: 'Queue', count: summaryMetrics?.in_queueCount },
-      { key: 'in_progress', label: 'In Progress', shortLabel: 'Progress', count: summaryMetrics?.in_progressCount },
-      { key: 'need_attention', label: 'Need Attention', shortLabel: 'Attention', count: summaryMetrics?.need_attentionCount },
-      { key: 'resolved', label: 'Resolved', shortLabel: 'Resolved', count: summaryMetrics?.resolvedCount },
-    ];
+  const role = metadata?.user?.role;
 
-    return rawTabs.filter((tab) => {
-      if (tab.key === 'need_attention' && metadata?.user?.role !== 'manager' && metadata?.user?.role !== 'admin') {
-        return false;
-      }
-      return true;
-    });
-  }, [metadata?.user?.role, summaryMetrics, totalCount]);
+  const rawTabs = [
+    { key: '', label: 'All', shortLabel: 'All', count: totalCount },
+    { key: 'waiting_assignment', label: 'Waiting Assignment', shortLabel: 'Waiting', count: summaryMetrics?.waiting_assignmentCount },
+    { key: 'reopened', label: 'Reopened', shortLabel: 'Reopened', count: summaryMetrics?.reopenedCount }, // Added reopened
+    { key: 'in_queue', label: 'In Queue', shortLabel: 'Queue', count: summaryMetrics?.in_queueCount },
+    { key: 'in_progress', label: 'In Progress', shortLabel: 'Progress', count: summaryMetrics?.in_progressCount },
+    { key: 'need_attention', label: 'Need Attention', shortLabel: 'Attention', count: summaryMetrics?.need_attentionCount },
+    { key: 'resolved', label: 'Resolved', shortLabel: 'Resolved', count: summaryMetrics?.resolvedCount },
+    {key: 'closed', label: 'Closed', shortLabel: 'Closed', count: summaryMetrics?.closedCount },
+  ];
+
+  return rawTabs.filter((tab) => {
+    // 1. Hide 'waiting_assignment' if the user is a worker
+    if (tab.key === 'waiting_assignment' && role === 'worker') {
+      return false;
+    }
+
+    // 2. Only show 'reopened' if the user is a manager or employee or admin
+    if (tab.key === 'reopened' && role !== 'manager' && role !== 'employee' && role !== 'admin') {
+      return false;
+    }
+
+    // 3. Only show 'need_attention' for managers and admins
+    if (tab.key === 'need_attention' && role !== 'manager' && role !== 'admin') {
+      return false;
+    }
+
+    return true;
+  });
+}, [metadata?.user?.role, summaryMetrics, totalCount]);
 
   const priorityOptions = [
     { key: '', label: 'All' },
