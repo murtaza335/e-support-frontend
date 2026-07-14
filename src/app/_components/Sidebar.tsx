@@ -94,14 +94,14 @@ const Sidebar = () => {
       roles: ['manager', 'worker']
     },
     {
-      name: 'Organization Hierarchy',
+      name: 'Team Management',
       icon: Building2,
       color: 'purple',
       size: 20,
       onClick: () => {
-        router.push('/dashboard/admin/organizationHierarchy');
+        router.push('/dashboard/admin/Teams Management');
         setIsExpanded(false);
-        setClickedItem('Organization Hierarchy');
+        setClickedItem('Team Management');
       },
       roles: ['admin'],
     },
