@@ -20,6 +20,7 @@ export const ticketDetailsSchema = ticketSchema.extend({
       workerName: z.string(),
       workerPic: z.string(),
       workerStatus: workerComplaintStatusEnum.optional(),
+      instruction: z.string().optional().nullable(), // added this field
     })),
     currentWorkerStatus: workerComplaintStatusEnum.optional().nullable(),
   }).optional(),
@@ -29,6 +30,17 @@ export const ticketDetailsSchema = ticketSchema.extend({
         workerId: z.number(),
         resolvedSummary: z.string().nullable(),
         workerName: z.string(),
+    })),
+    
+    comments: z.array(z.object({
+        id: z.number(),
+        userId: z.string(),
+        userName: z.string(),
+        userPic: z.string(),
+        content: z.string(),
+        isDeleted: z.boolean(),
+        createdAt: z.string(),
+        updatedAt: z.string(),
     })),
 
 });
