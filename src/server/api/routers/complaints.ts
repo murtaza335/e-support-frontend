@@ -172,21 +172,10 @@ export const complaintsRouter = createTRPCRouter({
     assignComplainToWorkers: publicProcedure.input(z.object({
         complaintId: z.number(),
         workerId: z.array(z.number()),
+        instruction: z.string().optional(), // Added optional instruction field
     })).mutation(async ({ ctx, input }) => {
         const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
-        // const res = await fetch(`${BASE_URL}/assignWorker`, {
-        //     method: "PUT",
-        //     headers: {
-        //         'Content-Type': 'application/json',
-        //         Authorization: `Bearer ${ctx.token}`,
-        //     },
-        //     body: JSON.stringify(input),
-        // });
-        // const json = await res.json() as unknown;
-        // console.log("raw response of assign complain to worker", json);
-        // const validated = responseWithoutDataSchema.parse(json);
-        // console.log("validated response of assign complain to worker", validated);
-
+        
         const validated = await fetchAndValidate(
             fetch(`${BASE_URL}/assignWorker`, {
                 method: "PUT",
@@ -332,21 +321,9 @@ export const complaintsRouter = createTRPCRouter({
     addWorkerToAssignment: publicProcedure.input(z.object({
         complaintId: z.number(),
         workerId: z.array(z.number()),
+        instruction: z.string().optional(), // Added optional instruction field
     })).mutation(async ({ ctx, input }) => {
         const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
-        // const res = await fetch(`${BASE_URL}/addWorker`, {
-        //     method: "PUT",
-        //     headers: {
-        //         'Content-Type': 'application/json',
-        //         Authorization: `Bearer ${ctx.token}`,
-        //     },
-        //     body: JSON.stringify(input),
-        // });
-        // const json = await res.json() as unknown;
-        // console.log("raw response of add worker to assignment", json);
-        // const validated = responseWithoutDataSchema.parse(json);
-        // console.log("validated response of add worker to assignment", validated);
-
         const validated = await fetchAndValidate(
             fetch(`${BASE_URL}/addWorker`, {
                 method: "PUT",
@@ -536,20 +513,9 @@ export const complaintsRouter = createTRPCRouter({
         currentWorkerId: z.number(),
         newWorkerId: z.number(),
         reason: z.string(),
+        instruction: z.string().optional(), // Added optional instruction field
     })).mutation(async ({ ctx, input }) => {
         const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
-        // const res = await fetch(`${BASE_URL}/changeWorker`, {
-        //     method: "PUT",
-        //     headers: {
-        //         'Content-Type': 'application/json',
-        //         Authorization: `Bearer ${ctx.token}`,
-        //     },
-        //     body: JSON.stringify(input),
-        // });
-        // const json = await res.json() as unknown;
-        // console.log("raw response of replace assignment", json);
-        // const validated = responseWithoutDataSchema.parse(json);
-        // console.log("validated response of replace assignment", validated);
 
         const validated = await fetchAndValidate(
             fetch(`${BASE_URL}/changeWorker`, {
@@ -566,17 +532,6 @@ export const complaintsRouter = createTRPCRouter({
         return validated;
     }),
 
-    // ediiting complaint 
-    //     Edit Complaint Details
-    // Route: PUT / api / complain / editComplaintDetails /: id
-    // Auth: requireAuth, requireManager
-    // Request Params: id(Complaint ID)
-    // Request Body: (All fields are optional; only provided fields are updated)
-    // JSON
-    // {
-    //     "submissionPreference": "string",
-    //         "priority": "string"
-    // }
 
     editingComplaintDetails: publicProcedure.input(z.object({
         complaintId: z.string(),
@@ -626,5 +581,84 @@ export const complaintsRouter = createTRPCRouter({
         // console.log("Validated response for complaints summary:", validated);
         return validated;
     }),
+
+    // comments section for a complaint
+    addComment: publicProcedure
+        .input(
+            z.object({
+                complaintId: z.number(),
+                content: z.string(),
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/addComment`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify({
+                        complaintId: input.complaintId,
+                        content: input.content,
+                    }),
+                }),
+                responseWithoutDataSchema
+            );
+
+            return validated;
+        }),
+
+    editComment: publicProcedure
+        .input(
+            z.object({
+                commentId: z.number(),
+                content: z.string(),
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/editComment`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify({
+                        commentId: input.commentId,
+                        content: input.content,
+                    }),
+                }),
+                responseWithoutDataSchema
+            );
+
+            return validated;
+        }),
+
+    deleteComment: publicProcedure
+        .input(
+            z.object({
+                id: z.number(), // Kept as number based on your API description, change to z.string() if your router handles params as strings
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/deleteComment/${input.id}`, {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                }),
+                responseWithoutDataSchema
+            );
+
+            return validated;
+        }),
 
     });

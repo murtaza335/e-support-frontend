@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { complaintStatusLabelMap } from '~/lib/complaintStatusLabelMap';
 import { priorityColorMap } from '~/lib/PriorityColorMap';
 import { complaintStatusColorMap } from '~/lib/statusColorMap';
-// import { useUser } from '@clerk/nextjs';
 import { api } from '~/trpc/react';
 import { useToast } from '../ToastProvider';
 import { useUserStore } from '~/store/user-metadata-store';

@@ -2,7 +2,6 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import axios from 'axios'; // 👈 Added for firing the backend web logout
 import { useUserStore } from '~/store/user-metadata-store';
 import { api } from '~/trpc/react'; // 👈 for invalidation
 import { useToast } from './ToastProvider';
@@ -32,7 +31,6 @@ export const useSocket = () => useContext(SocketContext);
 
 export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const { addToast } = useToast();
-  // const { user, isSignedIn } = useUser();
   const metadata = useUserStore((state) => state.metadata);
   const clearMetadata = useUserStore((state) => state.clearMetadata);
   const user = metadata?.user;
@@ -224,6 +222,13 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
           }
           break;
 
+          case 'NEW_COMMENT':
+            addToast(notif.message, 'info', 'New Comment Added');
+            if (complaintId) {
+              await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
+              await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
+            }
+            break;
 
         default:
       }
