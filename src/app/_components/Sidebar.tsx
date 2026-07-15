@@ -3,7 +3,6 @@
 import { Home, Users, Ticket, UserCircle, Plus, Menu, X, TrendingUp, Building2, BarChart2 } from 'lucide-react';
 import '~/styles/globals.css';
 import { useRouter, usePathname } from 'next/navigation'; // 1. Import usePathname
-import { useUser } from '@clerk/nextjs';
 import { useState } from 'react';
 import { useUserStore } from '~/store/user-metadata-store';
 import type { UserRoles } from '~/types/enums';
