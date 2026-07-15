@@ -31,6 +31,14 @@ import { complaintStatusLabelMap } from '~/lib/complaintStatusLabelMap';
 import { useConfirm } from '~/context/ConfirmContext';
 import WorkerDirectiveBanner from '../workerDirectives';
 import CommentsSection from '../commentSection';
+
+interface WorkerDirectiveInput {
+  workerId: number;
+  workerUserId?: string | null;
+  workerName?: string | null;
+  instruction?: string | null;
+}
+
 // loader structure
 const TicketDetailSkeleton = () => {
   return (
@@ -508,7 +516,7 @@ export default function TicketDetailPage() {
   };
 
   const handleDeleteComment = async (id: number): Promise<void> => {
-      await deleteCommentMutation.mutate({ id });
+    deleteCommentMutation.mutate({ id });
   };
   return (
     <div className="min-h-screen bg-gray-50 overflow-x-hidden">
@@ -799,13 +807,12 @@ export default function TicketDetailPage() {
         </div>
 
         {/* WORKER DIRECTIVE BANNER INTEGRATION POINT */}
-        {/* Placed immediately beneath header stats to catch the worker's eye before details load */}
-        {user.role === 'worker' &&
-          (<div className="mb-4 sm:mb-6">
+        {user.role === 'worker' && (
+          <div className="mb-4 sm:mb-6">
             <WorkerDirectiveBanner
               assignedWorkers={
                 workers && workers.length > 0
-                  ? workers.map((worker: any) => ({
+                  ? workers.map((worker: WorkerDirectiveInput) => ({
                     workerId: worker.workerId,
                     workerUserId: worker.workerUserId ?? '',
                     workerName: worker.workerName ?? 'Unknown',
@@ -814,8 +821,8 @@ export default function TicketDetailPage() {
                   : undefined
               }
             />
-          </div>)}
-
+          </div>
+        )}
         {/* Responsive Grid Layout */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
           {/* Main Content - Full width on mobile, 2/3 on desktop */}
@@ -1012,7 +1019,7 @@ export default function TicketDetailPage() {
                   <label className="text-xs sm:text-sm font-medium text-gray-500">Location</label>
                   <p className="text-sm sm:text-base text-gray-900 font-medium flex items-center gap-1.5 min-w-0">
                     <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
-                    <span className="truncate">{complaint?.location || 'Not specified'}</span>
+                    <span className="truncate">{complaint?.location ?? 'Not specified'}</span>
                   </p>
                 </div>
               </div>
