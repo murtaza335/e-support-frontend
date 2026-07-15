@@ -2,7 +2,6 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import axios from 'axios'; // 👈 Added for firing the backend web logout
 import { useUserStore } from '~/store/user-metadata-store';
 import { api } from '~/trpc/react'; // 👈 for invalidation
 import { useToast } from './ToastProvider';
