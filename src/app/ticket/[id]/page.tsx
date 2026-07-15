@@ -30,6 +30,7 @@ import { preferenceMap } from '~/app/_components/tickets/preferenceMap';
 import { complaintStatusLabelMap } from '~/lib/complaintStatusLabelMap';
 import { useConfirm } from '~/context/ConfirmContext';
 import WorkerDirectiveBanner from '../workerDirectives';
+import CommentsSection from '../commentSection';
 // loader structure
 const TicketDetailSkeleton = () => {
   return (
@@ -330,6 +331,34 @@ export default function TicketDetailPage() {
   });
 
 
+  const addCommentMutation = api.complaints.addComment.useMutation({
+    onSuccess: async () => {
+      await utils.complaints.getComplainInfo.invalidate({ id: String(ticketId) });
+    },
+    onError: (error) => {
+      addToast('Failed to add comment. Please try again.', 'error');
+    }
+  });
+
+  const editCommentMutation = api.complaints.editComment.useMutation({
+    onSuccess: async () => {
+      await utils.complaints.getComplainInfo.invalidate({ id: String(ticketId) });
+    },
+    onError: (error) => {
+      addToast('Failed to update comment. Please try again.', 'error');
+    }
+  });
+
+  const deleteCommentMutation = api.complaints.deleteComment.useMutation({
+    onSuccess: async () => {
+      await utils.complaints.getComplainInfo.invalidate({ id: String(ticketId) });
+    },
+    onError: (error) => {
+      addToast('Failed to delete comment. Please try again.', 'error');
+    }
+  });
+
+
 
   // useeffect to redirect if not signed in: will run once the clerk is loaded completely
   useEffect(() => {
@@ -460,6 +489,26 @@ export default function TicketDetailPage() {
   const handleImageClick = (url: string, detail?: string) => {
     setSelectedImage(url);
     setSelectedImageDetail(detail ?? '');
+  };
+
+
+  // comments handlers
+  const handleAddComment = async (content: string): Promise<void> => {
+    await addCommentMutation.mutateAsync({
+      complaintId: Number(ticketId),
+      content,
+    });
+  };
+
+  const handleEditComment = async (commentId: number, content: string): Promise<void> => {
+    await editCommentMutation.mutateAsync({
+      commentId,
+      content,
+    });
+  };
+
+  const handleDeleteComment = async (id: number): Promise<void> => {
+      await deleteCommentMutation.mutate({ id });
   };
   return (
     <div className="min-h-screen bg-gray-50 overflow-x-hidden">
@@ -867,6 +916,16 @@ export default function TicketDetailPage() {
               employeeAttachments={employeeAttachments}
               workerAttachments={workerAttachments}
               onImageClick={handleImageClick}
+            />
+
+            {/* Separate Standalone Comment Component */}
+            <CommentsSection
+              comments={complaint?.comments}
+              complaintStatus={complaint?.status}
+              currentUser={user}
+              onAddComment={handleAddComment}
+              onEditComment={handleEditComment}
+              onDeleteComment={handleDeleteComment}
             />
 
           </div>

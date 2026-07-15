@@ -582,4 +582,83 @@ export const complaintsRouter = createTRPCRouter({
         return validated;
     }),
 
+    // comments section for a complaint
+    addComment: publicProcedure
+        .input(
+            z.object({
+                complaintId: z.number(),
+                content: z.string(),
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/addComment`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify({
+                        complaintId: input.complaintId,
+                        content: input.content,
+                    }),
+                }),
+                responseWithoutDataSchema
+            );
+
+            return validated;
+        }),
+
+    editComment: publicProcedure
+        .input(
+            z.object({
+                commentId: z.number(),
+                content: z.string(),
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/editComment`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                    body: JSON.stringify({
+                        commentId: input.commentId,
+                        content: input.content,
+                    }),
+                }),
+                responseWithoutDataSchema
+            );
+
+            return validated;
+        }),
+
+    deleteComment: publicProcedure
+        .input(
+            z.object({
+                id: z.number(), // Kept as number based on your API description, change to z.string() if your router handles params as strings
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/complain`;
+
+            const validated = await fetchAndValidate(
+                fetch(`${BASE_URL}/deleteComment/${input.id}`, {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${ctx.token}`,
+                    },
+                }),
+                responseWithoutDataSchema
+            );
+
+            return validated;
+        }),
+
     });

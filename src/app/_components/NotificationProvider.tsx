@@ -32,7 +32,6 @@ export const useSocket = () => useContext(SocketContext);
 
 export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const { addToast } = useToast();
-  // const { user, isSignedIn } = useUser();
   const metadata = useUserStore((state) => state.metadata);
   const clearMetadata = useUserStore((state) => state.clearMetadata);
   const user = metadata?.user;
@@ -224,6 +223,13 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
           }
           break;
 
+          case 'NEW_COMMENT':
+            addToast(notif.message, 'info', 'New Comment Added');
+            if (complaintId) {
+              await utils.complaints.getComplainInfo.invalidate({ id: complaintId });
+              await utils.complaints.getComplaintLogs.invalidate({ complaintId: complaintId });
+            }
+            break;
 
         default:
       }
