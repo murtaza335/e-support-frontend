@@ -26,7 +26,7 @@ export const getTeamWorkersDataSchema = z.object({
         workerPic: z.string().nullable().optional(), // string | null | undefined (Good)
         teamId: z.number(),
         workerName: z.string(),
-        status: z.enum(["active", "busy"]),
+        status: teamWorkerStatusEnum,
         // near: z.boolean().optional(), feature no longer supported
         queueCount: z.number().optional(),
         isAssignedToThisComplaint: z.boolean().optional(),

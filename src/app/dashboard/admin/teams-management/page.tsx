@@ -21,6 +21,7 @@ import { useUserStore } from '~/store/user-metadata-store';
 import { useToast } from '~/app/_components/ToastProvider';
 import { TeamFormModal } from './createTeamModal';
 import { useConfirm } from '~/context/ConfirmContext';
+import type { TeamWorkerStatus } from '~/types/enums';
 
 export interface AvailableManager {
   id: number;
@@ -211,7 +212,7 @@ const TeamManagementDashboard: React.FC = () => {
     });
   };
 
-  const getStatusBadge = (status: 'active' | 'busy') =>
+  const getStatusBadge = (status: TeamWorkerStatus) =>
     status === 'active'
       ? { label: 'Active', cls: 'badge badge-active' }
       : { label: 'Busy', cls: 'badge badge-busy' };
