@@ -15,7 +15,7 @@ export type ComplaintStatus = z.infer<typeof complaintStatusEnum>;
 export const priorityEnum = z.enum(["low", "medium", "high", "urgent"]);
 export type Priority = z.infer<typeof priorityEnum>;
 
-export const teamWorkerStatusEnum = z.enum(["active", "busy"]);
+export const teamWorkerStatusEnum = z.enum(["active", "busy", "inactive"]);
 export type TeamWorkerStatus = z.infer<typeof teamWorkerStatusEnum>;
 
 export const notificationStatusEnum = z.enum(["sent", "delivered", "read"]);
