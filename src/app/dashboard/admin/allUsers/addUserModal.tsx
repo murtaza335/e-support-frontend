@@ -1,59 +1,3 @@
-// field validation summary
-
-// Work email
-
-// Required — can't be blank (after trimming whitespace).
-// Max length 254 characters.
-// Must match a proper email pattern (something@something.something) — no spaces, must have an @ and a domain with a dot.
-// Lowercased and trimmed before being sent to the server.
-
-// First name
-
-// Required.
-// Live-filtered as you type: only letters (including accented characters like é, ñ), spaces, hyphens, and apostrophes are accepted — digits and other symbols are silently blocked from ever entering the field.
-// On submit, must be 2–50 characters long after trimming.
-// Trimmed before being sent to the server.
-
-// Last name
-
-// Same rules as First name: required, letters/spaces/hyphens/apostrophes only, live-filtered, 2–50 characters, trimmed on submit.
-
-// Phone
-
-// Required.
-// Live-filtered as you type: only digits, spaces, parentheses, hyphens, and a single leading + are accepted.
-// On submit, all formatting characters are stripped down to raw digits, and the result must be 7–15 digits long (rejects too-short or too-long numbers).
-// Sent to the server as digits only.
-
-// Assigned Team (managers only)
-
-// Required when the role is set to "manager" — must select a team from the dropdown.
-
-// Department (employees only, optional)
-
-// Not required, but if filled in: live-filtered to letters, numbers, spaces, hyphens, and apostrophes only; must be 2–50 characters.
-// Trimmed before being sent.
-
-// Designation (employees only, optional)
-
-// Same rules as Department: optional, but validated/live-filtered to letters, numbers, spaces, hyphens, apostrophes, 2–50 characters, trimmed.
-
-// Location (employees only, optional)
-
-// No format validation — just a dropdown selection, so nothing to sanitize.
-
-// Office number (optional, shared across roles)
-
-// Not required, but if filled in: live-filtered to letters, numbers, spaces, and hyphens only; max length 10 characters.
-// Trimmed before being sent.
-
-// General approach used everywhere:
-
-// Live filtering on onChange for text fields (name, phone, department, designation, office number) — invalid characters never get accepted into the input, not even for a keystroke.
-// Submit-time validation (validate()) — re-checks everything (including required-ness, length, and pattern) right before the API call, so no invalid or empty required data can reach addUser.mutate().
-// Trimming — whitespace-only or padded values are cleaned up before submission.
-
-
 "use client";
 
 import { useState } from "react";
@@ -90,23 +34,24 @@ interface ResponsePopupProps {
 }
 
 // ─── Validation rules ─────────────────────────────────────────────────────────
-// Centralizing the rules here means the "what's allowed" logic lives in exactly
-// one place, and both the live input sanitizer and the submit-time validator
-// use the same source of truth.
 
-const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-// Letters (incl. accented), spaces, hyphens, and apostrophes only. 2–50 chars.
-const NAME_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ' -]{2,50}$/;
-// Characters allowed while typing a name (broader than NAME_REGEX so a
-// half-typed name like "O" or "Al" doesn't get rejected mid-keystroke).
-const NAME_CHAR_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ' -]*$/;
-// Digits, spaces, parentheses, hyphen and a single leading +.
-const PHONE_CHAR_REGEX = /^\+?[0-9 ()-]*$/;
-// After stripping formatting characters, require 7–15 digits (E.164-ish range).
+// Basic email format: something@something.something
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Any Unicode letter (\p{L}), accent marks (\p{M}), spaces, hyphens, apostrophes, and periods. 1–50 chars.
+const NAME_REGEX = /^[\p{L}\p{M}' \-.]{1,50}$/u;
+const NAME_CHAR_REGEX = /^[\p{L}\p{M}' \-.]*$/u;
+
+// Digits, spaces, parentheses, hyphens, periods, and a single leading +.
+const PHONE_CHAR_REGEX = /^\+?[0-9 ().-]*$/;
+// After stripping formatting characters, require 7–15 digits.
 const PHONE_DIGITS_REGEX = /^[0-9]{7,15}$/;
-const PHONE_REGEX = /^\+?[0-9]+(?:[\s-][0-9]+)*$|^\+?\([0-9]+\)(?:[\s-]?[0-9]+)*$/;
-const OFFICE_REGEX = /^[A-Za-z0-9\s-]{1,10}$/;
-const DEPT_DESIG_REGEX = /^[A-Za-z0-9' -]{2,50}$/;
+
+// Letters, numbers, spaces, periods, commas, and hyphens. 1-30 chars.
+const OFFICE_REGEX = /^[A-Za-z0-9\s.,-]{1,30}$/;
+
+// Letters, numbers, spaces, hyphens, apostrophes, ampersands, slashes, commas, and periods. 2-50 chars.
+const DEPT_DESIG_REGEX = /^[A-Za-z0-9' \-&/,.]{2,50}$/;
 
 const digitsOnly = (v: string) => v.replace(/[^0-9]/g, "");
 
@@ -350,51 +295,60 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
     };
 
     // ── Live, per-keystroke sanitizers ──────────────────────────────────────
-    // These block invalid characters from ever landing in state, rather than
-    // only flagging them after the fact on submit.
 
     const handleNameChange = (field: "firstName" | "lastName") => (v: string) => {
-        if (!NAME_CHAR_REGEX.test(v)) return; // silently reject disallowed characters
+        if (!NAME_CHAR_REGEX.test(v)) return; // Silently blocks invalid chars
         patch({ [field]: v });
+    };
+
+    const handleEmailChange = (v: string) => {
+        // Automatically strip any spaces (spaces, tabs, etc.) from the string
+        const sanitizedEmail = v.replace(/\s/g, "");
+
+        patch({ email: sanitizedEmail });
     };
 
     const handlePhoneChange = (v: string) => {
-        if (!PHONE_CHAR_REGEX.test(v)) return;          // only allowed characters
-        if (/[\s()-]{2,}/.test(v)) return;               // no repeated symbols back-to-back
-        if (/^[\s-]/.test(v)) return;                    // can't start with space/hyphen
+        // Allow the user to completely clear the input
+        if (v === "") {
+            patch({ phone: v });
+            return;
+        }
+
+        // 1. Base check: Only allow digits, spaces, -, ., (), and a leading +
+        if (!/^\+?[0-9 ().-]*$/.test(v)) return;
+
+        // 2. Prevent consecutive separators (e.g., "--", "  ", "-.", etc.)
+        if (/[-. ]{2,}/.test(v)) return;
+
+        // 3. Prevent the string from starting with an invalid separator
+        if (/^[-. ]/.test(v)) return;
+
+        // If it passes all checks, update the state
         patch({ phone: v });
     };
 
-
     const handleDeptDesigChange = (field: "department" | "designation") => (v: string) => {
-        // letters, numbers, spaces, apostrophes and hyphens
-        if (v !== "" && !/^[A-Za-z0-9' -]*$/.test(v)) return;
-        patch({ [field]: v });
+        // Replace anything that is NOT a letter, number, space, ', -, &, /, ,, or . with ""
+        const sanitized = v.replace(/[^A-Za-z0-9' \-&/,.]/g, "");
+        patch({ [field]: sanitized });
     };
 
     const handleOfficeChange = (v: string) => {
-        if (v !== "" && !/^[A-Za-z0-9\s-]*$/.test(v)) return;
-        patch({ officeNumber: v });
+        // Replace anything that is NOT a letter, number, whitespace, ., ,, or - with ""
+        const sanitized = v.replace(/[^A-Za-z0-9\s.,-]/g, "");
+        patch({ officeNumber: sanitized });
     };
 
     const validate = (): boolean => {
         const e: Partial<Record<keyof FormData, string>> = {};
 
-        // Email
+        // Email - Structured Validation
         const email = form.email.trim();
         if (!email) {
             e.email = "Email is required";
-        } else if (email.length > 254) {
-            e.email = "Email must not exceed 254 characters";
         } else if (!EMAIL_REGEX.test(email)) {
-            e.email = "Enter a valid email address";
-        } else {
-            const [localPart, domainPart] = email.split("@");
-            if (localPart?.length ?? 0 > 64) {
-                e.email = "The part before @ must not exceed 64 characters";
-            } else if (domainPart?.length ?? 0 > 255) {
-                e.email = "The domain part must not exceed 255 characters";
-            }
+            e.email = "Enter a valid email address (e.g., name@domain.com)";
         }
 
         // First name
@@ -402,7 +356,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
         if (!firstName) {
             e.firstName = "Required";
         } else if (!NAME_REGEX.test(firstName)) {
-            e.firstName = "Only letters, spaces, hyphens and apostrophes (2-50 chars)";
+            e.firstName = "Invalid characters or length (1-50 chars)";
         }
 
         // Last name
@@ -410,16 +364,14 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
         if (!lastName) {
             e.lastName = "Required";
         } else if (!NAME_REGEX.test(lastName)) {
-            e.lastName = "Only letters, spaces, hyphens and apostrophes (2-50 chars)";
+            e.lastName = "Invalid characters or length (1-50 chars)";
         }
 
-        // Phone
+        // Phone - Only checks if the raw digits equal 7-15 length
         const phoneRaw = form.phone.trim();
         const phoneDigits = digitsOnly(form.phone);
         if (!phoneRaw) {
             e.phone = "Required";
-        } else if (!PHONE_REGEX.test(phoneRaw)) {
-            e.phone = "Invalid phone format";
         } else if (!PHONE_DIGITS_REGEX.test(phoneDigits)) {
             e.phone = "Enter a valid phone number (7-15 digits)";
         }
@@ -431,13 +383,13 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
 
         // Optional but validated-if-present fields
         if (form.department?.trim() && !DEPT_DESIG_REGEX.test(form.department.trim())) {
-            e.department = "Only letters, numbers, spaces, hyphens (2-50 chars)";
+            e.department = "Invalid characters or length (2-50 chars)";
         }
         if (form.designation?.trim() && !DEPT_DESIG_REGEX.test(form.designation.trim())) {
-            e.designation = "Only letters, numbers, spaces, hyphens (2-50 chars)";
+            e.designation = "Invalid characters or length (2-50 chars)";
         }
         if (form.officeNumber?.trim() && !OFFICE_REGEX.test(form.officeNumber.trim())) {
-            e.officeNumber = "Only letters, numbers, spaces, hyphens (max 10 chars)";
+            e.officeNumber = "Invalid characters or length (1-30 chars)";
         }
 
         setErrors(e);
@@ -518,10 +470,9 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                             <Input
                                 type="email"
                                 value={form.email}
-                                onChange={(v) => patch({ email: v })}
+                                onChange={handleEmailChange}
                                 placeholder=""
                                 error={errors.email}
-                                maxLength={254}
                             />
                         </div>
 
@@ -558,7 +509,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                 onChange={handlePhoneChange}
                                 placeholder="e.g +92 300 1234567"
                                 error={errors.phone}
-                                maxLength={20}
+                                maxLength={25}
                             />
                         </div>
 
@@ -591,7 +542,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                         <Input
                                             value={form.department ?? ""}
                                             onChange={handleDeptDesigChange("department")}
-                                            placeholder="e.g HR"
+                                            placeholder="e.g R&D"
                                             error={errors.department}
                                             maxLength={50}
                                         />
@@ -601,7 +552,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                         <Input
                                             value={form.designation ?? ""}
                                             onChange={handleDeptDesigChange("designation")}
-                                            placeholder="e.g Lead"
+                                            placeholder="e.g VP, Sales"
                                             error={errors.designation}
                                             maxLength={50}
                                         />
@@ -616,9 +567,9 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                             <Input
                                 value={form.officeNumber ?? ""}
                                 onChange={handleOfficeChange}
-                                placeholder="e.g 101A"
+                                placeholder="e.g Floor 4, D12"
                                 error={errors.officeNumber}
-                                maxLength={10}
+                                maxLength={30}
                             />
                         </div>
 
