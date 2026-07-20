@@ -3,6 +3,10 @@ import { z } from "zod";
 import { httpStatusToTRPCCode } from "./trpcStatusCodeMapping";
 import util from "util";
 
+const errorMessageSchema = z.object({
+  message: z.string(),
+});
+
 export async function fetchAndValidate<
   T extends {
     success: boolean;
@@ -41,13 +45,11 @@ export async function fetchAndValidate<
   // if the response wasn't ok, prefer the real HTTP status code mapping
   // (don't force everything into BAD_REQUEST — 401/403/404/etc matter)
   if (!res.ok) {
-    // try to extract a message from the body if it matches the schema shape,
-    // otherwise fall back to statusText
-    const parsedAttempt = schema.safeParse(json);
-    const message =
-      parsedAttempt.success && parsedAttempt.data.message
-        ? parsedAttempt.data.message
-        : res.statusText || `Backend error: ${res.status}`;
+    const parsed = errorMessageSchema.safeParse(json);
+
+    const message = parsed.success
+      ? parsed.data.message
+      : res.statusText || `Backend error: ${res.status}`;
 
     throw new TRPCError({
       code: httpStatusToTRPCCode(res.status),
@@ -56,12 +58,16 @@ export async function fetchAndValidate<
   }
 
   let validated: T;
+
+
+
+
   try {
     validated = schema.parse(json);
   } catch (error) {
     if (error instanceof z.ZodError) {
       console.error(
-        "❌ Schema Validation Failed! Issues:", 
+        "❌ Schema Validation Failed! Issues:",
         util.inspect(error.format(), { depth: null, colors: true })
       );
       throw new TRPCError({

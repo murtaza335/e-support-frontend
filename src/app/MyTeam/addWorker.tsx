@@ -51,6 +51,16 @@ interface APIWorkersResponse {
     };
 }
 
+// ─── Validation Rules ─────────────────────────────────────────────────────────
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NAME_REGEX = /^[\p{L}\p{M}' \-.]{1,50}$/u;
+const NAME_CHAR_REGEX = /^[\p{L}\p{M}' \-.]*$/u;
+const PHONE_CHAR_REGEX = /^\+?[0-9 ().-]*$/;
+const PHONE_DIGITS_REGEX = /^[0-9]{7,15}$/;
+
+const digitsOnly = (v: string) => v.replace(/[^0-9]/g, "");
+
 // ─── Response Popup Reused ───────────────────────────────────────────────────
 
 function ResponsePopup({ success, message, userData, onClose }: ResponsePopupProps) {
@@ -134,7 +144,21 @@ function Label({ children, required }: { children: React.ReactNode; required?: b
     );
 }
 
-function Input({ value, onChange, placeholder, type = "text", error }: { value: string; onChange: (v: string) => void; placeholder?: string; type?: string; error?: string }) {
+function Input({ 
+    value, 
+    onChange, 
+    placeholder, 
+    type = "text", 
+    error,
+    maxLength
+}: { 
+    value: string; 
+    onChange: (v: string) => void; 
+    placeholder?: string; 
+    type?: string; 
+    error?: string;
+    maxLength?: number;
+}) {
     return (
         <div>
             <input
@@ -142,6 +166,7 @@ function Input({ value, onChange, placeholder, type = "text", error }: { value: 
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
+                maxLength={maxLength}
                 className={`w-full rounded-xl border px-4 py-2.5 text-sm text-gray-800 placeholder-gray-300 outline-none transition-all focus:ring-2 ${
                     error ? "border-red-300 focus:border-red-400 focus:ring-red-100" : "border-gray-200 focus:border-indigo-400 focus:ring-indigo-100"
                 }`}
@@ -238,7 +263,7 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
         },
     });
 
-    // ─── Utility Operations Logic ─────────────────────────────────────────────
+    // ─── Utility Operations & Sanitizers ───────────────────────────────────────
 
     const patch = (p: Partial<WorkerFormData>) => {
         setForm((prev) => ({ ...prev, ...p }));
@@ -267,6 +292,27 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
         reader.readAsDataURL(file);
     };
 
+    const handleNameChange = (field: "firstName" | "lastName") => (v: string) => {
+        if (!NAME_CHAR_REGEX.test(v)) return; 
+        patch({ [field]: v });
+    };
+
+    const handleEmailChange = (v: string) => {
+        const sanitizedEmail = v.replace(/\s/g, "");
+        patch({ email: sanitizedEmail });
+    };
+
+    const handlePhoneChange = (v: string) => {
+        if (v === "") {
+            patch({ phone: v });
+            return;
+        }
+        if (!PHONE_CHAR_REGEX.test(v)) return;
+        if (/[-. ]{2,}/.test(v)) return;
+        if (/^[-. ]/.test(v)) return;
+        patch({ phone: v });
+    };
+
     const validateForm = (): boolean => {
         const e: Partial<Record<keyof WorkerFormData | "workerId", string>> = {};
 
@@ -275,14 +321,38 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
                 e.workerId = "Please select a worker to continue";
             }
         } else {
-            if (!form.email.trim()) {
+            // Email Validation
+            const email = form.email.trim();
+            if (!email) {
                 e.email = "Email is required";
-            } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-                e.email = "Enter a valid email address";
+            } else if (!EMAIL_REGEX.test(email)) {
+                e.email = "Enter a valid email address (e.g., name@domain.com)";
             }
-            if (!form.firstName.trim()) e.firstName = "Required";
-            if (!form.lastName.trim()) e.lastName = "Required";
-            if (!form.phone.trim()) e.phone = "Required";
+
+            // First Name Validation
+            const firstName = form.firstName.trim();
+            if (!firstName) {
+                e.firstName = "Required";
+            } else if (!NAME_REGEX.test(firstName)) {
+                e.firstName = "Invalid characters or length (1-50 chars)";
+            }
+
+            // Last Name Validation
+            const lastName = form.lastName.trim();
+            if (!lastName) {
+                e.lastName = "Required";
+            } else if (!NAME_REGEX.test(lastName)) {
+                e.lastName = "Invalid characters or length (1-50 chars)";
+            }
+
+            // Phone Validation
+            const phoneRaw = form.phone.trim();
+            const phoneDigits = digitsOnly(form.phone);
+            if (!phoneRaw) {
+                e.phone = "Required";
+            } else if (!PHONE_DIGITS_REGEX.test(phoneDigits)) {
+                e.phone = "Enter a valid phone number (7-15 digits)";
+            }
         }
 
         setErrors(e);
@@ -299,10 +369,10 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
             });
         } else {
             createWorkerMutation.mutate({
-                email: form.email,
-                firstName: form.firstName,
-                lastName: form.lastName,
-                phone: form.phone,
+                email: form.email.trim().toLowerCase(),
+                firstName: form.firstName.trim(),
+                lastName: form.lastName.trim(),
+                phone: digitsOnly(form.phone),
                 teamId,
             });
         }
@@ -388,12 +458,10 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
                                         >
                                             <option value="">-- Choose a worker profile --</option>
                                             {fetchedWorkersList.map((worker) => {
-                                                // 1. Calculate general active teams count for label output
                                                 const liveCount = worker.teams?.filter(
                                                     (t) => t.status.toLowerCase() !== "inactive"
                                                 ).length ?? 0;
 
-                                                // 2. Determine if worker is ALREADY a part of the context team ('teamId') and is NOT inactive there
                                                 const alreadyInCurrentTeam = worker.teams?.some(
                                                     (t) => t.teamId === teamId && t.status.toLowerCase() !== "inactive"
                                                 ) ?? false;
@@ -402,7 +470,7 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
                                                     <option 
                                                         key={worker.id} 
                                                         value={worker.id}
-                                                        disabled={alreadyInCurrentTeam} // Contextual flag constraint safely applied here
+                                                        disabled={alreadyInCurrentTeam} 
                                                     >
                                                         {worker.workerName} ({liveCount === 1 ? "active in 1 team" : `active in ${liveCount} teams`}) {alreadyInCurrentTeam ? "— Already Member" : ""}
                                                     </option>
@@ -413,7 +481,6 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
                                     {errors.workerId && <p className="mt-1 text-xs text-red-500">{errors.workerId}</p>}
                                 </div>
 
-                                {/* Dynamic Active Team Information Display Section */}
                                 {selectedWorkerId && selectedWorkerMeta && (
                                     <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50/50 p-3.5 transition-all animate-fadeIn">
                                         <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">
@@ -442,8 +509,7 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
                         ) : (
                             /* MODE 2: CREATE NEW WORKER */
                             <div className="space-y-4">
-                                {/* Optional Profile Photo Upload */}
-                                <div className="flex flex-col items-center justify-center gap-2 pb-2">
+                                {/* <div className="flex flex-col items-center justify-center gap-2 pb-2">
                                     <input 
                                         type="file" 
                                         ref={fileInputRef} 
@@ -470,50 +536,52 @@ export default function AddWorkerModal({ teamId, onClose }: AddWorkerModalProps)
                                         )}
                                     </div>
                                     <Label>Profile Picture (Optional)</Label>
-                                </div>
+                                </div> */}
 
-                                {/* Names Layout Grid */}
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <Label required>First name</Label>
                                         <Input
                                             value={form.firstName}
-                                            onChange={(v) => patch({ firstName: v })}
+                                            onChange={handleNameChange("firstName")}
                                             placeholder="Jane"
                                             error={errors.firstName}
+                                            maxLength={50}
                                         />
                                     </div>
                                     <div>
                                         <Label required>Last name</Label>
                                         <Input
                                             value={form.lastName}
-                                            onChange={(v) => patch({ lastName: v })}
+                                            onChange={handleNameChange("lastName")}
                                             placeholder="Smith"
                                             error={errors.lastName}
+                                            maxLength={50}
                                         />
                                     </div>
                                 </div>
 
-                                {/* Email Field Node */}
                                 <div>
                                     <Label required>Email address</Label>
                                     <Input
                                         type="email"
                                         value={form.email}
-                                        onChange={(v) => patch({ email: v })}
+                                        onChange={handleEmailChange}
                                         placeholder="worker.jane@company.com"
                                         error={errors.email}
+                                        maxLength={100}
                                     />
                                 </div>
 
-                                {/* Phone Field Node */}
                                 <div>
                                     <Label required>Phone Number</Label>
                                     <Input
+                                        type="tel"
                                         value={form.phone}
-                                        onChange={(v) => patch({ phone: v })}
+                                        onChange={handlePhoneChange}
                                         placeholder="+92 300 1234567"
                                         error={errors.phone}
+                                        maxLength={25}
                                     />
                                 </div>
                             </div>

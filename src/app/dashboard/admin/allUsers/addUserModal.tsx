@@ -47,8 +47,8 @@ const PHONE_CHAR_REGEX = /^\+?[0-9 ().-]*$/;
 // After stripping formatting characters, require 7–15 digits.
 const PHONE_DIGITS_REGEX = /^[0-9]{7,15}$/;
 
-// Letters, numbers, spaces, periods, commas, and hyphens. 1-30 chars.
-const OFFICE_REGEX = /^[A-Za-z0-9\s.,-]{1,30}$/;
+// Letters, numbers, spaces, periods, commas, and hyphens. 1-10 chars.
+const OFFICE_REGEX = /^[A-Za-z0-9\s.,-]{1,10}$/;
 
 // Letters, numbers, spaces, hyphens, apostrophes, ampersands, slashes, commas, and periods. 2-50 chars.
 const DEPT_DESIG_REGEX = /^[A-Za-z0-9' \-&/,.]{2,50}$/;
@@ -376,10 +376,16 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
             e.phone = "Enter a valid phone number (7-15 digits)";
         }
 
+        if (form.role === "employee" && !form.locationId) {
+            e.locationId = "Location is required";
+        }
+
         // Team required for managers
         if (form.role === "manager" && !form.teamId) {
             e.teamId = "Team is required for managers";
         }
+
+        
 
         // Optional but validated-if-present fields
         if (form.department?.trim() && !DEPT_DESIG_REGEX.test(form.department.trim())) {
@@ -389,7 +395,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
             e.designation = "Invalid characters or length (2-50 chars)";
         }
         if (form.officeNumber?.trim() && !OFFICE_REGEX.test(form.officeNumber.trim())) {
-            e.officeNumber = "Invalid characters or length (1-30 chars)";
+            e.officeNumber = "Invalid characters or length (1-10 chars)";
         }
 
         setErrors(e);
@@ -473,6 +479,7 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                                 onChange={handleEmailChange}
                                 placeholder=""
                                 error={errors.email}
+                                maxLength={100}
                             />
                         </div>
 
@@ -529,12 +536,13 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                             <>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="col-span-2">
-                                        <Label>Location</Label>
+                                        <Label required>Location</Label>
                                         <Select
                                             value={form.locationId ? String(form.locationId) : ""}
                                             onChange={(v) => patch({ locationId: v ? Number(v) : undefined })}
                                             options={locationOptions}
                                             placeholder="Select location"
+                                            error={errors.locationId}
                                         />
                                     </div>
                                     <div>
@@ -567,9 +575,9 @@ export default function AddUserModal({ onClose }: AddUserModalProps) {
                             <Input
                                 value={form.officeNumber ?? ""}
                                 onChange={handleOfficeChange}
-                                placeholder="e.g Floor 4, D12"
+                                placeholder="e.g 101-A"
                                 error={errors.officeNumber}
-                                maxLength={30}
+                                maxLength={10}
                             />
                         </div>
 

@@ -213,49 +213,6 @@ export const adminDashRouter = createTRPCRouter({
             return validated;
         }),
 
-    // Small helper for assigned worker objects returned by the query
-    // export interface AssignedWorker {
-    //   workerId: number | null;
-    //   workerName: string | null;
-    // }
-
-    // // Single complaint item returned in the complaints array
-    // export interface ComplaintItem {
-    //   id: number;
-    //   title: string;
-    //   employeeId: string;
-    //   employeeName: string;
-    //   categoryId: number;
-    //   subCategoryId: number;
-    //   issueOptionId?: number | null;
-    //   customDescription?: string | null;
-    //   device?: string | null;
-    //   submissionPreference?: 'remote' | 'on_site' | 'call_back' | string;
-    //   assignedWorkers: AssignedWorker[]; // JSON array from DB, '[]' when none
-    //   status: string;
-    //   priority: 'low' | 'medium' | 'high' | 'urgent' | string;
-    //   teamId?: number | null;
-    //   escalationLevel?: number | null;
-    //   createdAt: string; // ISO timestamp (serialize/format as needed)
-    //   categoryName?: string | null;
-    //   subCategoryName?: string | null;
-    //   issueOptionName?: string | null;
-    // }
-
-    // // Full response shape from the controller getComplainsAdmin
-    // export interface GetComplainsAdminResponse {
-    //   message: string;
-    //   success: boolean;
-    //   data: {
-    //     complaints: ComplaintItem[];
-    //     pagination: {
-    //       page: number;
-    //       limit: number;
-    //       total: number;
-    //       hasMore: boolean;
-    //     };
-    //   };
-    // }
 
     getAllComplaintsAdmin: publicProcedure
     .input(
