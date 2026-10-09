@@ -9,9 +9,9 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
         {/* Brand Info */}
         <div>
-          <h2 className="text-2xl font-bold mb-4">NUST Support</h2>
+          <h2 className="text-2xl font-bold mb-4">NUST E-Support</h2>
           <p className="text-sm text-gray-400">
-            A centralized platform to raise and track complaints within the NUST community.
+            A centralized platform to raise and track complaints within the NUST.
           </p>
         </div>
 
@@ -36,11 +36,11 @@ export default function Footer() {
             </li> */}
             <li className="flex items-start gap-2">
               <Phone className="w-4 h-4 mt-1" />
-              05190851145
+              051 9085 1140, 1143, 1144, 1145
             </li>
             <li className="flex items-start gap-2">
               <Mail className="w-4 h-4 mt-1" />
-              cms.support@nust.edu.pk
+              support365@nust.edu.pk
             </li>
           </ul>
         </div>
@@ -58,7 +58,7 @@ export default function Footer() {
 
       {/* Bottom Line */}
       <div className="text-center text-sm text-gray-500 mt-8 border-t border-gray-700 pt-4">
-        © {new Date().getFullYear()} NUST Support System. All rights reserved.
+        © {new Date().getFullYear()} NUST E-Support System. All rights reserved.
       </div>
     </footer>
   );
