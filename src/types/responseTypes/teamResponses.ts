@@ -30,6 +30,7 @@ export const getTeamWorkersDataSchema = z.object({
         // near: z.boolean().optional(), feature no longer supported
         queueCount: z.number().optional(),
         isAssignedToThisComplaint: z.boolean().optional(),
+        Points: z.number().optional()
       })
     ).nullable().optional(),
 
