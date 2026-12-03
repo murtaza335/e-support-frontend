@@ -13,3 +13,22 @@ export const reopenComplaint = (id: number, version: number) =>
 /** Ratings, comments and attachments send no version and do not change it. */
 export const rateComplaint = (id: number, body: { score: number; feedback?: string }) =>
   request(`/complaints/${id}/rating`, { method: "POST", body });
+
+export interface AttachmentInput {
+  type: string;
+  url: string;
+  note?: string;
+}
+
+export const addAttachments = (id: number, attachments: AttachmentInput[]) =>
+  request(`/complaints/${id}/attachments`, { method: "POST", body: { attachments } });
+
+export const addComment = (id: number, content: string) =>
+  request(`/complaints/${id}/comments`, { method: "POST", body: { content } });
+
+export const editComment = (id: number, commentId: number, content: string) =>
+  request(`/complaints/${id}/comments/${commentId}`, { method: "PATCH", body: { content } });
+
+/** Soft delete: the comment stays in the list as deleted, with no content. */
+export const deleteComment = (id: number, commentId: number) =>
+  request(`/complaints/${id}/comments/${commentId}`, { method: "DELETE" });

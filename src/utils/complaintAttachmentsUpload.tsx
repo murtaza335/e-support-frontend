@@ -45,8 +45,6 @@ export async function uploadAttachment(file: File): Promise<string> {
   formData.append('upload_preset', 'attachments');
   formData.append('folder', 'complaints');
 
-  console.log('[uploadAttachment] FormData entries:', Array.from(formData.entries()));
-
   const res = await fetch('https://api.cloudinary.com/v1_1/ddrcc3pf0/auto/upload', {
     method: 'POST',
     body: formData,

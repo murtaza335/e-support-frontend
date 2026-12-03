@@ -8,7 +8,10 @@ import { hasStatus, isApiError } from "~/lib/api/errors";
 import { PRIORITY_LABEL, PRIORITY_TONE, STATUS_LABEL, STATUS_TONE } from "~/lib/labels";
 
 import { useComplaint } from "../hooks";
+import { hasAction } from "../types";
+import { AddAttachmentsButton } from "./AddAttachmentsDialog";
 import { Card } from "./Card";
+import { CommentsCard } from "./CommentsCard";
 import { ComplaintActions } from "./ComplaintActions";
 import {
   AssignmentsCard,
@@ -81,9 +84,10 @@ export function ComplaintScreen({ id }: { id: string }) {
         <div className="space-y-4">
           <DescriptionCard complaint={c} />
           <ResolutionCard complaint={c} />
-          <Card title="Attachments">
+          <Card title="Attachments" action={hasAction(detail, "attach") ? <AddAttachmentsButton complaintId={c.id} /> : undefined}>
             <AttachmentsList attachments={detail.attachments} />
           </Card>
+          <CommentsCard complaintId={c.id} comments={detail.comments} canComment={hasAction(detail, "comment")} />
         </div>
         <div className="space-y-4">
           <SideInfoCard complaint={c} />
