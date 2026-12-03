@@ -27,5 +27,13 @@ export function usePermissions() {
   const hasSubmittable = (submittable.data?.length ?? 0) > 0;
   const menu = useMemo(() => visibleMenu({ map, hasSubmittable }), [map, hasSubmittable]);
 
-  return { can, map, menu, hasSubmittable, user: metadata.data?.user, isLoading: metadata.isLoading };
+  return {
+    can,
+    map,
+    menu,
+    hasSubmittable,
+    user: metadata.data?.user,
+    isLoading: metadata.isLoading,
+    submittableLoading: submittable.isLoading,
+  };
 }
