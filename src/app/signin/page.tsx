@@ -1,18 +1,14 @@
-// here we make the signin page and import the authform 
-'use client';
-import CustomAuthForm from '../_components/auth/AuthModal';
+import { Suspense } from "react";
+
+import { V2Providers } from "~/components/Providers";
+import { SignInScreen } from "~/features/auth/SignInScreen";
 
 export default function SignInPage() {
-
-
-    return (
-        <div className="main bg-white h-[calc(100vh-4rem)] flex items-center justify-center">
-            <div className="signInContainer m-auto">
-                {/* <SignIn routing="hash" /> */}
-                {/* <AuthModal open={true} onOpenChange={() => {}} /> */}
-                <CustomAuthForm />
-            </div>
-        </div>
-    );
-
+  return (
+    <V2Providers>
+      <Suspense>
+        <SignInScreen />
+      </Suspense>
+    </V2Providers>
+  );
 }
