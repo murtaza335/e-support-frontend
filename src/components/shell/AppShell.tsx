@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ErrorState, Skeleton } from "~/components/ui";
 import { endSession, signOut } from "~/features/auth/session-actions";
 import { sessionGuard } from "~/features/auth/session-guard";
+import { BackupCodesPrompt } from "~/features/account/BackupCodes";
 import { NotificationToasts } from "~/features/notifications/NotificationToasts";
 import { SocketProvider } from "~/features/notifications/SocketProvider";
 import { useMetadata, usePermissions } from "~/features/permissions/hooks";
@@ -82,7 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const { user } = metadata.data;
+  const { user, isCodeGenerated } = metadata.data;
 
   return (
     <SocketProvider userId={user.id}>
@@ -97,7 +98,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
       <Sidebar items={menu} />
       <main className="pb-20 pt-16 md:ml-56 md:pb-0">
-        <div className="p-4 sm:p-6">{children}</div>
+        <div className="p-4 sm:p-6">
+          <BackupCodesPrompt isCodeGenerated={isCodeGenerated} />
+          {children}
+        </div>
       </main>
       <MobileBar items={menu} />
       <NotificationToasts />

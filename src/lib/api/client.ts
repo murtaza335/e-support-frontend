@@ -13,6 +13,8 @@ export interface RequestOptions<T> {
   /** Zod schema for the envelope's `data`. */
   schema?: ZodType<T>;
   signal?: AbortSignal;
+  /** Set false when a 401 means something other than an expired session (a wrong current password). */
+  refreshOn401?: boolean;
 }
 
 interface Envelope {
@@ -66,7 +68,7 @@ export async function request<T = unknown>(path: string, options: RequestOptions
   try {
     return await rawRequest<T>(path, options);
   } catch (e) {
-    if (!(e instanceof ApiError) || e.status !== 401 || isPublicAuthPath(path)) throw e;
+    if (!(e instanceof ApiError) || e.status !== 401 || options.refreshOn401 === false || isPublicAuthPath(path)) throw e;
     await refreshSession();
     return rawRequest<T>(path, options);
   }
