@@ -8,8 +8,9 @@ export const env = createEnv({
    */
   server: {
     NODE_ENV: z.enum(["development", "test", "production"]),
-    // Where the dev server forwards /v2/* (development only).
-    V2_PROXY_TARGET: z.string().url().default("https://esupport.nust.edu.pk"),
+    // Where the dev server forwards /v2/* (development only). Include the /v2 for the
+    // real server; use a bare address for a local backend that serves from /api.
+    V2_PROXY_TARGET: z.string().url().default("https://esupport.nust.edu.pk/v2"),
   },
 
   /**

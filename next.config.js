@@ -10,8 +10,10 @@ const config = {
   // Development only: proxy /v2/* so auth cookies belong to localhost.
   async rewrites() {
     if (process.env.NODE_ENV === 'production') return [];
-    const target = process.env.V2_PROXY_TARGET ?? 'https://esupport.nust.edu.pk';
-    return [{ source: '/v2/:path*', destination: `${target}/v2/:path*` }];
+    // Full base the /v2 prefix maps to: ".../v2" for the real server, or a bare
+    // local backend such as http://localhost:3001 (which has no /v2 prefix).
+    const target = (process.env.V2_PROXY_TARGET ?? 'https://esupport.nust.edu.pk/v2').replace(/\/$/, '');
+    return [{ source: '/v2/:path*', destination: `${target}/:path*` }];
   },
   images: {
     remotePatterns: [
