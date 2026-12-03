@@ -32,3 +32,43 @@ export const editComment = (id: number, commentId: number, content: string) =>
 /** Soft delete: the comment stays in the list as deleted, with no content. */
 export const deleteComment = (id: number, commentId: number) =>
   request(`/complaints/${id}/comments/${commentId}`, { method: "DELETE" });
+
+export interface WorkerPick {
+  userId: string;
+  instruction?: string;
+}
+
+/** Workflow actions below all send the loaded version (R3). */
+export const assignWorkers = (id: number, version: number, workers: WorkerPick[]) =>
+  request(`/complaints/${id}/assign`, { method: "POST", body: { version, workers } });
+
+export const addWorkers = (id: number, version: number, workers: WorkerPick[]) =>
+  request(`/complaints/${id}/workers`, { method: "POST", body: { version, workers } });
+
+export const changeWorker = (
+  id: number,
+  body: { version: number; fromUserId: string; toUserId: string; reason: string; instruction?: string },
+) => request(`/complaints/${id}/change-worker`, { method: "POST", body });
+
+export const forwardComplaint = (id: number, body: { version: number; teamId: number; reason?: string }) =>
+  request(`/complaints/${id}/forward`, { method: "POST", body });
+
+export interface EditComplaintBody {
+  version: number;
+  title?: string;
+  description?: string | null;
+  priority?: string;
+  locationId?: number;
+  customFields?: Record<string, string | number | boolean>;
+}
+export const editComplaint = (id: number, body: EditComplaintBody) =>
+  request(`/complaints/${id}`, { method: "PATCH", body });
+
+export const activateComplaint = (id: number, version: number) =>
+  request(`/complaints/${id}/activate`, { method: "POST", body: { version } });
+
+export const rejectComplaint = (id: number, version: number, reason: string) =>
+  request(`/complaints/${id}/reject`, { method: "POST", body: { version, reason } });
+
+export const resolveComplaint = (id: number, body: { version: number; summary: string; attachments?: AttachmentInput[] }) =>
+  request(`/complaints/${id}/resolve`, { method: "POST", body });

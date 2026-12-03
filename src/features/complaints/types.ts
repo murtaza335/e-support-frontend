@@ -42,7 +42,8 @@ export const personRefSchema = z.object({
   lastName: z.string(),
 });
 export type PersonRef = z.infer<typeof personRefSchema>;
-export const personName = (p: PersonRef | null | undefined) => (p ? `${p.firstName} ${p.lastName}`.trim() : "");
+export const personName = (p: { firstName: string; lastName: string } | null | undefined) =>
+  p ? `${p.firstName} ${p.lastName}`.trim() : "";
 
 const idName = z.object({ id: z.number(), name: z.string() });
 

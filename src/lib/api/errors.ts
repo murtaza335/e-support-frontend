@@ -34,3 +34,10 @@ export function getMissingKeys(e: unknown): string[] {
   const d = e.data as { missingKeys?: unknown } | undefined;
   return Array.isArray(d?.missingKeys) ? (d.missingKeys as string[]) : [];
 }
+
+/** Structured data of a 400 on assign: the chosen people the server refused. */
+export function getInvalidUserIds(e: unknown): string[] {
+  if (!isApiError(e) || e.status !== 400) return [];
+  const d = e.data as { invalidUserIds?: unknown } | undefined;
+  return Array.isArray(d?.invalidUserIds) ? (d.invalidUserIds as string[]) : [];
+}
