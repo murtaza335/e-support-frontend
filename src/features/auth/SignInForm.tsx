@@ -10,6 +10,7 @@ import { queryKeys } from "~/lib/api/query-keys";
 import { login } from "./api";
 import { authErrorMessage } from "./messages";
 import { setSessionId } from "./session";
+import { sessionGuard } from "./session-guard";
 
 export interface SignInFormProps {
   onSuccess: () => void;
@@ -24,9 +25,18 @@ export function SignInForm({ onSuccess, onForgotPassword, notice }: SignInFormPr
   const [password, setPassword] = useState("");
 
   const mutation = useMutation({
-    mutationFn: login,
-    onSuccess: async ({ sessionId }) => {
-      setSessionId(sessionId);
+    mutationFn: async (body: { email: string; password: string }) => {
+      // Hold SESSION_REVOKED until our new session id is stored, then compare.
+      const release = sessionGuard.hold();
+      try {
+        const result = await login(body);
+        setSessionId(result.sessionId);
+        return result;
+      } finally {
+        release();
+      }
+    },
+    onSuccess: async () => {
       resetSessionExpiry();
       // Always start from fresh metadata for the new session.
       await queryClient.invalidateQueries({ queryKey: queryKeys.metadata });

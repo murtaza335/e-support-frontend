@@ -3,6 +3,7 @@ import { cleanQuery, type QueryParams } from "./query";
 /** One filter object feeds both lists and counts, so their keys always agree. */
 export const queryKeys = {
   metadata: ["metadata"] as const,
+  notifications: ["notifications", "list"] as const,
   unreadCount: ["notifications", "unread-count"] as const,
   submittable: ["departments", "submittable"] as const,
   complaints: {
