@@ -8,11 +8,12 @@ import { AttachmentPicker } from "~/components/attachments/AttachmentPicker";
 import { useAttachmentDrafts } from "~/components/attachments/useAttachmentDrafts";
 import { Button, EmptyState, ErrorState, Field, Select, Skeleton, inputClass } from "~/components/ui";
 import { useMetadata, useSubmittable } from "~/features/permissions/hooks";
-import { getInvalidFields, isApiError } from "~/lib/api/errors";
+import { getInvalidFields, hasStatus, isApiError } from "~/lib/api/errors";
 
 import { createComplaint, fetchDepartmentTree, fetchLocations, fetchNodeForm } from "./api";
 import { CategoryPicker } from "./CategoryPicker";
 import { DynamicFields } from "./DynamicFields";
+import { RequesterStep, type Requester } from "./RequesterStep";
 import {
   DESCRIPTION_MAX,
   TITLE_MAX,
@@ -37,12 +38,22 @@ export function CreateComplaintScreen() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [locationId, setLocationId] = useState<string>("");
+  const [mode, setMode] = useState<"self" | "on_behalf">("self");
+  const [requester, setRequester] = useState<Requester | null>(null);
+  const [requesterNotice, setRequesterNotice] = useState<string | null>(null);
 
-  // Only departments that accept filing for yourself (modes include "self").
-  const departments = useMemo(() => (submittable.data ?? []).filter((d) => d.modes.includes("self")), [submittable.data]);
+  // Only departments that accept the chosen way of filing.
+  const canOnBehalf = (submittable.data ?? []).some((d) => d.modes.includes("on_behalf"));
+  const canSelf = (submittable.data ?? []).some((d) => d.modes.includes("self"));
+  const departments = useMemo(() => (submittable.data ?? []).filter((d) => d.modes.includes(mode)), [submittable.data, mode]);
   useEffect(() => {
-    if (departmentId === null && departments.length === 1) setDepartmentId(departments[0]!.id);
+    if (departments.length === 1 && departmentId !== departments[0]!.id) setDepartmentId(departments[0]!.id);
+    if (departmentId !== null && !departments.some((d) => d.id === departmentId)) setDepartmentId(null);
   }, [departments, departmentId]);
+  // Staff who can only file for others start in that mode.
+  useEffect(() => {
+    if (submittable.data && !canSelf && canOnBehalf) setMode("on_behalf");
+  }, [submittable.data, canSelf, canOnBehalf]);
 
   // Prefill the location from the user's own, once.
   const userLocation = user?.locationId;
@@ -74,6 +85,12 @@ export function CreateComplaintScreen() {
       router.replace(`/complaints/${created.id}`);
     },
     onError: (e) => {
+      // 409 for a new person means their email already exists: go back to lookup (guide 5.3).
+      if (hasStatus(e, 409) && requester?.kind === "new") {
+        setRequester(null);
+        setRequesterNotice(isApiError(e) ? `${e.message}. Search for them and choose the existing person.` : null);
+        return;
+      }
       const invalid = getInvalidFields(e);
       if (invalid.length > 0) {
         // Mark every bad answer by key, keep everything else, and refetch the form in case it changed.
@@ -93,6 +110,7 @@ export function CreateComplaintScreen() {
     e.preventDefault();
     if (create.isPending || drafts.uploading) return; // R4: no idempotency keys
     const errors: Record<string, string> = {};
+    if (mode === "on_behalf" && !requester) errors.requester = "Find the person this complaint is for.";
     if (!node) errors.category = "Choose a category you can file under.";
     if (title.trim().length < 1) errors.title = "Enter a title.";
     if (locationId === "") errors.location = "Choose a location.";
@@ -103,7 +121,12 @@ export function CreateComplaintScreen() {
 
     create.mutate({
       nodeId: node.id,
-      mode: "self",
+      mode,
+      ...(mode === "on_behalf" && requester
+        ? requester.kind === "existing"
+          ? { requesterId: requester.candidate.id }
+          : { newRequester: requester.value }
+        : {}),
       title: title.trim(),
       ...(description.trim() ? { description: description.trim() } : {}),
       locationId: Number(locationId),
@@ -113,16 +136,39 @@ export function CreateComplaintScreen() {
   };
 
   if (submittable.isLoading) return <Skeleton className="h-64 w-full max-w-2xl" />;
-  if (departments.length === 0) {
+  if (departments.length === 0 && !canOnBehalf) {
     return <EmptyState title="No department accepts complaints from you directly" description="Ask the complaint cell to file on your behalf." />;
   }
 
   const fieldErrors = { ...localErrors, ...serverErrors };
-  const failureMessage = create.isError && getInvalidFields(create.error).length === 0 && isApiError(create.error) ? create.error.message : null;
+  const failureMessage = create.isError && !requesterNotice && getInvalidFields(create.error).length === 0 && isApiError(create.error) ? create.error.message : null;
 
   return (
     <form onSubmit={submit} className="max-w-2xl space-y-5" noValidate>
       <h1 className="text-xl font-semibold text-gray-900">File a complaint</h1>
+
+      {canSelf && canOnBehalf && (
+        <div role="radiogroup" aria-label="Who is this for" className="flex gap-4 text-sm">
+          {(["self", "on_behalf"] as const).map((m) => (
+            <label key={m} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="mode"
+                checked={mode === m}
+                onChange={() => {
+                  setMode(m);
+                  setRequester(null);
+                  setPath([]);
+                  setAnswers({});
+                }}
+              />
+              {m === "self" ? "Myself" : "Someone else"}
+            </label>
+          ))}
+        </div>
+      )}
+
+      {mode === "on_behalf" && <RequesterStep value={requester} onChange={(r) => { setRequester(r); setRequesterNotice(null); setLocalErrors(({ requester: _x, ...rest }) => rest); }} error={fieldErrors.requester} notice={requesterNotice} />}
 
       {departments.length > 1 && (
         <Field label="Department" required>

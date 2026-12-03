@@ -128,9 +128,9 @@ describe("CreateComplaintScreen", () => {
     expect(screen.queryByRole("option", { name: "Transport" })).not.toBeInTheDocument();
   });
 
-  it("says so when no department accepts self-filing", () => {
+  it("says so when no department accepts any filing from you", () => {
     serve();
-    mount([{ id: 2, name: "Transport", modes: ["on_behalf"] }]);
+    mount([]);
     expect(screen.getByText(/No department accepts complaints from you directly/)).toBeInTheDocument();
   });
 

@@ -16,7 +16,10 @@ export const fetchLocations = () => request("/auth/locations", { schema: locatio
 
 export interface CreateSelfComplaint {
   nodeId: number;
-  mode: "self";
+  mode: "self" | "on_behalf";
+  /** on_behalf only: send exactly one of these. */
+  requesterId?: string;
+  newRequester?: { firstName: string; lastName: string; phone: string; email?: string; directorate?: string };
   title: string;
   description?: string;
   /** Left out: a requester with no grants cannot read the department's priorities (plan Q1). */
