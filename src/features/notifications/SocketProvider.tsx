@@ -9,6 +9,7 @@ import { env } from "~/env.js";
 import { queryKeys } from "~/lib/api/query-keys";
 
 import { notificationBus, notificationSchema } from "./events";
+import { refreshForNotification } from "./refresh";
 
 /**
  * Connects while mounted, for one signed-in user. No token travels on the socket: the server
@@ -40,8 +41,7 @@ export function SocketProvider({ userId, children }: { userId: string; children:
     socket.on("NOTIFICATION", (raw: unknown) => {
       const parsed = notificationSchema.safeParse(raw);
       if (!parsed.success) return;
-      void queryClient.invalidateQueries({ queryKey: queryKeys.unreadCount });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
+      refreshForNotification(queryClient, parsed.data);
       notificationBus.publish(parsed.data);
     });
 

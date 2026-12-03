@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ErrorState, Skeleton } from "~/components/ui";
 import { endSession, signOut } from "~/features/auth/session-actions";
 import { sessionGuard } from "~/features/auth/session-guard";
+import { NotificationToasts } from "~/features/notifications/NotificationToasts";
 import { SocketProvider } from "~/features/notifications/SocketProvider";
 import { useMetadata, usePermissions } from "~/features/permissions/hooks";
 import { hasStatus } from "~/lib/api/errors";
@@ -99,6 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="p-4 sm:p-6">{children}</div>
       </main>
       <MobileBar items={menu} />
+      <NotificationToasts />
     </SocketProvider>
   );
 }
