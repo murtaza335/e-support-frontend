@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ErrorState, Skeleton } from "~/components/ui";
 import { endSession, signOut } from "~/features/auth/session-actions";
@@ -41,25 +41,35 @@ export function AppShell({ children }: { children: ReactNode }) {
   const metadata = useMetadata();
   const { menu, can } = usePermissions();
   const [signingOut, setSigningOut] = useState(false);
+  const ended = useRef(false);
 
-  // One place decides how a session ends, whatever the cause.
+  // One place decides how a session ends, whatever the cause. Several signals can report the same
+  // end (failed refresh, a 401 on the metadata call, a socket event), so only the first counts.
+  const finish = useCallback(
+    (reason: "revoked" | "expired") => {
+      if (ended.current) return;
+      ended.current = true;
+      endSession(queryClient, (p) => router.replace(p), reason);
+    },
+    [queryClient, router],
+  );
+
   useEffect(() => {
-    const go = (path: string) => router.replace(path);
     sessionGuard.configure({
-      onSignedOut: () => endSession(queryClient, go, "revoked"),
+      onSignedOut: () => finish("revoked"),
       // No stored session id: ask the server who we are instead of signing out. A 401 there refreshes or ends the session.
       onUnknownSession: () => void queryClient.invalidateQueries({ queryKey: queryKeys.metadata }),
     });
-    setSessionExpiredHandler(() => endSession(queryClient, go, "expired"));
+    setSessionExpiredHandler(() => finish("expired"));
     return () => {
       setSessionExpiredHandler(null);
     };
-  }, [queryClient, router]);
+  }, [queryClient, finish]);
 
   // Not signed in at all: the metadata call answered 401 after its one refresh attempt.
   useEffect(() => {
-    if (metadata.isError && hasStatus(metadata.error, 401)) endSession(queryClient, (p) => router.replace(p), "expired");
-  }, [metadata.isError, metadata.error, queryClient, router]);
+    if (metadata.isError && hasStatus(metadata.error, 401)) finish("expired");
+  }, [metadata.isError, metadata.error, finish]);
 
   if (metadata.isLoading || (metadata.isError && hasStatus(metadata.error, 401))) return <ShellSkeleton />;
   if (metadata.isError || !metadata.data) {
