@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { request } from "./client";
-import { ApiError } from "./errors";
+import type { ApiError } from "./errors";
 import { resetSessionExpiry, setSessionExpiredHandler } from "./refresh";
 
 const json = (status: number, body: unknown = { success: status < 400, message: "m", data: {} }) =>
