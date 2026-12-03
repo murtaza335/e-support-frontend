@@ -4,6 +4,7 @@ import { env } from "~/env.js";
 
 import { ApiError } from "./errors";
 import { buildQueryString, type QueryParams } from "./query";
+import { isPublicAuthPath, refreshSession, setRefreshExecutor } from "./refresh";
 
 export interface RequestOptions<T> {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -56,5 +57,17 @@ export async function rawRequest<T = unknown>(
   return parsed.data;
 }
 
-/** Ordinary request. Refresh-and-retry is added in task 1.3. */
-export const request = rawRequest;
+setRefreshExecutor(async () => {
+  await rawRequest("/auth/web/refresh", { method: "POST" });
+});
+
+/** Ordinary request: on a 401, refresh once (shared) and retry once. */
+export async function request<T = unknown>(path: string, options: RequestOptions<T> = {}): Promise<T> {
+  try {
+    return await rawRequest<T>(path, options);
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 401 || isPublicAuthPath(path)) throw e;
+    await refreshSession();
+    return rawRequest<T>(path, options);
+  }
+}
