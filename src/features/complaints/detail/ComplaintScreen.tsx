@@ -9,6 +9,7 @@ import { PRIORITY_LABEL, PRIORITY_TONE, STATUS_LABEL, STATUS_TONE } from "~/lib/
 
 import { useComplaint } from "../hooks";
 import { Card } from "./Card";
+import { ComplaintActions } from "./ComplaintActions";
 import {
   AssignmentsCard,
   AttachmentsList,
@@ -72,6 +73,7 @@ export function ComplaintScreen({ id }: { id: string }) {
               </span>
             </div>
           </div>
+          <ComplaintActions detail={detail} />
         </div>
       </div>
 

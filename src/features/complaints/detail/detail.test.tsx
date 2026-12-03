@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ComplaintScreen } from "./ComplaintScreen";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+
 const person = { id: "u1", firstName: "Demo", lastName: "Requester" };
 const detail = (over: Record<string, unknown> = {}) => ({
   complaint: {
