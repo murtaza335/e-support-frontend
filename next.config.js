@@ -7,6 +7,12 @@ import "./src/env.js";
 /** @type {import("next").NextConfig} */
 const config = {
   output: 'standalone',
+  // Development only: proxy /v2/* so auth cookies belong to localhost.
+  async rewrites() {
+    if (process.env.NODE_ENV === 'production') return [];
+    const target = process.env.V2_PROXY_TARGET ?? 'https://esupport.nust.edu.pk';
+    return [{ source: '/v2/:path*', destination: `${target}/v2/:path*` }];
+  },
   images: {
     remotePatterns: [
       {

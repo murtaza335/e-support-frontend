@@ -8,6 +8,8 @@ export const env = createEnv({
    */
   server: {
     NODE_ENV: z.enum(["development", "test", "production"]),
+    // Where the dev server forwards /v2/* (development only).
+    V2_PROXY_TARGET: z.string().url().default("https://esupport.nust.edu.pk"),
   },
 
   /**
@@ -16,6 +18,11 @@ export const env = createEnv({
    * `NEXT_PUBLIC_`.
    */
   client: {
+    // v2 API base. Same-origin by default so cookies match (guide section 1).
+    NEXT_PUBLIC_V2_API_BASE: z.string().default("/v2/api"),
+    // v2 socket: connect straight to the server, no cookie needed.
+    NEXT_PUBLIC_V2_SOCKET_URL: z.string().default("https://esupport.nust.edu.pk"),
+    NEXT_PUBLIC_V2_SOCKET_PATH: z.string().default("/v2/socket.io"),
   },
 
   /**
@@ -24,6 +31,10 @@ export const env = createEnv({
    */
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
+    V2_PROXY_TARGET: process.env.V2_PROXY_TARGET,
+    NEXT_PUBLIC_V2_API_BASE: process.env.NEXT_PUBLIC_V2_API_BASE,
+    NEXT_PUBLIC_V2_SOCKET_URL: process.env.NEXT_PUBLIC_V2_SOCKET_URL,
+    NEXT_PUBLIC_V2_SOCKET_PATH: process.env.NEXT_PUBLIC_V2_SOCKET_PATH,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
