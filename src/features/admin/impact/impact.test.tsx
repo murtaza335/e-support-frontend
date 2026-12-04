@@ -28,7 +28,7 @@ describe("ImpactPreviewDialog", () => {
   it("lists every part of the impact", () => {
     show();
     expect(screen.getByText("Ali Khan")).toBeInTheDocument();
-    expect(screen.getByText(/Loses: complaint.assign, team.manage/)).toBeInTheDocument();
+    expect(screen.getByText("Loses: Assign workers, Manage teams")).toBeInTheDocument();
     expect(screen.getByText(/Network › WiFi: Network team → Triage team/)).toBeInTheDocument(); // to: null means triage
     expect(screen.getByText("Team: Old team")).toBeInTheDocument();
     expect(screen.getByText("Category: Network › Legacy")).toBeInTheDocument();

@@ -122,6 +122,27 @@ describe("department page", () => {
     });
   });
 
+  it("confirms a save even though the form is rebuilt with the saved values", async () => {
+    // Like the real server: after the PUT, the department comes back with the new settings, so the
+    // settings form is re-created. The confirmation must survive that.
+    let current = dept;
+    serve((url, m) => {
+      if (m === "PUT" && url.includes("/settings")) {
+        current = { ...dept, settings: { ...settings, feedbackRequiredToClose: true } };
+        return reply(200, current);
+      }
+      if (/\/departments\/1(\?|$)/.test(url) && m === "GET") return reply(200, current);
+      return undefined;
+    });
+    mount(<DepartmentScreen id={1} />, globalAdmin);
+    await screen.findByRole("heading", { name: "ICT" });
+    await userEvent.click(screen.getByRole("checkbox", { name: /Feedback is required/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Feedback is required/ })).toBeChecked());
+    expect(screen.getByRole("status")).toHaveTextContent("Saved.");
+  });
+
   it("rejects a resolution window outside 1 to 30 without sending", async () => {
     serve();
     mount(<DepartmentScreen id={1} />, globalAdmin);

@@ -2,6 +2,7 @@
 
 import { Button, Dialog } from "~/components/ui";
 import { errorText } from "~/features/complaints/detail/ActionDialogs";
+import { privilegeLabel } from "~/features/permissions/labels";
 
 import type { ImpactPreview } from "./impact";
 
@@ -66,7 +67,7 @@ export function ImpactPreviewDialog({ open, onClose, title, confirmLabel, previe
                 {preview.affectedUsers.map((u) => (
                   <li key={u.userId}>
                     <span className="font-medium">{u.name}</span>
-                    {u.lostKeys.length > 0 && <span className="block text-xs text-gray-500">Loses: {u.lostKeys.join(", ")}</span>}
+                    {u.lostKeys.length > 0 && <span className="block text-xs text-gray-500">Loses: {u.lostKeys.map(privilegeLabel).join(", ")}</span>}
                   </li>
                 ))}
               </ul>

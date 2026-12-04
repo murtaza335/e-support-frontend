@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Badge, Button, ErrorState, Field, Skeleton, Tabs, inputClass } from "~/components/ui";
 import { holdsForDepartment, holdsGlobal } from "~/features/permissions/can";
@@ -22,6 +22,14 @@ export function DepartmentScreen({ id }: { id: number }) {
   const [tab, setTab] = useState("settings");
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState("");
+  // Lives here, not in the settings form: that form is re-created after every save to pick up the
+  // saved values, which would wipe its own "saved" message.
+  const [settingsSaved, setSettingsSaved] = useState(false);
+  useEffect(() => {
+    if (!settingsSaved) return;
+    const t = setTimeout(() => setSettingsSaved(false), 5000);
+    return () => clearTimeout(t);
+  }, [settingsSaved]);
 
   const department = useQuery({ queryKey: departmentKeys.one(id), queryFn: () => fetchDepartment(id) });
   const teams = useQuery({ queryKey: departmentKeys.teams(id), queryFn: () => fetchTeams(id) });
@@ -113,7 +121,14 @@ export function DepartmentScreen({ id }: { id: number }) {
       />
 
       {tab === "settings" && (
-        <SettingsTab key={JSON.stringify([d.settings, d.triageTeamId])} department={d} teams={teams.data ?? []} canEdit={canSettings} />
+        <SettingsTab
+          key={JSON.stringify([d.settings, d.triageTeamId])}
+          department={d}
+          teams={teams.data ?? []}
+          canEdit={canSettings}
+          saved={settingsSaved}
+          onSaved={() => setSettingsSaved(true)}
+        />
       )}
       {tab === "teams" &&
         (teams.isPending ? (

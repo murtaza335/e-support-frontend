@@ -1,0 +1,38 @@
+/** Plain-English names for the fixed catalog of privilege keys (guide section 2). */
+const PRIVILEGE_LABEL: Record<string, string> = {
+  "complaint.view.assigned": "See complaints assigned to them",
+  "complaint.view.all": "See every complaint",
+  "complaint.work": "Work on complaints",
+  "complaint.activate.assigned": "Start work on assigned complaints",
+  "complaint.resolve.assigned": "Resolve assigned complaints",
+  "complaint.reject.assigned": "Send back assigned complaints",
+  "complaint.assign": "Assign workers",
+  "complaint.reassign": "Change or add workers",
+  "complaint.forward": "Forward complaints",
+  "complaint.edit": "Edit complaints",
+  "complaint.comment.assigned": "Comment on assigned complaints",
+  "complaint.comment.all": "Comment on any complaint",
+  "complaint.attach.assigned": "Attach files to assigned complaints",
+  "complaint.attach.all": "Attach files to any complaint",
+  "complaint.create.on_behalf": "File complaints for others",
+  "complaint.act_for_requester": "Act for a requester",
+  "taxonomy.manage": "Manage categories",
+  "form.manage": "Manage form questions",
+  "department.manage": "Create, rename and archive departments",
+  "department.settings.manage": "Change department settings",
+  "team.manage": "Manage teams",
+  "role.manage": "Manage roles",
+  "role.assign": "Grant and revoke access",
+  "user.create": "Create users",
+  "user.view": "See users",
+  "user.deactivate": "Deactivate and reset users",
+  "availability.set.own": "Set their own availability",
+  "availability.set.all": "Set anyone's availability",
+  "analytics.view.own": "See their own performance",
+  "analytics.view.all": "See analytics",
+  "audit.view": "See the audit log",
+  "access_review.view": "See the access review",
+};
+
+/** Readable name for a privilege key. An unknown key is shown as it is, never hidden. */
+export const privilegeLabel = (key: string): string => PRIVILEGE_LABEL[key] ?? key;

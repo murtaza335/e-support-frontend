@@ -16,7 +16,20 @@ const Check = ({ label, checked, onChange, disabled }: { label: string; checked:
   </label>
 );
 
-export function SettingsTab({ department, teams, canEdit }: { department: Department; teams: Team[]; canEdit: boolean }) {
+export function SettingsTab({
+  department,
+  teams,
+  canEdit,
+  saved = false,
+  onSaved,
+}: {
+  department: Department;
+  teams: Team[];
+  canEdit: boolean;
+  /** True for a few seconds after a save. Owned by the page, because this form is re-created on save. */
+  saved?: boolean;
+  onSaved?: () => void;
+}) {
   const queryClient = useQueryClient();
   const initial = department.settings;
   const [draft, setDraft] = useState<DepartmentSettings | null>(initial ?? null);
@@ -24,7 +37,10 @@ export function SettingsTab({ department, teams, canEdit }: { department: Depart
   const [problem, setProblem] = useState<string | null>(null);
   const [triage, setTriage] = useState(department.triageTeamId ? String(department.triageTeamId) : "");
 
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: departmentKeys.all });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: departmentKeys.all });
+    onSaved?.();
+  };
   const save = useMutation({ mutationFn: (s: DepartmentSettings) => saveSettings(department.id, s), onSuccess: refresh });
   const triageSave = useMutation({ mutationFn: (id: number | null) => setTriageTeam(department.id, id), onSuccess: refresh });
 
@@ -51,6 +67,11 @@ export function SettingsTab({ department, teams, canEdit }: { department: Depart
 
   return (
     <div className="max-w-xl space-y-6">
+      {saved && (
+        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+          Saved.
+        </p>
+      )}
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label="Resolution window (days)" hint="1 to 30" required>
           <input className={inputClass} inputMode="numeric" value={days} disabled={!canEdit} onChange={(e) => setDays(e.target.value)} />
@@ -85,7 +106,6 @@ export function SettingsTab({ department, teams, canEdit }: { department: Depart
             {isApiError(save.error) ? save.error.message : "Could not save the settings."}
           </p>
         )}
-        {save.isSuccess && <p role="status" className="text-sm text-green-700">Settings saved.</p>}
         {canEdit && (
           <Button type="submit" loading={save.isPending}>
             Save settings
