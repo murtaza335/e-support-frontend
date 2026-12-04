@@ -16,7 +16,7 @@ export function MobileBar({ items }: { items: MenuItem[] }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { bar, more } = splitMobileMenu(items);
 
-  const cell = "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium focus:outline-none focus-visible:bg-blue-50";
+  const cell = "flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium focus:outline-none focus-visible:bg-blue-50";
 
   return (
     <>
@@ -33,7 +33,7 @@ export function MobileBar({ items }: { items: MenuItem[] }) {
         {more.length > 0 && (
           <button type="button" onClick={() => setMoreOpen(true)} className={cn(cell, "text-gray-500")}>
             <MoreHorizontal className="h-5 w-5" aria-hidden />
-            More
+            <span className="max-w-full truncate px-1">More</span>
           </button>
         )}
       </nav>

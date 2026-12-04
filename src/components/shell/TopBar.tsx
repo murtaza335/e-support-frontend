@@ -23,7 +23,7 @@ export function TopBar({ user, canSetAvailability, signingOut, onSignOut }: TopB
     <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-6">
       <Link href="/" className="flex items-center gap-2 hover:opacity-80">
         <Image src="/nust-seeklogo.png" alt="NUST logo" width={32} height={32} className="h-8 w-8" />
-        <span className="text-lg font-bold text-gray-900">E-Support</span>
+        <span className="hidden whitespace-nowrap text-lg font-bold text-gray-900 sm:inline">E-Support</span>
       </Link>
       <div className="flex items-center gap-2 sm:gap-3">
         {canSetAvailability && (
