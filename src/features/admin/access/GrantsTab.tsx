@@ -81,7 +81,7 @@ export function GrantsTab({ departmentId, canAssign }: { departmentId: number | 
                     </span>
                     <span className="block text-gray-600">
                       {g.role.name}
-                      {g.teamId ? " · one team" : departmentId === null ? " · everywhere" : " · whole department"}
+                      {g.teamId ? " · one team" : g.deptKey === 0 ? " · everywhere" : " · whole department"}
                     </span>
                     <span className="block text-xs text-gray-500">
                       {revoked ? `Revoked ${formatDateTime(g.revokedAt)}` : g.expiresAt ? `Ends ${formatDateTime(g.expiresAt)}` : "No end date"}
