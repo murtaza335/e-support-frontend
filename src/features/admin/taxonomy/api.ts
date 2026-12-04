@@ -10,7 +10,8 @@ export interface AdminNode {
   name: string;
   isSelectable: boolean;
   teamId: number | null;
-  owner: { team: { id: number; name: string }; inheritedFromNodeId: number | null } | null;
+  /** `owner.team` is null when no team is mapped: the complaints go to the triage team (guide section 6). */
+  owner: { team: { id: number; name: string } | null; inheritedFromNodeId: number | null } | null;
   position: number;
   archivedAt: string | null;
   children: AdminNode[];
@@ -23,7 +24,7 @@ const nodeSchema: z.ZodType<AdminNode> = z.lazy(() =>
     name: z.string(),
     isSelectable: z.boolean(),
     teamId: z.number().nullable(),
-    owner: z.object({ team: teamRef, inheritedFromNodeId: z.number().nullable() }).nullable(),
+    owner: z.object({ team: teamRef.nullable(), inheritedFromNodeId: z.number().nullable() }).nullable(),
     position: z.number(),
     archivedAt: z.string().nullable(),
     children: z.array(nodeSchema),

@@ -84,7 +84,7 @@ export function CategoriesTab({ departmentId, canManage, archived }: { departmen
                   {!n.archivedAt && !n.isSelectable && <Badge tone="gray">Group only</Badge>}
                   {!n.archivedAt && (
                     <span className="block text-xs text-gray-500">
-                      {n.owner ? `Owner: ${n.owner.team.name}${n.owner.inheritedFromNodeId !== null ? " (inherited)" : ""}` : "Owner: triage team"}
+                      {n.owner?.team ? `Owner: ${n.owner.team.name}${n.owner.inheritedFromNodeId !== null ? " (inherited)" : ""}` : "Owner: triage team"}
                     </span>
                   )}
                 </span>
@@ -135,7 +135,7 @@ export function CategoriesTab({ departmentId, canManage, archived }: { departmen
         </div>
       )}
       {(coverage.data?.fallsToTriage.length ?? 0) > 0 && (
-        <p className="text-xs text-gray-500">{coverage.data!.fallsToTriage.length} categories go to the triage team because no team is mapped.</p>
+        <p className="text-xs text-gray-500">{coverage.data!.fallsToTriage.length === 1 ? "1 category goes" : `${coverage.data!.fallsToTriage.length} categories go`} to the triage team because no team is mapped.</p>
       )}
 
       {editable && <Button onClick={() => setEditing({ kind: "add", parent: null })}>Add category</Button>}

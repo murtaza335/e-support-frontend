@@ -14,7 +14,8 @@ const node = (id: number, name: string, over: Partial<AdminNode> = {}): AdminNod
 });
 const wifi = node(3, "WiFi", { parentId: 2, owner: { team: { id: 10, name: "Network team" }, inheritedFromNodeId: 2 } });
 const network = node(2, "Network", { teamId: 10, owner: { team: { id: 10, name: "Network team" }, inheritedFromNodeId: null }, isSelectable: false, children: [wifi] });
-const printers = node(4, "Printers");
+// The real server sends an owner entry with a null team for a category nobody owns (guide: null = triage).
+const printers = node(4, "Printers", { owner: { team: null, inheritedFromNodeId: null } });
 const old = node(5, "Legacy", { archivedAt: "2026-01-01T00:00:00Z" });
 const tree = { departmentId: 1, triageTeam: null, nodes: [network, printers, old] };
 
@@ -62,6 +63,7 @@ describe("CategoriesTab", () => {
     expect(screen.getByText("Owner: Network team")).toBeInTheDocument();
     expect(screen.getByText("Owner: triage team")).toBeInTheDocument(); // Printers
     expect(screen.getByText(/no triage team/i)).toBeInTheDocument();
+    expect(screen.getByText("1 category goes to the triage team because no team is mapped.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit Legacy" })).not.toBeInTheDocument();
     expect(screen.getByText("Group only")).toBeInTheDocument();
   });
