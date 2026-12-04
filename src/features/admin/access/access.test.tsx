@@ -30,7 +30,7 @@ function serve(over: (url: string, method: string) => Response | undefined = () 
       if (method !== "GET") sent.push({ url, method, body: init.body ? JSON.parse(init.body as string) : undefined });
       const o = over(url, method);
       if (o) return o;
-      if (/\/departments\?/.test(url)) return reply(200, { items: [dept], total: 1, page: 1, limit: 100 });
+      if (url.includes('/departments?')) return reply(200, { items: [dept], total: 1, page: 1, limit: 100 });
       if (url.includes("/departments/1/teams")) return reply(200, [{ id: 10, name: "Network", archivedAt: null }]);
       if (url.includes("/roles/copy-sources")) return reply(200, [{ id: 5, name: "Manager", departmentId: 1, departmentName: "ICT", privileges: [] }]);
       if (/\/roles(\?|$)/.test(url) && method === "GET") return reply(200, roles);
