@@ -76,7 +76,7 @@ describe("access review", () => {
     mount();
     expect(await screen.findByText(/Ends /)).toBeInTheDocument();
     expect(screen.getByText("Without complaint.assign")).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("A broader grant gives back: complaint.assign");
+    expect(screen.getByRole("note")).toHaveTextContent("A broader grant gives back: Assign workers");
   });
 
   it("revokes from the row after a preview, and not on your own row", async () => {

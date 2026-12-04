@@ -8,6 +8,7 @@ import { useMetadata } from "~/features/permissions/hooks";
 import { formatDateTime } from "~/lib/dates";
 import { hasStatus, isApiError } from "~/lib/api/errors";
 
+import { privilegeLabel } from "~/features/permissions/labels";
 import { departmentKeys, fetchTeams } from "../departments/api";
 import { ErrorLine } from "../common/ErrorLine";
 import { usePreviewedAction } from "../impact/usePreviewedAction";
@@ -80,7 +81,7 @@ export function GrantsTab({ departmentId, canAssign }: { departmentId: number | 
                     </span>
                     <span className="block text-gray-600">
                       {g.role.name}
-                      {g.teamId ? " · one team" : " · whole department"}
+                      {g.teamId ? " · one team" : departmentId === null ? " · everywhere" : " · whole department"}
                     </span>
                     <span className="block text-xs text-gray-500">
                       {revoked ? `Revoked ${formatDateTime(g.revokedAt)}` : g.expiresAt ? `Ends ${formatDateTime(g.expiresAt)}` : "No end date"}
@@ -88,7 +89,7 @@ export function GrantsTab({ departmentId, canAssign }: { departmentId: number | 
                     {g.exclusions.length > 0 && (
                       <span className="mt-1 flex flex-wrap gap-1">
                         {g.exclusions.map((k) => (
-                          <Badge key={k} tone="yellow">Without {k}</Badge>
+                          <Badge key={k} tone="yellow">Without {privilegeLabel(k)}</Badge>
                         ))}
                       </span>
                     )}

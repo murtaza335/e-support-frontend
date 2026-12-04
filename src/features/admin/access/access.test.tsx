@@ -126,7 +126,7 @@ describe("grants", () => {
     serve();
     mount();
     await openGrants();
-    expect(screen.getByText("Without complaint.assign")).toBeInTheDocument();
+    expect(screen.getByText("Without Assign workers")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Revoke Manager from Ali Khan/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Revoke Manager from Admin Self/ })).not.toBeInTheDocument();
   });

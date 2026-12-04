@@ -74,14 +74,24 @@ export function RoleEditor({ open, onClose, departmentId, role }: Props) {
         title={role ? `Edit ${role.name}` : "New role"}
         size="lg"
         footer={
-          <>
-            <Button variant="secondary" onClick={onClose} disabled={busy}>
-              Cancel
-            </Button>
-            <Button loading={busy} onClick={submit}>
-              {role ? "Review changes" : "Create role"}
-            </Button>
-          </>
+          // Messages live in the footer, not at the end of the long rights list: they would sit below
+          // the fold and a click that fails would seem to do nothing.
+          <div className="w-full space-y-2">
+            {problem && (
+              <p role="alert" className="text-sm text-red-600">
+                {problem}
+              </p>
+            )}
+            <ErrorLine error={create.error ?? edit.error} />
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={onClose} disabled={busy}>
+                Cancel
+              </Button>
+              <Button loading={busy} onClick={submit}>
+                {role ? "Review changes" : "Create role"}
+              </Button>
+            </div>
+          </div>
         }
       >
         <div className="space-y-4">
@@ -95,12 +105,6 @@ export function RoleEditor({ open, onClose, departmentId, role }: Props) {
             <p className="mb-2 text-sm font-medium text-gray-700">Rights</p>
             <PrivilegePicker value={privileges} onChange={setPrivileges} departmentScope={departmentId !== null} />
           </div>
-          {problem && (
-            <p role="alert" className="text-sm text-red-600">
-              {problem}
-            </p>
-          )}
-          <ErrorLine error={create.error ?? edit.error} />
         </div>
       </Dialog>
       {edit.dialog}

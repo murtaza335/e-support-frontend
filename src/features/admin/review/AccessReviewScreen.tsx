@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Badge, Button, EmptyState, ErrorState, Field, Pagination, Select, Skeleton, inputClass } from "~/components/ui";
 import { usePermissions, useMetadata } from "~/features/permissions/hooks";
+import { privilegeLabel } from "~/features/permissions/labels";
 import { PRIVILEGE_KEYS } from "~/features/permissions/keys";
 import { isApiError } from "~/lib/api/errors";
 import { downloadCsv, toCsv } from "~/lib/csv";
@@ -76,7 +77,7 @@ export function AccessReviewScreen() {
           <Select placeholder={dept === undefined ? "Pick a department first" : "All"} value={draft.roleId ?? ""} disabled={dept === undefined} onChange={set("roleId")} options={(roles.data ?? []).map((r) => ({ value: r.id, label: r.name }))} />
         </Field>
         <Field label="Right" className="w-56">
-          <Select placeholder="Any" value={draft.privilegeKey ?? ""} onChange={set("privilegeKey")} options={PRIVILEGE_KEYS.map((k) => ({ value: k, label: k }))} />
+          <Select placeholder="Any" value={draft.privilegeKey ?? ""} onChange={set("privilegeKey")} options={PRIVILEGE_KEYS.map((k) => ({ value: k, label: privilegeLabel(k) }))} />
         </Field>
         <Field label="Temporary" className="w-36">
           <Select placeholder="Any" value={draft.temporary ?? ""} onChange={set("temporary")} options={[{ value: "true", label: "Temporary only" }, { value: "false", label: "Permanent only" }]} />
@@ -154,7 +155,7 @@ function Row({ a, canRevoke, onRevoke, loading, userName }: { a: ReviewAssignmen
       )}
       {a.overlaps.length > 0 && (
         <p role="note" className="rounded bg-amber-50 p-2 text-xs text-amber-900">
-          A broader grant gives back: {a.overlaps.map((o) => o.privilegeKey).join(", ")}
+          A broader grant gives back: {a.overlaps.map((o) => privilegeLabel(o.privilegeKey)).join(", ")}
         </p>
       )}
     </li>
