@@ -67,7 +67,7 @@ const roleSchema = z.object({
   departmentId: z.number().nullable().optional(),
   name: z.string(),
   description: z.string().nullable().optional(),
-  privileges: z.array(z.string()).default([]),
+  privileges: z.array(z.string()),
   holderCount: z.number().optional(),
 });
 export type AdminRole = z.infer<typeof roleSchema>;

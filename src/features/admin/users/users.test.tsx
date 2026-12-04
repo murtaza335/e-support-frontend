@@ -84,7 +84,7 @@ describe("users list", () => {
     await row("Ali Khan");
     await userEvent.type(screen.getByLabelText(/Search by name/), "ali");
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
-    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some((c) => String(c[0]).includes("q=ali"))).toBe(true));
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some((c) => String(c[0] as string).includes("q=ali"))).toBe(true));
   });
 });
 
