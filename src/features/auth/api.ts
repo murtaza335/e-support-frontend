@@ -2,7 +2,9 @@ import { z } from "zod";
 
 import { request } from "~/lib/api/client";
 
-const loginSchema = z.object({ sessionId: z.string() }).passthrough();
+const loginSchema = z
+  .object({ sessionId: z.union([z.string(), z.number()]).transform(String) })
+  .passthrough();
 const resetTokenSchema = z.object({ resetToken: z.string() });
 
 export const login = (body: { email: string; password: string }) =>

@@ -50,8 +50,9 @@ export function SocketProvider({ userId, children }: { userId: string; children:
       void queryClient.invalidateQueries({ queryKey: queryKeys.submittable });
     });
 
-    socket.on("SESSION_REVOKED", (payload: { activeSessionId?: string | null } | undefined) => {
-      sessionGuard.handleRevoked(payload?.activeSessionId ?? null);
+    socket.on("SESSION_REVOKED", (payload: { activeSessionId?: string | number | null } | undefined) => {
+      const id = payload?.activeSessionId;
+      sessionGuard.handleRevoked(id === null || id === undefined ? null : String(id));
     });
 
     // Disconnect on logout: unmounting the provider is what logout does.

@@ -30,7 +30,7 @@ export function SignInForm({ onSuccess, onForgotPassword, notice }: SignInFormPr
       const release = sessionGuard.hold();
       try {
         const result = await login(body);
-        setSessionId(result.sessionId);
+        setSessionId(String(result.sessionId));
         return result;
       } finally {
         release();
