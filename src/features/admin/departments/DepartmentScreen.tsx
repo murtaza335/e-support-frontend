@@ -11,6 +11,7 @@ import { isApiError } from "~/lib/api/errors";
 
 import { usePreviewedAction } from "../impact/usePreviewedAction";
 import { archiveDepartment, departmentKeys, fetchDepartment, fetchTeams, renameDepartment } from "./api";
+import { FormsTab } from "../forms/FormsTab";
 import { CategoriesTab } from "../taxonomy/CategoriesTab";
 import { SettingsTab } from "./SettingsTab";
 import { TeamsTab } from "./TeamsTab";
@@ -54,6 +55,7 @@ export function DepartmentScreen({ id }: { id: number }) {
   const canSettings = holdsForDepartment(map, "department.settings.manage", id) && !archived;
   const canTeams = holdsForDepartment(map, "team.manage", id);
   const canTaxonomy = holdsForDepartment(map, "taxonomy.manage", id);
+  const canForms = holdsForDepartment(map, "form.manage", id);
 
   return (
     <div className="max-w-3xl space-y-4">
@@ -106,6 +108,7 @@ export function DepartmentScreen({ id }: { id: number }) {
           { id: "settings", label: "Settings" },
           { id: "teams", label: "Teams", count: teams.data?.filter((t) => !t.archivedAt).length },
           ...(canTaxonomy ? [{ id: "categories", label: "Categories" }] : []),
+          ...(canForms ? [{ id: "forms", label: "Forms" }] : []),
         ]}
       />
 
@@ -121,6 +124,7 @@ export function DepartmentScreen({ id }: { id: number }) {
           <TeamsTab departmentId={id} teams={teams.data} canManage={canTeams} departmentArchived={archived} />
         ))}
       {tab === "categories" && canTaxonomy && <CategoriesTab departmentId={id} canManage={canTaxonomy} archived={archived} />}
+      {tab === "forms" && canForms && <FormsTab departmentId={id} canManage={canForms} archived={archived} />}
       {archive.dialog}
     </div>
   );
