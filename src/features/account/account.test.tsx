@@ -141,4 +141,23 @@ describe("backup codes", () => {
     );
     expect(screen.queryByRole("region", { name: "Backup codes" })).not.toBeInTheDocument();
   });
+
+  it("keeps the new codes on screen after the banner goes away", async () => {
+    serve();
+    const view = (generated: boolean) => (
+      <QueryClientProvider client={qc}>
+        <BackupCodesPrompt isCodeGenerated={generated} />
+      </QueryClientProvider>
+    );
+    const qc = new QueryClient();
+    const { rerender } = render(view(false));
+    await userEvent.click(within(screen.getByRole("region", { name: "Backup codes" })).getByRole("button", { name: "Create codes" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Create codes" }));
+    expect(await screen.findByText("AAAAA-11111")).toBeInTheDocument();
+    // The metadata refetch tells the page codes now exist: the banner leaves, the codes stay.
+    rerender(view(true));
+    expect(screen.queryByRole("region", { name: "Backup codes" })).not.toBeInTheDocument();
+    expect(screen.getByText("AAAAA-11111")).toBeInTheDocument();
+    expect(screen.getByText("BBBBB-22222")).toBeInTheDocument();
+  });
 });

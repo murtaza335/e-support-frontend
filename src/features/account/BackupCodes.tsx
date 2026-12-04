@@ -94,20 +94,24 @@ export function BackupCodesDialog({ open, onClose, hadCodes }: { open: boolean; 
 export function BackupCodesPrompt({ isCodeGenerated }: { isCodeGenerated: boolean }) {
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
-  if (isCodeGenerated || hidden) return null;
+  // The dialog stays mounted even after the banner goes away: creating codes flips
+  // isCodeGenerated, and the one-time codes must stay visible until the person closes it.
+  const showBanner = !isCodeGenerated && !hidden;
   return (
     <>
-      <div role="region" aria-label="Backup codes" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-        <span>You have no backup codes yet. Create them so you can recover your account.</span>
-        <span className="flex gap-2">
-          <Button size="sm" onClick={() => setOpen(true)}>
-            Create codes
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setHidden(true)}>
-            Later
-          </Button>
-        </span>
-      </div>
+      {showBanner && (
+        <div role="region" aria-label="Backup codes" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <span>You have no backup codes yet. Create them so you can recover your account.</span>
+          <span className="flex gap-2">
+            <Button size="sm" onClick={() => setOpen(true)}>
+              Create codes
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setHidden(true)}>
+              Later
+            </Button>
+          </span>
+        </div>
+      )}
       <BackupCodesDialog open={open} hadCodes={false} onClose={() => setOpen(false)} />
     </>
   );
