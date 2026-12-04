@@ -7,6 +7,10 @@ import "./src/env.js";
 /** @type {import("next").NextConfig} */
 const config = {
   output: 'standalone',
+  // Old bookmarked and emailed ticket links open the same complaint in v2.
+  async redirects() {
+    return [{ source: '/ticket/:id', destination: '/complaints/:id', permanent: true }];
+  },
   // Development only: proxy /v2/* so auth cookies belong to localhost.
   async rewrites() {
     if (process.env.NODE_ENV === 'production') return [];
@@ -32,18 +36,6 @@ const config = {
       {
         protocol: 'https',
         hostname: 'res.cloudinary.com',
-        port: '',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'images.clerk.dev',
-        port: '',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'img.clerk.com',
         port: '',
         pathname: '/**',
       },

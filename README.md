@@ -1,29 +1,53 @@
-# Create T3 App
+# NUST E-Support frontend (v2)
 
-This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
+Web app for filing, tracking and resolving complaints at NUST. It talks to the v2 API; what each person sees and can do comes from the API's permission map and each complaint's `allowedActions`, never from a role name.
 
-## What's next? How do I make an app with this?
+Next.js 15 (App Router), React 19, TypeScript, Tailwind v4, TanStack Query, Zod, socket.io-client, Recharts, Vitest.
 
-We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
+## Run it
 
-If you are not familiar with the different technologies used in this project, please refer to the respective docs. If you still are in the wind, please join our [Discord](https://t3.gg/discord) and ask for help.
+```bash
+npm install
+cp .env.example .env.local     # optional: every setting has a default
+npm run dev                    # http://localhost:3000
+```
 
-- [Next.js](https://nextjs.org)
-- [NextAuth.js](https://next-auth.js.org)
-- [Prisma](https://prisma.io)
-- [Drizzle](https://orm.drizzle.team)
-- [Tailwind CSS](https://tailwindcss.com)
-- [tRPC](https://trpc.io)
+In development `/v2/*` is forwarded to the API (`V2_PROXY_TARGET`), so sign-in cookies belong to `localhost`. To use a local backend see `.env.example`; `scripts/seed-local-demo.mjs` fills one with demo data.
 
-## Learn More
+## Check it
 
-To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the following resources:
+```bash
+npm run check    # lint and types
+npm test         # unit and screen tests
+npm run build    # production build
+```
 
-- [Documentation](https://create.t3.gg/)
-- [Learn the T3 Stack](https://create.t3.gg/en/faq#what-learning-resources-are-currently-available) — Check out these awesome tutorials
+CI runs the same four steps (`.github/workflows/ci.yml`).
 
-You can check out the [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app) — your feedback and contributions are welcome!
+## Where things are
 
-## How do I deploy this?
+| Path | What |
+| --- | --- |
+| `src/lib/api/` | The only place that calls the API: envelope, errors, session refresh, query keys |
+| `src/features/permissions/` | Permission map, `can()`, the one menu list shared by sidebar, phone bar and page guards |
+| `src/features/auth/` | Sign-in, recovery, session and revoked-session handling |
+| `src/features/complaints/` | Lists, detail, actions, filing (for yourself and for others) |
+| `src/features/notifications/` | Notifications page, live socket, toasts |
+| `src/features/account/` | Profile, change password, backup codes |
+| `src/features/admin/` | Departments, teams, categories, forms, users, roles, grants, audit log, access review |
+| `src/features/analytics/` | Analytics and my performance |
+| `src/components/` | Shared UI kit and the signed-in shell |
+| `docs/` | Design, implementation plan, API spec (`docs/api/openapi.json`) and the guide PDF |
 
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+## Rules worth knowing
+
+The full list is R1 to R11 in `docs/frontend-v2-implementation-plan.md`. The ones that bite most:
+
+- Branch on status codes and structured fields (`invalidFields`, `missingKeys`, `blocked`), never on message text.
+- Workflow actions send the complaint `version`; a 409 means someone else changed it first.
+- Show buttons only for what `allowedActions` lists. Disable submit while a request is pending.
+- No tokens or personal data in logs. API and socket addresses come from configuration.
+
+## Deploying
+
+`next build` produces a standalone server. `NEXT_PUBLIC_` values are fixed at build time. The dev rewrite is off in production, so a reverse proxy must forward `/v2/*` to the API on the same origin as the app.

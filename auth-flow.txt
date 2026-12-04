@@ -1,83 +1,43 @@
-========================================================================
-           NUST ICT SUPPORT SYSTEM - SECURE AUTHENTICATION FLOW
-========================================================================
-Architectural Pattern: Hybrid SSR / Edge Middleware Auth Session Persistence
-Stack Frameworks: Next.js App Router (v14/v15), tRPC, Drizzle ORM, Zustand
-Primary Token Mechanism: HttpOnly Refresh Token + Short-Lived In-Memory Access Token
+NUST E-SUPPORT v2 - SIGN-IN AND SESSIONS
+=========================================
 
-------------------------------------------------------------------------
-1. HIGH-LEVEL ARCHITECTURAL FLOW OVERVIEW
-------------------------------------------------------------------------
-When a user refreshes or initialises the web platform, the application follows 
-a strict 4-stage processing timeline before anything renders on screen:
+Tokens never touch page scripts. The API sets two httpOnly cookies (access and refresh); the
+browser sends them on every request. The page only keeps the session id, which is not a secret.
 
-  [STAGE 1: Edge Router] Browser issues request -> Next.js Middleware runs
-  [STAGE 2: Token Swap] Middleware extracts HttpOnly Cookie -> Backend Refreshes Session
-  [STAGE 3: Context Setup] Layout reads Middleware Headers -> Builds tRPC Context
-  [STAGE 4: Paint Tree] Zustand Store sets metadata synchronously -> UI renders with Auth
+1. SIGN IN
+   - POST /auth/web/login with email and password. The answer holds a sessionId; it is saved in
+     localStorage ("esupport:sessionId") and only ever compared with SESSION_REVOKED events.
+   - Wrong email or password is a 401 shown as one message. Sign-in and recovery calls never
+     trigger a refresh (src/lib/api/refresh.ts, isPublicAuthPath).
+   - After sign-in the shell loads GET /auth/metadata: the user, the permission map
+     (privileges[key] = {global, departmentIds, teamIds}) and isCodeGenerated.
 
-This architecture ensures a single network hop, absolute security against 
-Cross-Site Scripting (XSS) session theft, and completely eliminates client-side 
-loading flashes or layout shifts (CLS).
+2. EVERY REQUEST (src/lib/api/client.ts)
+   - request() calls the API with credentials included and unwraps the {success, message, data}
+     envelope into data or an ApiError (status, message, data).
+   - On a 401 it refreshes once and retries once. Many requests failing together share ONE
+     refresh promise, and tabs share one via navigator.locks, so the refresh token is never
+     used twice at once.
+   - If the refresh fails the session is over: the shell clears the session id and cache and
+     goes to /signin. A caller can opt out of refreshing (refreshOn401: false) when a 401 means
+     something else, as on change password (wrong current password).
 
-------------------------------------------------------------------------
-2. DETAILED STEP-BY-STEP TECHNICAL BREAKDOWN
-------------------------------------------------------------------------
+3. LIVE EVENTS (src/features/notifications/SocketProvider.tsx)
+   - One socket per signed-in user. No token is sent: after connecting it emits registerUser
+     with the user id, again on every reconnect, then refetches what it may have missed.
+   - NOTIFICATION      toast and sound, refresh the count, lists and the open complaint.
+   - PERMISSIONS_CHANGED refetch metadata; menu and page guards update.
+   - SESSION_REVOKED   if the event names a different session than ours we were replaced
+                       elsewhere: show "You were signed out" and go to /signin. The session
+                       guard holds these events while a sign-in is still in progress.
 
-STEP 1: EDGE MIDDLEWARE INTERCEPTION (middleware.ts)
-----------------------------------------------------
-- The user requests an app route (e.g. `/dashboard`).
-- Middleware reads the native HttpOnly cookie named `refreshToken`.
-- SECURITY GATE: If the token is missing and the user tries to load a path matching 
-  `/dashboard/*`, middleware issues an instant HTTP 307 Redirect to `/login`.
-- If the token exists, middleware performs a server-to-server `fetch` call 
-  to the Express Backend endpoint (`/api/auth/refresh`).
-- PERFORMANCE FIX: The fetch utilizes `cache: 'no-store'` to explicitly bypass Next.js 
-  shared server caching mechanics, neutralizing multi-user token leaks.
-- Backend responds with updated User profile info and a fresh client `accessToken`.
-- Middleware maps these items directly onto the incoming Request Headers as 
-  `x-user-data` and `x-access-token`.
+4. PASSWORDS AND CODES
+   - Change password (POST /auth/web/change-password) signs out every other device and returns
+     a NEW sessionId, which replaces the stored one so this browser stays signed in.
+   - Forgot password: email + a backup code gives a 10 minute reset token, then a new password.
+     Codes are generated on the profile page, shown once, and new codes replace the old ones.
+   - An administrator's temporary password is shown once in a dialog and never cached.
 
-STEP 2: SERVER-SIDE TRPC CONTEXT POPULATION (src/server/api/trpc.ts)
---------------------------------------------------------------------
-- `RootLayout` invokes `createTRPCContext()`.
-- Instead of hitting the database or hitting the external backend a second time, 
-  the context uses `headers()` from `next/headers` to read `x-user-data` and `x-access-token`.
-- The stringified JSON is parsed and safely returned down the execution pipeline 
-  as `ctx.user` and `ctx.token`.
-
-STEP 3: THE COMPONENT CALLER (app/layout.tsx)
----------------------------------------------
-- Inside the layout, an isolated Server-Side Caller is generated using 
-  `appRouter.createCaller(ctx)`.
-- It executes `caller.users.getUserMetadata()`.
-- The router checks the tRPC context variables and outputs a cleanly structured 
-  `userMetadata` object matching the frontend TypeScript typing expectations.
-
-STEP 4: SYNCHRONOUS ZUSTAND HYDRATION (UserStoreHydrator.tsx)
--------------------------------------------------------------
-- The layout passes the parsed payload down to the `<UserStoreHydrator>` component wrapper.
-- The hydrator marks its initialization phase using a local React `useRef(false)` checkpoint.
-- CRITICAL TIMING FIX: Instead of placing state mutations inside a deferred client-side 
-  `useEffect` lifecycle hook, the hydrator invokes `useUserStore.setState()` 
-  synchronously on its very first execution pass.
-- Zustand is fully hydrated before Next.js compiles the HTML tree, providing 
-  uninterrupted access to custom hooks such as `useIsAdmin()` or `useIsSignedIn()` 
-  from the millisecond the application mounts.
-
-------------------------------------------------------------------------
-3. PRODUCTION CHECKLIST FOR CORRESPONDING TEAMS
-------------------------------------------------------------------------
-[ ] COOKIE NAMING CONVENTION: Ensure the Express backend `res.cookie()` 
-    configuration key explicitly matches the target string `'refreshToken'`.
-[ ] REFRESH TOKEN LIFETIME: Ensure the backend token payload expires on 
-    a longer cycle (e.g. 7 Days) than the ephemeral client access token (15 Mins).
-[ ] CORS POLICIES: Verify that your backend explicitly authorises your Next.js 
-    domain origin and sets `Access-Control-Allow-Credentials: true`.
-[ ] CLIENT SIDE DRIFT: Implement an Axios or Fetch network link interceptor 
-    to seamlessly handle background `401 Unauthorized` token renewals 
-    if a session surpasses 15 minutes without an explicit hard-page reload.
-
-========================================================================
-[END DOCUMENTATION FILE]
-========================================================================
+5. SIGN OUT
+   - POST /auth/web/logout, then the cache is cleared, the session id removed and the socket
+     disconnected (the signed-in shell unmounts).
