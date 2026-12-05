@@ -34,5 +34,44 @@ const PRIVILEGE_LABEL: Record<string, string> = {
   "access_review.view": "See the access review",
 };
 
+/** One sentence per privilege key saying what holding it lets the person do. */
+const PRIVILEGE_DESCRIPTION: Record<string, string> = {
+  "complaint.view.assigned": "Can open and read complaints that are assigned to them, and nothing else.",
+  "complaint.view.all": "Can open and read every complaint in their area, whoever it is assigned to, and sees its real status.",
+  "complaint.work": "Can be picked as a worker: their name appears in the list when someone assigns a complaint.",
+  "complaint.activate.assigned": "Can mark a complaint assigned to them as 'in progress' to show work has started.",
+  "complaint.resolve.assigned": "Can close a complaint assigned to them as resolved, by writing a summary of what was done.",
+  "complaint.reject.assigned": "Can send a complaint assigned to them back, for example when it is not theirs to handle.",
+  "complaint.assign": "Can give a new complaint to a worker for the first time, or add another worker to it.",
+  "complaint.reassign": "Can swap the worker on a complaint for a different one.",
+  "complaint.forward": "Can pass a complaint on to another team within the same department.",
+  "complaint.edit": "Can change a complaint's priority and its details after it was filed.",
+  "complaint.comment.assigned": "Can write comments on complaints assigned to them.",
+  "complaint.comment.all": "Can write comments on any complaint in their area.",
+  "complaint.attach.assigned": "Can add files or photos to complaints assigned to them.",
+  "complaint.attach.all": "Can add files or photos to any complaint in their area.",
+  "complaint.create.on_behalf": "Can file a complaint in someone else's name, for example for a person who cannot log in.",
+  "complaint.act_for_requester": "Can give feedback, close, reopen or comment on complaints that were filed for someone else, as if they were that person.",
+  "taxonomy.manage": "Can add, rename, hide and archive complaint categories and decide which ones people can choose.",
+  "form.manage": "Can add and change the questions people answer when they file a complaint.",
+  "department.manage": "Can create, rename and archive whole departments, across the university.",
+  "department.settings.manage": "Can change a department's settings: who may submit to it and which team receives new complaints first.",
+  "team.manage": "Can create, rename and archive teams inside a department.",
+  "role.manage": "Can create, copy and edit roles, that is, decide which permissions a role bundles together.",
+  "role.assign": "Can give roles to people and take them away, but only permissions they hold themselves.",
+  "user.create": "Can create new accounts, including requesters who will never log in.",
+  "user.view": "Can see the list of users in their area.",
+  "user.deactivate": "Can switch off a user's account, but only if all of that person's access lies within their own area.",
+  "availability.set.own": "Can mark themselves active, busy or inactive.",
+  "availability.set.all": "Can set the availability of other users in their area.",
+  "analytics.view.own": "Can see their own performance figures.",
+  "analytics.view.all": "Can see performance figures for the teams and people in their area.",
+  "audit.view": "Can read the audit log: who changed what, and when, in their area.",
+  "access_review.view": "Can review who holds which access in their area.",
+};
+
+/** What a privilege key lets its holder do. An unknown key has no description. */
+export const privilegeDescription = (key: string): string | undefined => PRIVILEGE_DESCRIPTION[key];
+
 /** Readable name for a privilege key. An unknown key is shown as it is, never hidden. */
 export const privilegeLabel = (key: string): string => PRIVILEGE_LABEL[key] ?? key;

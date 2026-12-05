@@ -74,9 +74,9 @@ describe("roles", () => {
     mount();
     await userEvent.click(await screen.findByRole("button", { name: "New role" }));
     const d = within(screen.getByRole("dialog"));
-    expect(d.getByRole("checkbox", { name: "department.manage" })).toBeDisabled();
+    expect(d.getByRole("checkbox", { name: /department\.manage$/ })).toBeDisabled();
     await userEvent.type(d.getByLabelText(/^Name/), "Auditor");
-    await userEvent.click(d.getByRole("checkbox", { name: "complaint.work" }));
+    await userEvent.click(d.getByRole("checkbox", { name: /complaint\.work$/ }));
     await userEvent.click(d.getByRole("button", { name: "Create role" }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ url: "/v2/api/roles", method: "POST", body: { departmentId: 1, name: "Auditor", privileges: ["complaint.work"] } });
@@ -87,7 +87,7 @@ describe("roles", () => {
     mount();
     await userEvent.click(await screen.findByRole("button", { name: "Edit Manager" }));
     const d = within(screen.getByRole("dialog"));
-    await userEvent.click(d.getByRole("checkbox", { name: "complaint.assign" }));
+    await userEvent.click(d.getByRole("checkbox", { name: /complaint\.assign$/ }));
     await userEvent.click(d.getByRole("button", { name: "Review changes" }));
     expect(await screen.findByText("Ali Khan")).toBeInTheDocument();
     expect(sent).toHaveLength(1);
@@ -101,7 +101,7 @@ describe("roles", () => {
     serve((url) => (url.includes("preview=true") ? reply(409, { blocked: { code: "last_admin", reason: "This is the last admin of ICT" } }, "Blocked") : undefined));
     mount();
     await userEvent.click(await screen.findByRole("button", { name: "Edit Manager" }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "complaint.assign" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: /complaint\.assign$/ }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Review changes" }));
     expect(await screen.findByText("This is the last admin of ICT")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
@@ -153,7 +153,7 @@ describe("grants", () => {
     await userEvent.click(d.getByRole("button", { name: "Find" }));
     expect(await d.findByText("New Hire")).toBeInTheDocument();
     await userEvent.selectOptions(await d.findByLabelText(/^Role/), "Manager");
-    await userEvent.click(d.getByRole("checkbox", { name: "complaint.assign" }));
+    await userEvent.click(d.getByRole("checkbox", { name: /complaint\.assign$/ }));
     await userEvent.type(d.getByLabelText(/Ends on/), "2020-01-01T10:00");
     await userEvent.click(d.getByRole("button", { name: "Grant role" }));
     expect(await d.findByText("The end date must be in the future.")).toBeInTheDocument();

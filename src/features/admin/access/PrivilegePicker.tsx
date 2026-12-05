@@ -1,6 +1,7 @@
 "use client";
 
 import { PRIVILEGE_KEYS } from "~/features/permissions/keys";
+import { privilegeDescription, privilegeLabel } from "~/features/permissions/labels";
 
 import { GLOBAL_ONLY_KEYS } from "./api";
 
@@ -49,13 +50,18 @@ export function PrivilegePicker({ value, onChange, departmentScope, disabled }: 
       {PRIVILEGE_GROUPS.map((g) => (
         <fieldset key={g.id}>
           <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{g.label}</legend>
-          <div className="grid gap-1 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             {g.keys.map((k) => {
               const blocked = departmentScope && GLOBAL_ONLY_KEYS.includes(k);
+              const description = privilegeDescription(k);
               return (
-                <label key={k} className={`flex items-center gap-2 text-sm ${blocked ? "text-gray-400" : "text-gray-800"}`} title={blocked ? "Only for global roles" : undefined}>
-                  <input type="checkbox" checked={selected.has(k) && !blocked} disabled={disabled === true || blocked} onChange={(e) => toggle(k, e.target.checked)} />
-                  <span className="font-mono text-xs">{k}</span>
+                <label key={k} className={`flex items-start gap-2 text-sm ${blocked ? "text-gray-400" : "text-gray-800"}`} title={blocked ? "Only for global roles" : undefined}>
+                  <input className="mt-1" type="checkbox" checked={selected.has(k) && !blocked} disabled={disabled === true || blocked} onChange={(e) => toggle(k, e.target.checked)} />
+                  <span>
+                    <span className="block font-medium">{privilegeLabel(k)}</span>
+                    {description ? <span className="block text-xs text-gray-500">{description}</span> : null}
+                    <span className="block font-mono text-[11px] text-gray-400">{k}</span>
+                  </span>
                 </label>
               );
             })}
